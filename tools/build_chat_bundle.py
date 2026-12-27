@@ -9,13 +9,15 @@ Usage:
   python3 tools/build_chat_bundle.py                # ep1 bundle in repo tree
   python3 tools/build_chat_bundle.py --episode ep2 \
       --out ../episode2/play-in-chat.html            # ep2 bundle, starts at ep2
+  python3 tools/build_chat_bundle.py --episode ep3 \
+      --out ../episode3/play-in-chat.html            # ep3 bundle, starts at ep3
 """
 import argparse
 import pathlib
 
 here = pathlib.Path(__file__).resolve().parent.parent
 ap = argparse.ArgumentParser()
-ap.add_argument("--episode", default="ep1", choices=["ep1", "ep2"])
+ap.add_argument("--episode", default="ep1", choices=["ep1", "ep2", "ep3"])
 ap.add_argument("--out", default=None)
 args = ap.parse_args()
 
@@ -27,7 +29,8 @@ html = html.replace(
     "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
 )
 default_ep = (
-    "window.__archiveDefaultEpisode='ep2';" if args.episode == "ep2" else ""
+    "window.__archiveDefaultEpisode='%s';" % args.episode
+    if args.episode in ("ep2", "ep3") else ""
 )
 shim = (
     "<script>" + default_ep + "window.__archiveStore={_d:{},"
@@ -52,6 +55,10 @@ assert "__archiveStore" in html
 if args.episode == "ep2":
     assert "__archiveDefaultEpisode='ep2'" in html, "ep2 bundle must start at ep2"
     assert "קרון הרכבת של חצות" in html
+if args.episode == "ep3":
+    assert "__archiveDefaultEpisode='ep3'" in html, "ep3 bundle must start at ep3"
+    assert "מצפה הכוכבים" in html
+    assert "v1.2.0" in html
 assert len(html.encode("utf-8")) < 1024 * 1024, "bundle over 1MB"
 
 out = pathlib.Path(args.out) if args.out else here / "play-in-chat.html"

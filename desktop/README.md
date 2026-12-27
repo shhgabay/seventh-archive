@@ -1,6 +1,6 @@
 # הארכיון השביעי — גרסת דסקטופ (EXE) / Desktop version
 
-אותה אפליקציה בדיוק כמו באתר, ארוזה בקובץ EXE אחד ועובדת לגמרי
+אותה אפליקציה בדיוק כמו באתר (גרסה 1.2.0, פרקים 1–3), ארוזה בקובץ EXE אחד ועובדת לגמרי
 אופליין. שמירות והגדרות נשמרות ב־`%APPDATA%\SeventhArchive\`, ושם גם
 `desktop.log` לאבחון. אם משהו לא עולה, מוצג דף שגיאה בעברית במקום
 חלון ריק.
@@ -15,7 +15,7 @@
 
 אם הבנייה נכשלה: צילום מסך של חלון הבנייה + `desktop.log`.
 
-The exact same web app as the site, bundled into one EXE, fully
+The exact same web app as the site (version 1.2.0, episodes 1-3), bundled into one EXE, fully
 offline. Saves/settings persist in `%APPDATA%\SeventhArchive\`
 (`desktop.log` lives there too). Build: install Python 3 with
 "Add to PATH", double-click `build_exe.bat`, run

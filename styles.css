@@ -147,3 +147,13 @@ body.textLarge #dialogueText{font-size:23px}
 body.ep2 #stageWrap{background:linear-gradient(#16294d,#0a1428)}
 body.ep2 #scene{background:linear-gradient(#16294d,#0a1428)}
 @media(max-width:700px){.codeBtn.digitBtn{min-width:56px;min-height:56px}}
+
+/* ---------- episode 3 additions (deep purple/silver/gold, same readable tokens) ---------- */
+body.ep3 #stageWrap{background:linear-gradient(#2b1a4d,#120a28)}
+body.ep3 #scene{background:linear-gradient(#2b1a4d,#120a28)}
+body.ep3 #topbar{background:linear-gradient(#33204f,#1d1138)}
+body.ep3 #zoneBar{background:linear-gradient(#1d1138,#120a28)}
+body.ep3 .panel{background:linear-gradient(#3a2566,#21143f)}
+body.ep3 .episodeRow{background:#1d1138}
+body.ep3 .journalEntry{background:#1d1138}
+body.ep3 .journalEntry.meta{background:#10231f}

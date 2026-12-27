@@ -1,8 +1,9 @@
 # פרסום הארכיון השביעי / Publishing
 
-מצב: פרק 1, גרסה 1.0.0, פורסם באישור שחר (27 בדצמבר 2026). פרק 2 נבנה
-מקומית בגרסה 1.1.0 וטרם נדחף או פורסם — דחיפה ופריסה רק באישור שחר אחרי
-שישחק. כללי Firestore שפורסמו לא השתנו; ה־payload של פרק 2 תואם אותם.
+מצב: פרקים 1–2 חיים בגרסה 1.1.0. פרק 3 נבנה מקומית בגרסה 1.2.0 וטרם
+נדחף או פורסם — דחיפה ופריסה רק באישור שחר אחרי שישחק. כללי Firestore
+שפורסמו לא השתנו; ה־payload של פרק 3 תואם אותם (אותם שדות, `episode`
+מבדיל, לוח זמנים ב־`leaderboard/ep3/entries`).
 מאגר https://github.com/shhgabay/seventh-archive , אתר חי
 https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 (Google Auth, Firestore me-west1 production, כללים פורסמו, דומיינים
@@ -41,13 +42,14 @@ https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 
 - לא מוחקים כלום בלי אישור מפורש.
 - קישור נראה ל־https://shaharworlds.win/ בכל פרק ובכל גרסה.
-- אחרי פרסום פרק 1 עוצרים, ופרק 2 נבנה באישור נפרד.
+- אחרי כל פרק עוצרים לאישור שחר; הפרק הבא נבנה באישור נפרד.
 - כל שחרור שמשנה את מעטפת האתר מעלה `CACHE_VERSION` ב־`sw.js`.
 
-Status: episode 1, v1.0.0, published with Shahar's approval
-(27 Dec 2026). Episode 2 is built locally at v1.1.0 and not yet pushed
-or deployed — push/deploy only with Shahar's approval after playing.
-Published Firestore rules are unchanged; the ep2 payload matches them. repo `shhgabay/seventh-archive`, live site
+Status: episodes 1-2 live at v1.1.0. Episode 3 is built locally at
+v1.2.0 and not yet pushed or deployed — push/deploy only with Shahar's
+approval after playing. Published Firestore rules are unchanged; the
+ep3 payload matches them (same fields, `episode` distinguishes,
+leaderboard at `leaderboard/ep3/entries`). repo `shhgabay/seventh-archive`, live site
 https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 (Google auth, Firestore me-west1, rules published, authorized domains
 AND OAuth redirect URIs set). Cloud wiring in code is complete;

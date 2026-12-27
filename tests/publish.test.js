@@ -15,6 +15,7 @@ function exists(p) { return fs.existsSync(path.join(root, p)); }
  ".gitignore",".vercelignore"].forEach(p => ok(exists(p), "exists " + p));
 ok(!exists("play-in-chat.html"), "chat bundle not in repo tree");
 ok(gameVersionEp2(), "ep2 in registry");
+ok(read("game.js").includes('id: "ep3", implemented: true'), "ep3 in registry implemented");
 function gameVersionEp2(){ return read("game.js").includes('id: "ep2", implemented: true'); }
 
 const index = read("index.html");
@@ -24,7 +25,8 @@ ok(index.includes('rel="manifest"'), "manifest linked");
 ok(index.includes("icons/icon-192.png"), "png favicon linked");
 ok(index.includes("data:image/svg+xml"), "svg favicon fallback");
 ok(index.includes("serviceWorker"), "sw registration present");
-ok(index.includes("v1.1.0"), "version stamp v1.1.0 visible");
+ok(index.includes("v1.2.0"), "version stamp v1.2.0 visible");
+ok(index.includes("מצפה הכוכבים"), "index mentions episode 3 observatory");
 ok(index.includes('id="sceneError"'), "black-screen guard panel retained");
 ok(index.includes('width="1280" height="720"'), "explicit canvas size retained");
 
@@ -40,7 +42,7 @@ ok(manifest.lang === "he" && manifest.dir === "rtl", "manifest he rtl");
 ok(manifest.icons.length >= 3, "manifest icons");
 
 const sw = read("sw.js");
-ok(sw.includes("seventh-archive-v1.1.0"), "sw versioned cache v1.1.0");
+ok(sw.includes("seventh-archive-v1.2.0"), "sw versioned cache v1.2.0");
 ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
 
 const vercel = JSON.parse(read("vercel.json"));
@@ -80,7 +82,7 @@ ok(bat.toString("utf8").includes("SeventhArchive"), "exe name");
 ok(bat.toString("utf8").includes("archive.ico"), "exe icon");
 
 const desk = read("desktop/archive_desktop.py");
-ok(desk.includes('VERSION = "1.1.0"'), "desktop version 1.1.0");
+ok(desk.includes('VERSION = "1.2.0"'), "desktop version 1.2.0");
 ok(desk.includes("SeventhArchive"), "desktop data dir");
 ok(desk.includes("desktop.log"), "desktop log");
 ok(desk.includes("--selftest"), "desktop selftest");

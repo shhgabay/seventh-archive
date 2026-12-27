@@ -117,17 +117,18 @@ ok(usedIds.every(id => HTML_IDS.has(id)),
 ok(w.runFrame(1000) && (w.els.scene._paintCalls || 0) > 30,
   "draw loop starts immediately, ep2 platform paints (" + w.els.scene._paintCalls + ")");
 ok(A.EPISODES[1].implemented && A.EPISODES[1].directStart &&
-   A.EPISODES.slice(2).every(e => !e.implemented),
-  "registry: ep2 implemented+directStart, ep3-5 locked");
+   A.EPISODES[2].implemented && A.EPISODES.slice(3).every(e => !e.implemented),
+  "registry: ep2+ep3 implemented+directStart, ep4-5 locked");
 ok(w.els.btnStart.textContent.includes("רכבת"), "bundle default: start button is ep2");
 ok(w.els.startText.textContent.includes("00:07"), "ep2 start text mentions 00:07");
-/* chapter select: ep1/ep2 playable, ep3-5 locked */
+/* chapter select: ep1-ep3 playable, ep4-5 locked */
 const rows = w.els.episodeList.children;
 ok(rows.length === 5, "chapter select: 5 rows");
 const rowBtn = i => rows[i].children[1];
-ok(!rowBtn(0).disabled && !rowBtn(1).disabled, "chapter select: ep1+ep2 playable");
-ok(rowBtn(2).disabled && rowBtn(3).disabled && rowBtn(4).disabled,
-  "chapter select: ep3-5 locked/disabled");
+ok(!rowBtn(0).disabled && !rowBtn(1).disabled && !rowBtn(2).disabled,
+  "chapter select: ep1-ep3 playable");
+ok(rowBtn(3).disabled && rowBtn(4).disabled,
+  "chapter select: ep4-5 locked/disabled");
 ok(rows[1].children[0].children[1].textContent.includes("ישר מכאן"),
   "chapter select: ep2 direct-start documented in UI");
 
@@ -303,7 +304,7 @@ ok(w.els.completeStats.textContent.includes("/6") &&
    /רמזים/.test(w.els.completeStats.textContent),
   "complete stats: time/best/hints/secrets x/6");
 ok(w.sandbox.window.ArchiveSave.bestTimes().ep2 >= 1, "ep2 best time recorded");
-ok(w.sandbox.window.ArchiveSave.unlocked().includes("ep3"), "ep3 unlock recorded (still locked stub)");
+ok(w.sandbox.window.ArchiveSave.unlocked().includes("ep3"), "ep3 unlock recorded");
 ok(S.secretsFound.length === 7, "all ep2 secrets incl challenge punch: " + S.secretsFound.length);
 ok(S.inventory.includes("litLamp"), "lantern carry-over to ep3 in bag at end");
 
@@ -331,9 +332,9 @@ const w2 = makeWorld({ "seventh-archive:v2:slot1": ep1Save,
   "seventh-archive:v2:unlocked": JSON.stringify(["ep1", "ep2"]) });
 ok(w2.A.loadSource() === "v2-migration", "migration: v2 ep1 save detected");
 let S2 = w2.A.getState();
-ok(S2.version === 3 && S2.episode === "ep1" && S2.completed &&
+ok(S2.version === 4 && S2.episode === "ep1" && S2.completed &&
    S2.secretsFound.length === 2 && S2.playSeconds === 1800,
-  "migration: ep1 progress/bests/secrets preserved in v3");
+  "migration: ep1 progress/bests/secrets preserved in v4");
 w2.A.beginEpisode("ep2", true); S2 = w2.A.getState();
 ok(S2.episode === "ep2" && S2.progress.ep1.completed &&
    S2.progress.ep1.inventory.includes("ticket"),
@@ -440,7 +441,7 @@ ok(bundle.includes("__archiveDefaultEpisode='ep2'"), "bundle: starts at ep2");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v1.1.0"), "bundle: version 1.1.0");
+ok(bundle.includes("v1.2.0"), "bundle: version 1.2.0");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);

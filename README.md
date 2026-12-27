@@ -1,4 +1,4 @@
-# הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות / The Seventh Archive — Episode 1: The Clockmaker's Room · Episode 2: The Midnight Train Car
+# הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות · פרק 3: מצפה הכוכבים / The Seventh Archive — Episode 1: The Clockmaker's Room · Episode 2: The Midnight Train Car · Episode 3: The Observatory
 
 ## עברית
 
@@ -8,15 +8,20 @@
 המורה, ומוצאים את החותם הראשון ואת התצלום שסבא השאיר. בפרק השני עולים
 לרכבת של חצות: כרטיס ריק שזכוכית המגדלת חושפת, חלונות שמראים תחנות־זיכרון,
 מזוודה, מנורת כרטיסן, שעון תחנה שמכוונים ל־00:07, ויעד אחד שכותבים ביד:
-״הביתה״. החותם השני ומנורת הכרטיסן עוברים לפרק המצפה.
+״הביתה״. החותם השני ומנורת הכרטיסן עוברים לפרק המצפה. בפרק השלישי עולים
+למצפה הכוכבים: עדשה חסרה, מפת שמיים שמנורת הכרטיסן חושפת, שלושה כוכבים
+שמצלצלים מספרים וצבעים, גלובוס שמיים, מנעול אותיות, החישוב של סבא —
+ליל הנעילה בעוד שלושה ימים — קרן ירח ודלת עדשות צבעוניות. האסטרונומית
+מתעוררת, נותנת שם לכוכב החדש, והחותם השלישי ועדשת הכוכב עוברים הלאה.
 
-**איך משחקים:** פרק 1 חי באתר https://seventh-archive.vercel.app . פרק 2
-נבנה מקומית בגרסה 1.1.0 ו**טרם נדחף או פורסם** — ממתין לאישור שחר אחרי
-משחק. פותחים את `index.html` בדפדפן, או את חבילת הצ׳אט של פרק 2.
+**איך משחקים:** פרקים 1–2 חיים באתר https://seventh-archive.vercel.app
+(גרסה 1.1.0). פרק 3 נבנה מקומית בגרסה 1.2.0 ו**טרם נדחף או פורסם** —
+ממתין לאישור שחר אחרי משחק. פותחים את `index.html` בדפדפן, או את חבילת
+הצ׳אט של פרק 3.
 גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`).
 לכל פרק שישה אזורים — לשוניות למעלה, חצים, מפה (M) או החלקה בטאץ׳.
-בחירת פרק: פרקים 1–2 ניתנים למשחק (לפרק 2 אפשר להתחיל גם ישר, עם תקציר
-וזכוכית המגדלת בתיק), פרקים 3–5 נעולים.
+בחירת פרק: פרקים 1–3 ניתנים למשחק (לפרקים 2–3 אפשר להתחיל גם ישר, עם
+תקציר והחפץ העובר בתיק), פרקים 4–5 נעולים.
 
 - **שליטה מלאה כולל תפריטים:** עכבר/טאץ׳, מקלדת (חצים, Tab, Enter, Esc,
   I תיק, J יומן, H רמז, M מפה), ג׳ויסטיק (D-pad/סטיק, A/B/X/Y/Start).
@@ -28,19 +33,21 @@
   קודים, סדרים ועמוד מסתורין סבא.
 - **סודות:** בפרק 1 שלושה בולי דואר, שעונית בשעון הגדול, שעון מנגינה
   וכתב סמוי; בפרק 2 שלושה בולי תחנות, נוסעת מזמזמת, נעם הפיל בחלון
-  העגול וקו סמוי על מפת הקו (ועוד סוד אתגר בכל פרק).
-- **שמירה:** שלושה מקומות, גרסה 3 עם התקדמות נפרדת לכל פרק, מיגרציה
-  משמירת פרק 1 (גרסה 2) ומאב־הטיפוס, גיבוי לשמירה פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
+  העגול וקו סמוי על מפת הקו; בפרק 3 שלושה בולי כוכבים, קבוצת כוכבים
+  בצורת פיל עם משקפי שמש, שעונית על הטלסקופ וחריטת סבא בבסיס הגלובוס
+  (ועוד סוד אתגר בכל פרק).
+- **שמירה:** שלושה מקומות, גרסה 4 עם התקדמות נפרדת לכל פרק, מיגרציה
+  משמירות פרקים 1–2 (גרסאות 2–3) ומאב־הטיפוס, גיבוי לשמירה פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
   (Firebase `seventh-archive-40218`, התחברות Google בהגדרות, כללים
   פורסמו) — אימות התחברות אמיתית של שחר עדיין ממתין.
-- **סדרה:** רישום פרקים (`EPISODES`); פרקים 1–2 בנויים, 3–5 נעולים
+- **סדרה:** רישום פרקים (`EPISODES`); פרקים 1–3 בנויים, 4–5 נעולים
   כשלד. הוספת פרק היא נתונים + סצנה. ראו `docs/EXPANSION.md`.
 
 **קבצים:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
 (אופליין), `tools/make_icons.py` (אייקונים), `desktop/` (EXE),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/publish.test.js`).
 
 חלק מ־[העולמות של שחר](https://shaharworlds.win/).
 
@@ -50,16 +57,24 @@ An escape-room game for kids and adults together: beneath the city lies
 an archive of rooms lost from time. In episode 1 you enter the workshop
 of Grandfather Eliyahu's teacher, where every clock stands at 00:07,
 solve ten connected puzzles, complete the teacher's frozen moment, and
-find the first seal and the photograph Grandfather left behind.
+find the first seal and the photograph Grandfather left behind. In episode 2
+you board the midnight train: a blank ticket the magnifying glass reveals,
+memory-station windows, a suitcase, the conductor lantern, a station clock
+set to 00:07, and one destination written by hand: "Home." In episode 3 you
+climb to the observatory: a missing lens, a star map the lantern reveals,
+three chiming stars with numbers and colors, a sky globe, a letter lock,
+Grandfather's calculation — the locking night in three days — a moonbeam
+and a colored-lens door. The astronomer wakes, names the new star, and the
+third seal and star lens travel on.
 
-**How to play:** episode 1 is live at https://seventh-archive.vercel.app .
-Episode 2 is built locally at version 1.1.0 and **not yet pushed or
-deployed** — awaiting Shahar's approval after playing. Open `index.html`
-in a browser, or the episode-2 chat bundle. Desktop EXE:
+**How to play:** episodes 1-2 are live at https://seventh-archive.vercel.app
+(version 1.1.0). Episode 3 is built locally at version 1.2.0 and **not yet
+pushed or deployed** — awaiting Shahar's approval after playing. Open
+`index.html` in a browser, or the episode-3 chat bundle. Desktop EXE:
 `desktop/build_exe.bat` (see `desktop/README.md`). Six zones per episode,
 via tabs, arrows, the map (M), or touch swipe. Chapter select: episodes
-1-2 playable (episode 2 also by direct start, with a recap and the
-magnifying glass in your bag), episodes 3-5 locked.
+1-3 playable (episodes 2-3 also by direct start, with a recap and the
+carry item in your bag), episodes 4-5 locked.
 
 - **Full controls including menus:** mouse/touch, keyboard (arrows, Tab,
   Enter, Esc, I bag, J journal, H hint, M map), gamepad
@@ -74,14 +89,16 @@ magnifying glass in your bag), episodes 3-5 locked.
 - **Secrets:** episode 1 has three postage stamps, Shaonit in the grand
   clock, the melody clock and hidden writing; episode 2 has three station
   stamps, a humming passenger, Noam the elephant in the round window and a
-  hidden line on the route map (plus a challenge secret each).
-- **Saving:** three slots, version 3 with per-episode progress, migration
-  from episode-1 saves (v2) and the prototype, corrupt-save backup with
+  hidden line on the route map; episode 3 has three star stamps, an elephant
+  constellation with sunglasses, Shaonit on the telescope and Grandfather's
+  carving on the globe base (plus a challenge secret each).
+- **Saving:** three slots, version 4 with per-episode progress, migration
+  from episode 1-2 saves (v2-v3) and the prototype, corrupt-save backup with
   no deletion. Fully offline with no account;
   cloud sync is wired (Firebase `seventh-archive-40218`, Google sign-in
   in Settings, rules published) — Shahar's real sign-in verification
   is still pending.
-- **Series:** an episode registry (`EPISODES`); episodes 1-2 built, 3-5
+- **Series:** an episode registry (`EPISODES`); episodes 1-3 built, 4-5
   locked stubs. Adding an episode is data + scene. See
   `docs/EXPANSION.md`.
 
@@ -89,6 +106,6 @@ magnifying glass in your bag), episodes 3-5 locked.
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
 (offline), `tools/make_icons.py` (icons), `desktop/` (EXE),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/publish.test.js`).
 
 Part of [ShaharWorlds](https://shaharworlds.win/).

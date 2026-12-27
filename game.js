@@ -1,11 +1,12 @@
 "use strict";
-/* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות (v1.1.0).
+/* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות +
+   פרק 3: מצפה הכוכבים (v1.2.0).
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
    Adding an episode = one registry entry + its zones/puzzles/scene data;
    the engine (inventory, journal, hints, controls, save) is shared.
-   Episode 2 unlock choice: playable after episode 1 AND by direct start
-   with an intro recap (the chat bundle defaults to episode 2), so Shahar
-   can play it immediately. Episodes 3-5 stay locked. */
+   Episodes 2-3 unlock choice: playable after the previous episode AND by
+   direct start with an intro recap (the chat bundle defaults to the new
+   episode), so Shahar can play immediately. Episodes 4-5 stay locked. */
 (function () {
 
 /* ================= episode registry ================= */
@@ -27,10 +28,12 @@ var EPISODES = [
     carryItem: "litLamp", metaClue: "grandfatherTicket",
     blurb: { he: "הרכבת נוסעת לרגעים, לא למקומות. יוצאת ב־00:07.",
              en: "The train travels to moments, not places. It leaves at 00:07." } },
-  { id: "ep3", implemented: false, unlock: "ep2",
+  { id: "ep3", implemented: true, unlock: "ep2", directStart: true,
     title: { he: "פרק 3 · מצפה הכוכבים", en: "Episode 3 · The Observatory" },
-    zones: ["telescope", "maps", "lenses", "balcony"],
-    puzzles: ["lens", "starMap", "threeStars", "globe", "letterLock", "mirror", "momentOfTruth"],
+    zones: ["telescope", "maps", "lenses", "globe", "balcony", "lensDoor"],
+    puzzles: ["blurryTelescope", "lensShape", "lanternMap", "threeStars",
+              "globeRings", "letterLock", "lockingNight", "mirrorBeam",
+              "colorLenses", "momentOfTruth", "sealDoor"],
     carryItem: "starLens", metaClue: "lockingNight",
     blurb: { he: "כוכב חדש שאינו בשום מפה, והוא מתקרב.",
              en: "A new star on no map at all, and it is coming closer." } },
@@ -66,6 +69,18 @@ var TEA_CODE = TEA_CUPS.map(function (c) { return c.id; });
 var SECRET_IDS = ["stampBooks", "stampWindow", "stampTeacher", "catClock", "melody", "photo"];
 var SECRET_IDS_EP2 = ["stampDining", "stampLuggage", "stampEngine",
   "humPassenger", "noamWindow", "routeHidden"];
+var SECRET_IDS_EP3 = ["stampMaps", "stampGlobe", "stampBalcony",
+  "elephantConstellation", "catTelescope", "globeInitials"];
+/* ep3: three missing stars (area order north/east/west): number + colour.
+   Colours always pair with a shape, never colour alone. */
+var STAR_AREAS = [
+  { id: "North", num: 3, color: "gold", shape: "★", freq: 784 },
+  { id: "East", num: 7, color: "blue", shape: "●", freq: 587 },
+  { id: "West", num: 5, color: "rose", shape: "▲", freq: 659 }];
+var GLOBE_CODE = STAR_AREAS.map(function (a) { return a.num; }); /* 3-7-5 */
+var LETTER_CODE = ["L", "A", "C"]; /* Lyra, Aquila, Cygnus (gold on map) */
+var LETTER_BUTTONS = ["L", "A", "C", "O", "P", "S", "T", "V"];
+var LENS_SLOT_COLORS = ["gold", "blue", "rose"]; /* cycle order = solution */
 var SUITCASE_CODE = ["4", "9", "6"]; /* seats young->old: boy 4, woman 9, elder 6 */
 var STATION_ORDER = ["home", "school", "market", "seaside", "observatory"];
 var STATION_FREQ = { home: 262, school: 330, market: 392, seaside: 494, observatory: 587 };
@@ -75,7 +90,10 @@ var ICONS = { magnifier: "🔍", smallKey: "🗝️", gear: "⚙️", oiledGear:
   blankTicket: "🎫", homeTicket: "🏠", grandfatherTicket: "🎟️",
   conductorLamp: "🏮", litLamp: "🏮", triangleKey: "🔺", compassNeedle: "🧭",
   scissors: "✂️", stationClock: "🕛", stationClockReady: "🕛", pen: "🖊️",
-  matches: "🔥", seal2: "✦", goldenPunch: "✨" };
+  matches: "🔥", seal2: "✦", goldenPunch: "✨",
+  lensRound: "🔵", lensSquare: "🟦", lensTriangle: "🔺", starKey: "⭐",
+  astroJournal: "📓", cloth: "🧽", seal3: "✦", starLens: "🔭",
+  silverComet: "☄️" };
 
 /* hotspots per zone: generous rectangles, no pixel hunting */
 var HOTSPOTS = {
@@ -173,6 +191,62 @@ var HOTSPOTS = {
     { id: "brakeLever", x: 900, y: 180, w: 260, h: 380 },
     { id: "clockMount", x: 480, y: 360, w: 360, h: 260 },
     { id: "coalScuttle", x: 110, y: 420, w: 300, h: 220 }
+  ],
+  /* ---- episode 3 zones: deep purple / silver / gold ---- */
+  telescope: [
+    { id: "domeSlit", x: 430, y: 30, w: 420, h: 170 },
+    { id: "aimWest", x: 90, y: 60, w: 260, h: 220 },
+    { id: "aimNorth", x: 510, y: 40, w: 260, h: 200 },
+    { id: "aimEast", x: 930, y: 60, w: 260, h: 220 },
+    { id: "telescopeMain", x: 430, y: 230, w: 420, h: 300 },
+    { id: "telescopeEyepiece", x: 400, y: 470, w: 240, h: 170 },
+    { id: "telescopeMount", x: 640, y: 470, w: 240, h: 190 },
+    { id: "shaonitTelescope", x: 760, y: 200, w: 220, h: 170 },
+    { id: "astronomer", x: 80, y: 330, w: 260, h: 340 },
+    { id: "astronomerHand", x: 300, y: 430, w: 190, h: 170 }
+  ],
+  maps: [
+    { id: "starMap", x: 300, y: 60, w: 680, h: 360 },
+    { id: "constellationChart", x: 60, y: 90, w: 220, h: 300 },
+    { id: "mapCabinet", x: 1010, y: 110, w: 210, h: 300 },
+    { id: "mapTable", x: 300, y: 450, w: 680, h: 150 },
+    { id: "letterDrawer", x: 380, y: 590, w: 520, h: 100 },
+    { id: "journalOnDesk", x: 820, y: 450, w: 220, h: 140 },
+    { id: "lanternHook", x: 80, y: 440, w: 200, h: 200 }
+  ],
+  lenses: [
+    { id: "lensRoundShelf", x: 110, y: 110, w: 300, h: 300 },
+    { id: "lensSquareShelf", x: 490, y: 110, w: 300, h: 300 },
+    { id: "lensTriangleShelf", x: 870, y: 110, w: 300, h: 300 },
+    { id: "lensNotes", x: 110, y: 460, w: 320, h: 190 },
+    { id: "polishingBench", x: 490, y: 460, w: 320, h: 190 },
+    { id: "lensCabinet", x: 870, y: 460, w: 300, h: 190 }
+  ],
+  globe: [
+    { id: "skyGlobe", x: 400, y: 60, w: 480, h: 400 },
+    { id: "ringNorth", x: 120, y: 140, w: 240, h: 170 },
+    { id: "ringEast", x: 120, y: 340, w: 240, h: 170 },
+    { id: "ringWest", x: 920, y: 140, w: 240, h: 170 },
+    { id: "globeCore", x: 920, y: 340, w: 240, h: 170 },
+    { id: "globeBase", x: 440, y: 480, w: 400, h: 180 },
+    { id: "starAtlas", x: 90, y: 540, w: 280, h: 140 }
+  ],
+  balcony: [
+    { id: "moonView", x: 820, y: 40, w: 360, h: 280 },
+    { id: "elephantSky", x: 90, y: 50, w: 420, h: 260 },
+    { id: "mirror", x: 470, y: 280, w: 340, h: 340 },
+    { id: "balconyRail", x: 60, y: 470, w: 360, h: 190 },
+    { id: "windChime", x: 860, y: 350, w: 180, h: 220 },
+    { id: "cityView", x: 1040, y: 430, w: 200, h: 220 }
+  ],
+  lensDoor: [
+    { id: "doorInscription", x: 340, y: 50, w: 600, h: 130 },
+    { id: "lensSlot1", x: 360, y: 220, w: 170, h: 220 },
+    { id: "lensSlot2", x: 555, y: 220, w: 170, h: 220 },
+    { id: "lensSlot3", x: 750, y: 220, w: 170, h: 220 },
+    { id: "beamPrism", x: 90, y: 200, w: 220, h: 260 },
+    { id: "lensDoorMain", x: 470, y: 470, w: 340, h: 200 },
+    { id: "archiveDoorObs", x: 970, y: 130, w: 250, h: 520 }
   ]
 };
 /* where the cat sits (per zone) when leading to the objective hotspot */
@@ -185,9 +259,16 @@ var OBJECTIVE_HOTSPOT_EP2 = { 1: ["carriage", "bags"], 2: ["carriage", "bags"],
   6: ["conductor", "conductorDoor"], 7: ["conductor", "stationBoard"],
   8: ["luggage", "crate"], 9: ["engine", "clockMount"],
   10: ["platform", "conductorHand"], 11: ["platform", "archiveDoorTrain"] };
+var OBJECTIVE_HOTSPOT_EP3 = { 1: ["telescope", "telescopeEyepiece"],
+  2: ["lenses", "lensRoundShelf"], 3: ["maps", "starMap"],
+  4: ["telescope", "aimNorth"], 5: ["globe", "skyGlobe"],
+  6: ["maps", "letterDrawer"], 7: ["maps", "journalOnDesk"],
+  8: ["balcony", "mirror"], 9: ["lensDoor", "lensSlot1"],
+  10: ["telescope", "astronomerHand"], 11: ["lensDoor", "archiveDoorObs"] };
 function objectiveHotspot() {
-  return (S.episode === "ep2" ? OBJECTIVE_HOTSPOT_EP2 : OBJECTIVE_HOTSPOT)[puzzle()] ||
-    ["platform", "conductorHand"];
+  var table = S.episode === "ep3" ? OBJECTIVE_HOTSPOT_EP3 :
+    S.episode === "ep2" ? OBJECTIVE_HOTSPOT_EP2 : OBJECTIVE_HOTSPOT;
+  return table[puzzle()] || ["telescope", "astronomerHand"];
 }
 function zoneOrder() {
   var ep = EPISODES.filter(function (e) { return e.id === S.episode; })[0];
@@ -952,18 +1033,383 @@ en: {
   dst.ep2 = src.ep2;
 });
 
+/* ================= episode 3 texts (merged into T) ================= */
+var EP3_TEXT = {
+he: {
+  zones: { telescope: "הטלסקופ והכיפה", maps: "שולחן המפות", lenses: "מדפי העדשות",
+    globe: "גלובוס השמיים", balcony: "המרפסת והירח", lensDoor: "דלת העדשות" },
+  hs: { domeSlit: "חריץ הכיפה", aimNorth: "כוונת צפון", aimEast: "כוונת מזרח",
+    aimWest: "כוונת מערב", telescopeMain: "הטלסקופ הגדול",
+    telescopeEyepiece: "עינית הטלסקופ", telescopeMount: "תושבת העדשה",
+    shaonitTelescope: "שעונית על הטלסקופ", astronomer: "האסטרונומית הקפואה",
+    astronomerHand: "ידה המושטת של האסטרונומית", starMap: "מפת השמיים",
+    constellationChart: "לוח קבוצות הכוכבים", mapCabinet: "ארון המפות",
+    mapTable: "שולחן המפות", letterDrawer: "מגירה עם מנעול אותיות",
+    journalOnDesk: "יומן האסטרונומית", lanternHook: "וו המנורה",
+    lensRoundShelf: "עדשה עגולה ●", lensSquareShelf: "עדשה מרובעת ■",
+    lensTriangleShelf: "עדשה משולשת ▲", lensNotes: "פתקי העדשות",
+    polishingBench: "שולחן הליטוש", lensCabinet: "ארון העדשות הקטנות",
+    skyGlobe: "גלובוס השמיים", ringNorth: "טבעת צפון", ringEast: "טבעת מזרח",
+    ringWest: "טבעת מערב", globeCore: "לב הגלובוס", globeBase: "בסיס הגלובוס",
+    starAtlas: "אטלס הכוכבים", moonView: "הירח מעל הגגות",
+    elephantSky: "שמי המרפסת", mirror: "המראה הגדולה",
+    balconyRail: "מעקה המרפסת", windChime: "פעמוני הרוח", cityView: "העיר למטה",
+    doorInscription: "כתובת הדלת", lensSlot1: "עדשת דלת ראשונה",
+    lensSlot2: "עדשת דלת שנייה", lensSlot3: "עדשת דלת שלישית",
+    beamPrism: "מנסרת הקרן", lensDoorMain: "מנגנון דלת העדשות",
+    archiveDoorObs: "דלת הארכיון" },
+  items: { lensRound: "עדשה עגולה", lensSquare: "עדשה מרובעת",
+    lensTriangle: "עדשה משולשת", starKey: "מפתח כוכב",
+    astroJournal: "יומן האסטרונומית", cloth: "מטלית רכה",
+    seal3: "החותם השלישי", starLens: "עדשת כוכב", silverComet: "שביט כסף" },
+  cap: { dome: "[חריץ כיפה נפתח לאט]", star: "[צליל כוכב צלול]",
+    beam: "[קרן ירח מזמזמת]", lens: "[קליק עדשה]", mirror: "[מראה מתנקה]",
+    comet: "[שביט כסף מצלצל]" },
+  msg: {
+    domeSlit: "חריץ הכיפה פתוח בדיוק לכיוון כוכב אחד בהיר מדי. מישהו כיוון את כל המצפה אליו, ועצר באמצע.",
+    telescopeBlurry: "מביטים בעינית... השמיים מטושטשים כמו ציור במים. בתושבת העדשה יש שקע עגול ריק — חסרה עדשה. היומן רשם.",
+    telescopeSharp: "עכשיו השמיים חדים! אלפי כוכבים, וכוכב אחד חדש שבהיר מכולם. הוא לא מופיע בשום מפה.",
+    telescopeMain: "טלסקופ ענק מברזל וכסף, מכוון דרך חריץ הכיפה. על הצינור חרוט: ״למי שמביט בסבלנות״.",
+    mountEmpty: "תושבת העדשה ריקה. השקע עגול לגמרי, כמו טבעת. עדשה בצורה אחרת לא תיכנס.",
+    mountFull: "העדשה העגולה יושבת בתושבת כאילו נולדה שם. הטלסקופ מוכן להביט.",
+    lensWrongShape: "העדשה לא נכנסת. השקע עגול, והצורה הזאת לא. שעונית מסתכלת עליכם כאילו אמרה מראש.",
+    lensInstalled: "קליק רך! העדשה העגולה נכנסת בדיוק. דרך העינית השמיים מתחדדים בבת אחת — כוכבים, ערפיליות, וכוכב חדש אחד. היומן רשם.",
+    lensTaken: "לקחתם את העדשה מהמדף. היא קרה וכבדה, ומחזירה את אור המנורות.",
+    lensAlready: "המדף הזה כבר נבדק. העדשה אצלכם או בטלסקופ.",
+    lensNotes: "פתקים בכתב יד מסודר: ״עגולה לטלסקופ הגדול. מרובעת למצלמה. משולשת — לא לגעת, היא של סבא אליהו״.",
+    polishingBench: "שולחן ליטוש עם אבק כוכבים אמיתי? לא, אבק זכוכית. ובצד, טביעת אצבע אחת בזהב.",
+    lensCabinet: "ארון עדשות קטנות, כל אחת עטופה בנייר עם שם של כוכב.",
+    silverComet: "מאחורי העדשות הקטנות, שביט כסף קטן עם זנב מצלצל. רק מי שמחפש באמת מוצא. (סוד אתגר)",
+    starMapMissing: "מפת שמיים ענקית, מצוירת ביד. שלושה כוכבים חסרים בה — שלושה חורים קטנים בצורת כוכב. בצד, שלוש קבוצות כוכבים מוזהבות וממוספרות: 1 Lyra, 2 Aquila, 3 Cygnus. היומן רשם את ראשי התיבות.",
+    starMapMarks: "אור מנורת הכרטיסן נוגע במפה, וסימונים סמויים זוהרים בזהב: שלושה אזורים — צפון, מזרח, מערב — ובכל אחד כוכב חסר מחכה. היומן רשם.",
+    starMapAgain: "הסימונים הסמויים עדיין זוהרים: צפון, מזרח, מערב. שלושה כוכבים חסרים, שלושה צלילים, שלושה מספרים.",
+    mapNeedLantern: "המפה חשוכה מדי בחלקים. אור מיוחד מהפרק הקודם יכול לגלות כאן סימונים סמויים.",
+    constellationChart: "לוח קבוצות כוכבים: דוב, צייד, ברבור... וקבוצה אחת שצוירה בעיפרון ולא נמחקה: פיל קטן עם משקפי שמש?",
+    mapCabinet: "ארון מפות מגולגלות, כל אחת עם תאריך. המפה האחרונה מהלילה שבו סבא נעלם.",
+    mapTable: "שולחן מפות רחב, סרגלים, מחוגה, וכוס תה קפואה בזמן ליד היומן.",
+    lanternHook: "וו ריק למנורה. המנורה שלכם כבר דולקת בתיק, חמה ומוכנה.",
+    aimEarlyLens: "מכוונים את הטלסקופ... אבל בלי עדשה הכול מטושטש. קודם העדשה הנכונה מהמדף.",
+    aimEarlyMap: "לאן לכוון? המפה צריכה לומר. שלושה כוכבים חסרים בה, ומשהו סמוי מחכה לאור המנורה.",
+    starFoundNorth: "בצפון, כוכב זהב ★ מצלצל בצליל צלול, והמספר 3 נרשם ביומן. צבע זהב, צורת כוכב, מספר שלוש.",
+    starFoundEast: "במזרח, כוכב כחול ● מצלצל בצליל עמוק, והמספר 7 נרשם ביומן. צבע כחול, צורת עיגול, מספר שבע.",
+    starFoundWest: "במערב, כוכב ורוד ▲ מצלצל בצליל חם, והמספר 5 נרשם ביומן. צבע ורוד, צורת משולש, מספר חמש.",
+    starAgain: "הכוכב הזה כבר נרשם ביומן, עם הצבע, הצורה והמספר שלו.",
+    starsDone: "שלושת הכוכבים החסרים נמצאו וצלצלו! היומן רשם: צפון 3 זהב ★, מזרח 7 כחול ●, מערב 5 ורוד ▲.",
+    globeEarly: "גלובוס שמיים עם שלוש טבעות ממוספרות. בלי שלושת המספרים מהכוכבים, הטבעות לא יודעות לאן להסתובב.",
+    ringTurn: "הטבעת מסתובבת בקליק כסוף. המספר עכשיו",
+    globeWrong: "לב הגלובוס משתעל בעדינות ולא נפתח. המספרים ביומן, לפי סדר האזורים: צפון, מזרח, מערב.",
+    globeOpen: "שלוש הטבעות נעצרות ביחד — 3, 7, 5 — ולב הגלובוס נפתח! בפנים, על קטיפה סגולה, מפתח כוכב מזהב. היומן רשם.",
+    globeEmpty: "לב הגלובוס פתוח וריק. מפתח הכוכב כבר אצלכם.",
+    globeBase: "בסיס עץ כהה עם חריטות של כוכבים. מישהו חרט כאן ראשי תיבות קטנים.",
+    globeInitials: "דרך זכוכית המגדלת, בבסיס הגלובוס חרוט בכתב ידו של סבא: ״א.א. — חישבתי. שלושה ימים. אל תפחדו״. (סוד)",
+    starAtlas: "אטלס כוכבים כבד. בעמוד האחרון מישהו כתב: ״הכוכב החדש מתקרב. הוא לא בא להרוס. הוא בא להיפגש״.",
+    letterDrawerLocked: "מגירת שולחן המפות נעולה במנעול שלוש אותיות. האותיות הן ראשי התיבות של קבוצות הכוכבים המוזהבות במפה, לפי המספרים.",
+    letterWrong: "המנעול מצלצל ומתאפס. שלוש הקבוצות המוזהבות במפה, לפי הסדר 1, 2, 3 — היומן רשם אותן.",
+    letterOpen: "L-A-C! המגירה נפתחת: יומן האסטרונומית, מטלית רכה, וריח של נייר ישן וכוכבים. היומן רשם.",
+    drawerAgain: "המגירה פתוחה. היומן והמטלית כבר אצלכם.",
+    journalEarly: "היומן נעול במגירה עם מנעול האותיות. קודם המפה והקבוצות המוזהבות.",
+    calcRead: "ביומן האסטרונומית, בין חישובי כוכבים, כתב ידו של סבא: מעגלים, מספרים, ותאריך מוקף בעיגול זהב. זה ליל הנעילה — בעוד שלושה ימים. השעון הגדול לא סופר לסוף. הוא סופר למפגש. היומן רשם את הרמז.",
+    calcAgain: "החישוב של סבא: ליל הנעילה בעוד שלושה ימים. הכוכב החדש מתקרב, והשעון הגדול סופר למפגש, לא לסוף.",
+    mirrorCovered: "מראה גדולה במרפסת, מכוסה באבק של שבע שנים. מתחת לאבק היא בדיוק בזווית לאור הירח.",
+    mirrorNeedCloth: "האבק עבה מדי לידיים. מטלית רכה ממגירת המפות תעשה את העבודה.",
+    mirrorCleaned: "מנקים את המראה במטלית, והיא מתעוררת כמו אגם כסף. עכשיו לכוון אותה לאור הירח — לחצו עליה שוב ושוב עד שהקרן תיפול על דלת העדשות.",
+    mirrorAimSky: "המראה מכוונת לשמיים. קרן הירח בורחת למעלה, בין הכוכבים.",
+    mirrorAimWall: "המראה מכוונת לקיר. קרן הירח נופלת על האבנים ומתפזרת.",
+    mirrorAimDoor: "המראה נעצרת בדיוק בזווית הנכונה! קרן ירח כסופה נופלת ישר על דלת העדשות, והעדשות הצבעוניות בה מתחילות לזהור. היומן רשם.",
+    mirrorAgain: "קרן הירח עדיין נופלת בדיוק על דלת העדשות. יפה כמו ציור.",
+    moonView: "ירח מלא מעל גגות העיר. האור שלו קר, כסוף, ומחכה למראה נקייה.",
+    balconyRail: "מעקה אבן קר, ועליו חריטות של תאריכים. האחרון מלפני שבע שנים.",
+    elephantSky: "בשמי המרפסת, הכוכבים מסתדרים... רגע. זאת קבוצת כוכבים בצורת פיל, עם משקפי שמש מכוכבים! שעונית מעמידה פנים שזה רגיל. (סוד)",
+    elephantEarly: "שמי המרפסת מלאים כוכבים. משהו שם כמעט מסתדר לצורה מוכרת, אבל עוד לא.",
+    windChime: "פעמוני רוח כסופים מצלצלים מנגינה קטנה של כוכבים. כתובית: גם הרוח שרה כאן.",
+    cityView: "העיר למטה ישנה, חלונות חמים אחד אחד. איפשהו שם בית ילדות אחד מחכה.",
+    doorInscription: "על דלת העדשות חרוט: ״שלושה צבעים, שלוש צורות, כמו שהכוכבים שרו: צפון, מזרח, מערב״. לחצו על כל עדשה כדי להחליף צבע וצורה.",
+    slotTurn: "העדשה מסתובבת בקליק. עכשיו היא",
+    doorNeedBeam: "דלת העדשות חשוכה. בלי קרן ירח מהמרפסת, העדשות לא יודעות מה לעשות.",
+    doorWrong: "הקרן נשברת לצבעים לא נכונים ומתפזרת. היומן זוכר את צבעי הכוכבים: צפון, מזרח, מערב — עם הצורות.",
+    doorOpen: "זהב ★, כחול ●, ורוד ▲ — הקרן נשברת לשלושה צבעים בדיוק, והמנעול נפתח בקליק של כוכב! דלת העדשות פתוחה. היומן רשם.",
+    doorAgain: "דלת העדשות פתוחה, והקרן עדיין רוקדת בה בשלושה צבעים.",
+    beamPrism: "מנסרה גדולה על כן כסף. קרן הירח עוברת בה ומתפצלת לצבעי הכוכבים.",
+    archiveDoorLocked: "דלת הארכיון עם שלושה שקעים: שניים מלאים, השלישי מחכה לחותם השלישי.",
+    archiveDoorReady: "השקע השלישי בדיוק בצורת החותם שבידכם. בחרו את החותם ולחצו על הדלת.",
+    astronomerFrozen: "אסטרונומית צעירה קפואה באמצע צחוק, יד אחת מושטת למפתח, עיניים על הכוכב החדש. היא גילתה אותו ראשונה.",
+    astronomerHandEarly: "היד מושטת ומחכה למפתח כוכב. קודם הגלובוס, הטבעות והמספרים.",
+    keyEarlyDoor: "מפתח הכוכב חם ביד, אבל דלת העדשות עדיין סגורה. הרגע הקפוא לא שלם בלי קרן הירח והעדשות הצבעוניות.",
+    keyGiven: "מפתח הכוכב נוחת ביד האסטרונומית. עכשיו לכוון את הטלסקופ לכוכב החדש — לחצו על העינית.",
+    aimNewStarEarly: "הכוכב החדש בהיר בעינית, אבל יד האסטרונומית עדיין ריקה. מפתח הכוכב קודם.",
+    momentTruth: "הטלסקופ מתכוון לכוכב החדש... והזמן חוזר! האסטרונומית צוחקת, רושמת ביומן שם לכוכב: ״כוכב השומר״, ומושיטה את החותם השלישי ועדשת כוכב קטנה.",
+    sealGiven: "החותם השלישי ועדשת הכוכב אצלכם. העדשה תגלה ציורים סמויים בחדר הילדים.",
+    catTelescope: "שעונית ישנה על צינור הטלסקופ, עין אחת זהובה ואחת כחולה, כאילו היא שומרת על הכוכבים בעצמה. (סוד)",
+    stampStarFound: "בול כוכבים ישן עם ציור טלסקופ! אחד משלושה. היומן רשם.",
+    completeText: "האסטרונומית ערה, הכוכב החדש קיבל שם, והחותם השלישי במקומו. השעון הגדול זז עוד דקה אחורה. נשארו שלושה ימים לליל הנעילה — והדרך הביתה, לחדר הילדים.",
+    nextLockedEp4: "חדר הילדים מחכה בפרק 4, עדיין בבנייה. עדשת הכוכב כבר בידכם." },
+  journal: {
+    obsStart: ["מצפה הכוכבים", "כיפה פתוחה לשמיים, טלסקופ ענק, ואסטרונומית קפואה ברגע שגילתה כוכב חדש. מנורת הכרטיסן וזכוכית המגדלת בתיק."],
+    telescopeBlur: ["עדשה חסרה", "הטלסקופ מטושטש. בתושבת שקע עגול ריק — רק עדשה עגולה תתאים."],
+    lensShape: ["העדשה העגולה", "העדשה העגולה מהמדף נכנסה בדיוק. השמיים חדים, והכוכב החדש בהיר מכולם."],
+    mapMissing: ["שלושה כוכבים חסרים", "במפת השמיים שלושה חורים. קבוצות מוזהבות ממוספרות: 1 Lyra, 2 Aquila, 3 Cygnus — ראשי תיבות L-A-C."],
+    mapMarks: ["סימונים סמויים", "אור מנורת הכרטיסן גילה במפה שלושה אזורים: צפון, מזרח, מערב. בכל אחד כוכב חסר."],
+    starNorth: ["כוכב צפון", "זהב ★, מספר 3, צליל צלול."],
+    starEast: ["כוכב מזרח", "כחול ●, מספר 7, צליל עמוק."],
+    starWest: ["כוכב מערב", "ורוד ▲, מספר 5, צליל חם."],
+    starsAll: ["שלושת הכוכבים", "צפון 3 זהב ★, מזרח 7 כחול ●, מערב 5 ורוד ▲. המספרים לטבעות הגלובוס, הצבעים לדלת העדשות."],
+    globeKey: ["מפתח הכוכב", "טבעות הגלובוס 3-7-5 פתחו את הלב. מפתח כוכב מזהב בפנים."],
+    letterLock: ["מנעול האותיות", "L-A-C פתח את מגירת המפות: יומן האסטרונומית ומטלית רכה."],
+    metaCalc: ["מסתורין סבא · החישוב", "בכתב ידו של סבא ביומן האסטרונומית: ליל הנעילה בעוד שלושה ימים. הכוכב החדש מתקרב, והשעון הגדול סופר למפגש, לא לסוף."],
+    mirrorBeam: ["קרן הירח", "המראה הנקייה במרפסת מכוונת את קרן הירח ישר על דלת העדשות."],
+    colorLenses: ["עדשות הצבע", "זהב ★, כחול ●, ורוד ▲ — כמו הכוכבים, צפון מזרח מערב. הדלת נפתחה."],
+    astronomerAwake: ["האסטרונומית ערה", "היא צחקה, רשמה לכוכב החדש שם — כוכב השומר — ונתנה את החותם השלישי ועדשת כוכב."],
+    childrenHook: ["חדר הילדים", "בהקלטה סבא אמר: ״אם הגעת לכאן, נשארו שלושה ימים. לך הביתה, לחדר שבו גדלת״."],
+    starStamps: ["בולי כוכבים", "בולים עם ציור טלסקופ, אחד בכל פינה נסתרת של המצפה."],
+    elephant: ["קבוצת הפיל", "בשמי המרפסת קבוצת כוכבים בצורת פיל עם משקפי שמש. שעונית מעמידה פנים שזה רגיל."],
+    catObs: ["שעונית על הטלסקופ", "שעונית ישנה על צינור הטלסקופ, שומרת על הכוכבים."],
+    globeSecret: ["חריטת סבא", "בבסיס הגלובוס: ״א.א. — חישבתי. שלושה ימים. אל תפחדו״."] },
+  ep3: {
+    room: "פרק 3 · מצפה הכוכבים",
+    startText: "כיפה פתוחה לשמיים סגולים, טלסקופ ענק מכוון לכוכב שאינו בשום מפה, ואסטרונומית צעירה קפואה ברגע שגילתה אותו. סבא חישב כאן את ליל הנעילה. מנורת הכרטיסן וזכוכית המגדלת כבר בתיק.",
+    start: "🔭 לעלות למצפה הכוכבים",
+    completeTitle: "החותם השלישי במקומו!",
+    nextEp: "הפרק הבא: חדר הילדים",
+    codeTitle: "מנעול האותיות",
+    codeText: "שלוש אותיות. הן ראשי התיבות של קבוצות הכוכבים המוזהבות במפת השמיים, לפי המספרים 1, 2, 3.",
+    obj: ["", "הביטו בעינית הטלסקופ ולמדו מה חסר לו",
+      "בחרו ממדפי העדשות את העדשה שמתאימה לצורת התושבת והרכיבו אותה",
+      "בחנו את מפת השמיים, והאירו אותה במנורת הכרטיסן כדי לגלות סימונים סמויים",
+      "כוונו את הטלסקופ לשלושת האזורים מהמפה: צפון, מזרח, מערב",
+      "סובבו את טבעות גלובוס השמיים לפי שלושת המספרים וקחו את מפתח הכוכב",
+      "פתחו את מגירת המפות במנעול האותיות: ראשי התיבות של הקבוצות המוזהבות",
+      "קראו ביומן האסטרונומית את החישוב של סבא",
+      "נקו את מראת המרפסת במטלית וכוונו אותה לאור הירח, אל דלת העדשות",
+      "סדרו את שלוש עדשות הדלת לפי צבעי וצורות הכוכבים: צפון, מזרח, מערב",
+      "רגע האמת: הניחו את מפתח הכוכב ביד האסטרונומית וכוונו את הטלסקופ לכוכב החדש",
+      "הכניסו את החותם השלישי לשקע בדלת הארכיון"],
+    intro: [
+      ["תקציר", "בחדר השען שחררתם את המורה ומצאתם את החותם הראשון ואת התצלום של סבא הצעיר. ברכבת של חצות החזרתם לכרטיסן כרטיס עם יעד אחד — הביתה — וקיבלתם את החותם השני ואת מנורת הכרטיסן."],
+      ["המנורה", "מנורת הכרטיסן דולקת בתיק, וגם זכוכית המגדלת של סבא. הכרטיסן אמר: במצפה הכוכבים יש כוכבים שרואים רק באור שלה. גם אם התחלתם ישר מכאן, שתיהן אצלכם."],
+      ["המצפה", "כיפה פתוחה לשמיים סגולים וכסף וזהב. טלסקופ ענק, מפות כוכבים, אור ירח קר מול מנורות חמות, וכוכב אחד בהיר מדי שאינו בשום מפה."],
+      ["האסטרונומית", "אסטרונומית צעירה קפואה באמצע צחוק, יד מושטת למפתח, עיניים על הכוכב החדש. היא גילתה אותו ראשונה, לפני שבע שנים."],
+      ["מצפה הכוכבים", "סבא ביקר כאן כדי לחשב את ליל הנעילה. שעונית כבר ישנה על הטלסקופ. שלושה ימים, אולי. קודם — העינית."]],
+    astroTalk: [
+      ["האסטרונומית", "״ראית את זה?! כוכב חדש! הוא לא היה שם אתמול, והוא מתקרב!״ היא צוחקת, רושמת ביומן שם לכוכב: כוכב השומר."],
+      ["האסטרונומית", "״סבא שלך היה כאן. הוא חישב הכול ואמר: השעון לא סופר לסוף, הוא סופר למפגש. קח את החותם השלישי, ועדשת כוכב קטנה — היא מגלה ציורים סמויים.״"],
+      ["שעונית", "מיאו. שעונית קופצת מהטלסקופ ומסתכלת על דלת הארכיון, כאילו היא יודעת לאן הולכים עכשיו. הביתה."]],
+    ending: [
+      ["החותם השלישי", "החותם השלישי נכנס לשקע בדלת הארכיון. שלושה שקעים מלאים, ארבעה מחכים."],
+      ["השעון הגדול", "השעון הגדול זז עוד דקה אחורה. תקתוק. ואז שקט, וריח של כוכבים וירח."],
+      ["הקלטה של סבא", "מהיומן נופל מכשיר הקלטה קטן, וקולו של סבא נשמע: ״אם הגעת לכאן, נשארו שלושה ימים. לך הביתה, לחדר שבו גדלת״."]],
+    hints: {
+      1: ["הטלסקופ הוא הלב של החדר. מה רואים דרכו?", "לחצו על עינית הטלסקופ באזור הטלסקופ והכיפה.", "עינית → שמיים מטושטשים → חסרה עדשה, והשקע עגול."],
+      2: ["שלוש עדשות במדפים, שלוש צורות. התושבת כבר אמרה איזו.", "השקע בתושבת עגול. קחו את העדשה העגולה מהמדף.", "עדשה עגולה מהמדף, בחרו אותה בתיק ולחצו על תושבת העדשה."],
+      3: ["במפת השמיים חסרים שלושה כוכבים, ומשהו סמוי מחכה לאור.", "בחנו את המפה בשולחן המפות, ואז האירו אותה במנורת הכרטיסן מהתיק.", "מפת שמיים + מנורת כרטיסן = סימונים: צפון, מזרח, מערב."],
+      4: ["המפה סימנה שלושה אזורים. הטלסקופ חד עכשיו.", "כוונו צפון, מזרח ומערב באזור הטלסקופ. כל כוכב מצלצל ומספר נרשם ביומן.", "צפון 3 זהב ★, מזרח 7 כחול ●, מערב 5 ורוד ▲."],
+      5: ["לגלובוס שלוש טבעות, וליומן שלושה מספרים.", "לחצו על טבעות צפון, מזרח, מערב עד המספרים מהכוכבים, ואז על לב הגלובוס.", "טבעות 3-7-5 → לב הגלובוס → מפתח כוכב."],
+      6: ["המגירה נעולה באותיות, והמפה מוזהבת בשלוש קבוצות.", "הקבוצות המוזהבות במפה ממוספרות 1, 2, 3. ראשי התיבות של שמותיהן הלטיניים.", "Lyra, Aquila, Cygnus → L-A-C."],
+      7: ["היומן מהמגירה לא רק של האסטרונומית. מישהו כתב בו.", "לחצו על יומן האסטרונומית בשולחן המפות, או שלבו אותו עם זכוכית המגדלת.", "יומן → החישוב של סבא → ליל הנעילה בעוד שלושה ימים."],
+      8: ["במרפסת מראה גדולה ואבק של שבע שנים. וירח מלא.", "נקו את המראה במטלית מהמגירה, ואז לחצו עליה לכוון את קרן הירח.", "מטלית + מראה, ואז כיוון עד שהקרן נופלת על דלת העדשות."],
+      9: ["שלוש עדשות בדלת, שלושה כוכבים שרו צבעים וצורות.", "לחצו על כל עדשת דלת להחליף צבע וצורה, לפי צפון, מזרח, מערב מהיומן.", "זהב ★, כחול ●, ורוד ▲, ואז מנגנון הדלת."],
+      10: ["היד של האסטרונומית מחכה, והכוכב החדש מחכה בעינית.", "הניחו את מפתח הכוכב בידה, ואז לחצו על עינית הטלסקופ.", "מפתח כוכב + יד האסטרונומית, ואז עינית → היא מתעוררת."],
+      11: ["החותם שייך לדלת, כמו בפרקים הקודמים.", "בחרו את החותם השלישי בתיק ולחצו על דלת הארכיון באזור דלת העדשות.", "חותם שלישי + דלת הארכיון = סוף הפרק."] } }
+},
+en: {
+  zones: { telescope: "Telescope & dome", maps: "Map table", lenses: "Lens shelves",
+    globe: "Sky globe", balcony: "Balcony & moon", lensDoor: "Lens door" },
+  hs: { domeSlit: "Dome slit", aimNorth: "Aim north", aimEast: "Aim east",
+    aimWest: "Aim west", telescopeMain: "The great telescope",
+    telescopeEyepiece: "Telescope eyepiece", telescopeMount: "Lens mount",
+    shaonitTelescope: "Shaonit on the telescope", astronomer: "The frozen astronomer",
+    astronomerHand: "The astronomer's outstretched hand", starMap: "Star map",
+    constellationChart: "Constellation chart", mapCabinet: "Map cabinet",
+    mapTable: "Map table", letterDrawer: "Letter-lock drawer",
+    journalOnDesk: "The astronomer's journal", lanternHook: "Lantern hook",
+    lensRoundShelf: "Round lens ●", lensSquareShelf: "Square lens ■",
+    lensTriangleShelf: "Triangle lens ▲", lensNotes: "Lens notes",
+    polishingBench: "Polishing bench", lensCabinet: "Small-lens cabinet",
+    skyGlobe: "Sky globe", ringNorth: "North ring", ringEast: "East ring",
+    ringWest: "West ring", globeCore: "Globe core", globeBase: "Globe base",
+    starAtlas: "Star atlas", moonView: "Moon over the roofs",
+    elephantSky: "Balcony sky", mirror: "The great mirror",
+    balconyRail: "Balcony rail", windChime: "Wind chimes", cityView: "The city below",
+    doorInscription: "Door inscription", lensSlot1: "First door lens",
+    lensSlot2: "Second door lens", lensSlot3: "Third door lens",
+    beamPrism: "Beam prism", lensDoorMain: "Lens-door mechanism",
+    archiveDoorObs: "Archive door" },
+  items: { lensRound: "Round lens", lensSquare: "Square lens",
+    lensTriangle: "Triangle lens", starKey: "Star key",
+    astroJournal: "Astronomer's journal", cloth: "Soft cloth",
+    seal3: "Third seal", starLens: "Star lens", silverComet: "Silver comet" },
+  cap: { dome: "[dome slit opening slowly]", star: "[clear star chime]",
+    beam: "[moonbeam humming]", lens: "[lens click]", mirror: "[mirror being cleaned]",
+    comet: "[silver comet chiming]" },
+  msg: {
+    domeSlit: "The dome slit stands open toward exactly one too-bright star. Someone aimed the whole observatory at it, and stopped mid-motion.",
+    telescopeBlurry: "You look through the eyepiece... the sky is blurry as a painting in water. The lens mount holds an empty round socket — a lens is missing. The journal recorded it.",
+    telescopeSharp: "Now the sky is sharp! Thousands of stars, and one new star brighter than all. It appears on no map.",
+    telescopeMain: "A huge telescope of iron and silver, aimed through the dome slit. Engraved on the tube: \"For whoever looks with patience.\"",
+    mountEmpty: "The lens mount is empty. The socket is perfectly round, like a ring. A lens of another shape will not fit.",
+    mountFull: "The round lens sits in the mount as if born there. The telescope is ready to look.",
+    lensWrongShape: "The lens does not fit. The socket is round, and this shape is not. Shaonit looks at you as if she said so first.",
+    lensInstalled: "A soft click! The round lens fits exactly. Through the eyepiece the sky sharpens at once — stars, nebulae, and one new star. The journal recorded it.",
+    lensTaken: "You took the lens from the shelf. It is cold and heavy, and returns the lamplight.",
+    lensAlready: "This shelf was already checked. The lens is with you or in the telescope.",
+    lensNotes: "Notes in tidy handwriting: \"Round for the great telescope. Square for the camera. Triangle — do not touch, it is Grandfather Eliyahu's.\"",
+    polishingBench: "A polishing bench with real stardust? No, glass dust. And at the side, one fingerprint in gold.",
+    lensCabinet: "A cabinet of small lenses, each wrapped in paper with a star's name.",
+    silverComet: "Behind the small lenses, a little silver comet with a chiming tail. Only real searchers find it. (challenge secret)",
+    starMapMissing: "A huge hand-drawn star map. Three stars are missing — three small star-shaped holes. At the side, three gold numbered constellations: 1 Lyra, 2 Aquila, 3 Cygnus. The journal recorded their initials.",
+    starMapMarks: "Lantern light touches the map, and hidden marks glow gold: three areas — north, east, west — each with a missing star waiting. The journal recorded it.",
+    starMapAgain: "The hidden marks still glow: north, east, west. Three missing stars, three chimes, three numbers.",
+    mapNeedLantern: "Parts of the map are too dark. A special light from the last episode can reveal hidden marks here.",
+    constellationChart: "A constellation chart: bear, hunter, swan... and one constellation drawn in pencil and never erased: a small elephant with sunglasses?",
+    mapCabinet: "A cabinet of rolled maps, each dated. The last map is from the night Grandfather vanished.",
+    mapTable: "A wide map table, rulers, a compass, and a cup of tea frozen in time beside the journal.",
+    lanternHook: "An empty lantern hook. Your lantern already burns in your bag, warm and ready.",
+    aimEarlyLens: "You aim the telescope... but without a lens everything is blur. First the right lens from the shelf.",
+    aimEarlyMap: "Aim where? The map must say. Three stars are missing from it, and something hidden waits for lantern light.",
+    starFoundNorth: "In the north, a gold star ★ chimes clear, and the number 3 is recorded in the journal. Gold color, star shape, number three.",
+    starFoundEast: "In the east, a blue star ● chimes deep, and the number 7 is recorded in the journal. Blue color, circle shape, number seven.",
+    starFoundWest: "In the west, a rose star ▲ chimes warm, and the number 5 is recorded in the journal. Rose color, triangle shape, number five.",
+    starAgain: "This star is already recorded in the journal, with its color, shape and number.",
+    starsDone: "All three missing stars found and chiming! The journal recorded: north 3 gold ★, east 7 blue ●, west 5 rose ▲.",
+    globeEarly: "A sky globe with three numbered rings. Without the three star numbers, the rings do not know where to turn.",
+    ringTurn: "The ring turns with a silver click. The number is now",
+    globeWrong: "The globe core coughs gently and stays shut. The numbers are in the journal, in area order: north, east, west.",
+    globeOpen: "The three rings stop together — 3, 7, 5 — and the globe core opens! Inside, on purple velvet, a golden star key. The journal recorded it.",
+    globeEmpty: "The globe core is open and empty. The star key is already yours.",
+    globeBase: "A dark wooden base engraved with stars. Someone carved small initials here.",
+    globeInitials: "Through the magnifying glass, carved in Grandfather's hand on the globe base: \"E.E. — I calculated. Three days. Do not be afraid.\" (secret)",
+    starAtlas: "A heavy star atlas. On the last page someone wrote: \"The new star is coming closer. It does not come to destroy. It comes to meet.\"",
+    letterDrawerLocked: "The map-table drawer is locked with a three-letter lock. The letters are the initials of the gold constellations on the map, in number order.",
+    letterWrong: "The lock chimes and resets. The three gold constellations on the map, in order 1, 2, 3 — the journal recorded them.",
+    letterOpen: "L-A-C! The drawer opens: the astronomer's journal, a soft cloth, and the smell of old paper and stars. The journal recorded it.",
+    drawerAgain: "The drawer is open. The journal and cloth are already yours.",
+    journalEarly: "The journal is locked in the letter-lock drawer. First the map and the gold constellations.",
+    calcRead: "In the astronomer's journal, among star calculations, Grandfather's handwriting: circles, numbers, and a date circled in gold. It is the locking night — in three days. The big clock is not counting to an end. It is counting to a meeting. The journal recorded the clue.",
+    calcAgain: "Grandfather's calculation: the locking night is in three days. The new star is coming closer, and the big clock counts to a meeting, not an end.",
+    mirrorCovered: "A great mirror on the balcony, covered in seven years of dust. Under the dust it stands at exactly the moonlight angle.",
+    mirrorNeedCloth: "The dust is too thick for hands. A soft cloth from the map drawer will do the work.",
+    mirrorCleaned: "You clean the mirror with the cloth, and it wakes like a silver lake. Now aim it at the moonlight — tap it again and again until the beam falls on the lens door.",
+    mirrorAimSky: "The mirror aims at the sky. The moonbeam escapes upward, among the stars.",
+    mirrorAimWall: "The mirror aims at the wall. The moonbeam falls on the stones and scatters.",
+    mirrorAimDoor: "The mirror stops at exactly the right angle! A silver moonbeam falls straight onto the lens door, and its colored lenses begin to glow. The journal recorded it.",
+    mirrorAgain: "The moonbeam still falls exactly on the lens door. Beautiful as a painting.",
+    moonView: "A full moon over the city roofs. Its light is cold, silver, and waiting for a clean mirror.",
+    balconyRail: "A cold stone rail, engraved with dates. The last is from seven years ago.",
+    elephantSky: "In the balcony sky the stars arrange themselves... wait. That is a constellation shaped like an elephant, with star sunglasses! Shaonit pretends this is normal. (secret)",
+    elephantEarly: "The balcony sky is full of stars. Something there almost forms a familiar shape, but not yet.",
+    windChime: "Silver wind chimes ring a small star melody. Caption: the wind sings here too.",
+    cityView: "The city below sleeps, warm windows one by one. Somewhere there a childhood home is waiting.",
+    doorInscription: "Engraved on the lens door: \"Three colors, three shapes, as the stars sang: north, east, west.\" Tap each lens to change its color and shape.",
+    slotTurn: "The lens turns with a click. Now it is",
+    doorNeedBeam: "The lens door is dark. Without a moonbeam from the balcony, the lenses do not know what to do.",
+    doorWrong: "The beam breaks into the wrong colors and scatters. The journal remembers the star colors: north, east, west — with their shapes.",
+    doorOpen: "Gold ★, blue ●, rose ▲ — the beam breaks into exactly three colors, and the lock opens with a star click! The lens door is open. The journal recorded it.",
+    doorAgain: "The lens door is open, and the beam still dances in it in three colors.",
+    beamPrism: "A great prism on a silver stand. The moonbeam passes through it and splits into star colors.",
+    archiveDoorLocked: "The archive door with three sockets: two full, the third waiting for the third seal.",
+    archiveDoorReady: "The third socket is exactly your seal's shape. Select the seal and tap the door.",
+    astronomerFrozen: "A young astronomer frozen mid-laugh, one hand outstretched for a key, eyes on the new star. She discovered it first.",
+    astronomerHandEarly: "The hand waits for a star key. First the globe, the rings and the numbers.",
+    keyEarlyDoor: "The star key is warm in your hand, but the lens door is still shut. The frozen moment is not complete without the moonbeam and colored lenses.",
+    keyGiven: "The star key lands in the astronomer's hand. Now aim the telescope at the new star — tap the eyepiece.",
+    aimNewStarEarly: "The new star is bright in the eyepiece, but the astronomer's hand is still empty. The star key first.",
+    momentTruth: "The telescope aims at the new star... and time returns! The astronomer laughs, writes a name for the star in her journal — \"the Keeper's Star\" — and holds out the third seal and a small star lens.",
+    sealGiven: "The third seal and the star lens are yours. The lens will reveal hidden drawings in the children's room.",
+    catTelescope: "Shaonit sleeps on the telescope tube, one eye gold and one blue, as if guarding the stars herself. (secret)",
+    stampStarFound: "An old star stamp with a telescope drawing! One of three. The journal recorded it.",
+    completeText: "The astronomer is awake, the new star has a name, and the third seal is in place. The big clock moved another minute backward. Three days remain to the locking night — and the way home, to the children's room.",
+    nextLockedEp4: "The children's room waits in episode 4, still being built. The star lens is already in your hands." },
+  journal: {
+    obsStart: ["The observatory", "A dome open to the sky, a huge telescope, and an astronomer frozen at the moment she discovered a new star. The conductor lantern and magnifying glass are in your bag."],
+    telescopeBlur: ["A missing lens", "The telescope is blurry. In the mount an empty round socket — only a round lens fits."],
+    lensShape: ["The round lens", "The round lens from the shelf fit exactly. The sky is sharp, and the new star is brightest of all."],
+    mapMissing: ["Three missing stars", "Three holes in the star map. Gold numbered constellations: 1 Lyra, 2 Aquila, 3 Cygnus — initials L-A-C."],
+    mapMarks: ["Hidden marks", "Conductor-lantern light revealed three areas on the map: north, east, west. A missing star in each."],
+    starNorth: ["North star", "Gold ★, number 3, a clear chime."],
+    starEast: ["East star", "Blue ●, number 7, a deep chime."],
+    starWest: ["West star", "Rose ▲, number 5, a warm chime."],
+    starsAll: ["The three stars", "North 3 gold ★, east 7 blue ●, west 5 rose ▲. Numbers for the globe rings, colors for the lens door."],
+    globeKey: ["The star key", "Globe rings 3-7-5 opened the core. A golden star key inside."],
+    letterLock: ["The letter lock", "L-A-C opened the map drawer: the astronomer's journal and a soft cloth."],
+    metaCalc: ["Grandfather mystery · the calculation", "In Grandfather's hand in the astronomer's journal: the locking night is in three days. The new star is coming closer, and the big clock counts to a meeting, not an end."],
+    mirrorBeam: ["The moonbeam", "The clean balcony mirror aims the moonbeam straight onto the lens door."],
+    colorLenses: ["The color lenses", "Gold ★, blue ●, rose ▲ — as the stars, north east west. The door opened."],
+    astronomerAwake: ["The astronomer awake", "She laughed, named the new star — the Keeper's Star — and gave the third seal and a star lens."],
+    childrenHook: ["The children's room", "On the recording Grandfather said: \"If you reached here, three days remain. Go home, to the room where you grew up.\""],
+    starStamps: ["Star stamps", "Stamps with a telescope drawing, one in each hidden corner of the observatory."],
+    elephant: ["The elephant constellation", "In the balcony sky, a constellation shaped like an elephant with sunglasses. Shaonit pretends this is normal."],
+    catObs: ["Shaonit on the telescope", "Shaonit sleeps on the telescope tube, guarding the stars."],
+    globeSecret: ["Grandfather's carving", "On the globe base: \"E.E. — I calculated. Three days. Do not be afraid.\""] },
+  ep3: {
+    room: "Episode 3 · The Observatory",
+    startText: "A dome open to a purple sky, a huge telescope aimed at a star on no map, and a young astronomer frozen at the moment she discovered it. Grandfather calculated the locking night here. The conductor lantern and magnifying glass are already in your bag.",
+    start: "🔭 Climb to the observatory",
+    completeTitle: "The third seal is in place!",
+    nextEp: "Next episode: The Children's Room",
+    codeTitle: "The letter lock",
+    codeText: "Three letters. They are the initials of the gold constellations on the star map, in number order 1, 2, 3.",
+    obj: ["", "Look through the telescope eyepiece and learn what it is missing",
+      "Choose from the lens shelves the lens that fits the mount's shape and install it",
+      "Examine the star map, and light it with the conductor lantern to reveal hidden marks",
+      "Aim the telescope at the three map areas: north, east, west",
+      "Turn the sky-globe rings by the three numbers and take the star key",
+      "Open the map drawer with the letter lock: initials of the gold constellations",
+      "Read Grandfather's calculation in the astronomer's journal",
+      "Clean the balcony mirror with the cloth and aim it at the moonlight, onto the lens door",
+      "Arrange the three door lenses by the stars' colors and shapes: north, east, west",
+      "The moment of truth: place the star key in the astronomer's hand and aim the telescope at the new star",
+      "Place the third seal into the archive door socket"],
+    intro: [
+      ["Recap", "In the clockmaker's room you released the teacher and found the first seal and young Grandfather's photograph. On the midnight train you returned a ticket with one destination — Home — and received the second seal and the conductor lantern."],
+      ["The lantern", "The conductor lantern burns in your bag, and so does Grandfather's magnifying glass travel with you. The conductor said: at the observatory there are stars seen only by its light. Even if you started right here, both are yours."],
+      ["The observatory", "A dome open to a purple, silver and gold sky. A huge telescope, star maps, cold moonlight against warm lamps, and one too-bright star on no map."],
+      ["The astronomer", "A young astronomer frozen mid-laugh, hand outstretched for a key, eyes on the new star. She discovered it first, seven years ago."],
+      ["The observatory", "Grandfather visited here to calculate the locking night. Shaonit already sleeps on the telescope. Three days, perhaps. First — the eyepiece."]],
+    astroTalk: [
+      ["The astronomer", "\"Did you see that?! A new star! It was not there yesterday, and it is coming closer!\" She laughs, and writes a name for the star in her journal: the Keeper's Star."],
+      ["The astronomer", "\"Your grandfather was here. He calculated everything and said: the clock is not counting to an end, it is counting to a meeting. Take the third seal, and a small star lens — it reveals hidden drawings.\""],
+      ["Shaonit", "Meow. Shaonit leaps from the telescope and looks at the archive door, as if she knows where we go now. Home."]],
+    ending: [
+      ["The third seal", "The third seal settles into the archive door socket. Three sockets full, four waiting."],
+      ["The big clock", "The big clock moves another minute backward. Tick. Then quiet, and the smell of stars and moon."],
+      ["Grandfather's recording", "A small recorder falls from the journal, and Grandfather's voice sounds: \"If you reached here, three days remain. Go home, to the room where you grew up.\""]],
+    hints: {
+      1: ["The telescope is the heart of the room. What do you see through it?", "Tap the telescope eyepiece in the telescope and dome area.", "Eyepiece → blurry sky → a lens is missing, and the socket is round."],
+      2: ["Three lenses on the shelves, three shapes. The mount already said which.", "The mount socket is round. Take the round lens from the shelf.", "Round lens from the shelf, select it in your bag and tap the lens mount."],
+      3: ["Three stars are missing from the star map, and something hidden waits for light.", "Examine the map at the map table, then light it with the conductor lantern from your bag.", "Star map + conductor lantern = marks: north, east, west."],
+      4: ["The map marked three areas. The telescope is sharp now.", "Aim north, east and west in the telescope area. Each star chimes and a number is journaled.", "North 3 gold ★, east 7 blue ●, west 5 rose ▲."],
+      5: ["The globe has three rings, and the journal three numbers.", "Tap the north, east, west rings up to the star numbers, then the globe core.", "Rings 3-7-5 → globe core → star key."],
+      6: ["The drawer is letter-locked, and the map is gold in three constellations.", "The gold constellations on the map are numbered 1, 2, 3. The initials of their Latin names.", "Lyra, Aquila, Cygnus → L-A-C."],
+      7: ["The drawer journal is not only the astronomer's. Someone wrote in it.", "Tap the astronomer's journal at the map table, or combine it with the magnifying glass.", "Journal → Grandfather's calculation → locking night in three days."],
+      8: ["On the balcony a great mirror and seven years of dust. And a full moon.", "Clean the mirror with the cloth from the drawer, then tap it to aim the moonbeam.", "Cloth + mirror, then aim until the beam falls on the lens door."],
+      9: ["Three lenses in the door, three stars sang colors and shapes.", "Tap each door lens to change color and shape, by north, east, west from the journal.", "Gold ★, blue ●, rose ▲, then the door mechanism."],
+      10: ["The astronomer's hand waits, and the new star waits in the eyepiece.", "Place the star key in her hand, then tap the telescope eyepiece.", "Star key + astronomer's hand, then eyepiece → she wakes."],
+      11: ["The seal belongs to the door, as in the last episodes.", "Select the third seal in your bag and tap the archive door in the lens-door area.", "Third seal + archive door = end of episode."] } }
+}};
+["he", "en"].forEach(function (lang) {
+  var src = EP3_TEXT[lang], dst = T[lang];
+  ["zones", "hs", "items", "cap"].forEach(function (k) {
+    Object.keys(src[k]).forEach(function (id) { dst[k][id] = src[k][id]; });
+  });
+  Object.keys(src.msg).forEach(function (id) { dst.msg[id] = src.msg[id]; });
+  Object.keys(src.journal).forEach(function (id) { dst.journalData[id] = src.journal[id]; });
+  dst.ep3 = src.ep3;
+});
+
 /* ================= state ================= */
 function defaultSettings() {
   return { lang: "he", sound: true, sparkles: true, motion: false,
            difficulty: "normal", textLarge: false };
 }
 function freshState(episode) {
-  episode = episode === "ep2" ? "ep2" : "ep1";
-  return { version: 3, episode: episode, started: false, introSeen: false,
-    zone: episode === "ep2" ? "platform" : "workbench",
-    inventory: episode === "ep2" ? ["magnifier"] : [], /* carry-over; direct start gets it too */
+  episode = episode === "ep3" ? "ep3" : episode === "ep2" ? "ep2" : "ep1";
+  return { version: 4, episode: episode, started: false, introSeen: false,
+    zone: episode === "ep3" ? "telescope" : episode === "ep2" ? "platform" : "workbench",
+    /* carry-over; direct start gets it too (ep3: magnifier + lit lantern) */
+    inventory: episode === "ep3" ? ["magnifier", "litLamp"] :
+      episode === "ep2" ? ["magnifier"] : [],
     selected: null, flags: {},
-    journal: episode === "ep2" ? ["trainStart", "metaPhoto", "trainNote"] : ["start"],
+    journal: episode === "ep3" ? ["obsStart", "metaPhoto", "metaTicket", "observatoryHook"] :
+      episode === "ep2" ? ["trainStart", "metaPhoto", "trainNote"] : ["start"],
     hintsUsed: 0, hintTier: 0, secretsFound: [],
     playSeconds: 0, completed: false, soundProgress: 0, codeProgress: [],
     stationProgress: 0, progress: {}, updatedAt: 0,
@@ -1003,17 +1449,17 @@ function zoneOrderOf(episode) {
   var ep = EPISODES.filter(function (e) { return e.id === episode; })[0];
   return ep ? ep.zones : EP1.zones;
 }
-/* Normalize any loaded/cloud state (v2 payload, v3 save) into v3 shape,
+/* Normalize any loaded/cloud state (v2 payload, v3/v4 save) into v4 shape,
    preserving the other episode's snapshot when known. */
 function normalizeState(raw, keepProgress) {
   raw = raw || {};
-  var episode = raw.episode === "ep2" ? "ep2" : "ep1";
+  var episode = raw.episode === "ep3" ? "ep3" : raw.episode === "ep2" ? "ep2" : "ep1";
   var progress = {};
   if (keepProgress) Object.keys(keepProgress).forEach(function (k) { progress[k] = keepProgress[k]; });
   if (raw.progress) Object.keys(raw.progress).forEach(function (k) { progress[k] = raw.progress[k]; });
   var settings = Object.assign(defaultSettings(), raw.settings || {});
   var st = applySnapshot(episode, raw, settings, progress);
-  st.version = 3;
+  st.version = 4;
   st.updatedAt = raw.updatedAt || 0;
   if (raw.migratedFrom) st.migratedFrom = raw.migratedFrom;
   stashInto(st);
@@ -1023,7 +1469,8 @@ function stashInto(st) {
   if (!st.progress) st.progress = {};
   st.progress[st.episode] = snapshotState(st);
 }
-var S = freshState(window.__archiveDefaultEpisode === "ep2" ? "ep2" : "ep1");
+var S = freshState(window.__archiveDefaultEpisode === "ep3" ? "ep3" :
+  window.__archiveDefaultEpisode === "ep2" ? "ep2" : "ep1");
 var slot = 1, loadSource = "empty", hadSave = false;
 (function initLoad() {
   try {
@@ -1033,11 +1480,12 @@ var slot = 1, loadSource = "empty", hadSave = false;
       S = normalizeState(r.state);
       hadSave = !!(S.started || S.inventory.length > 1 ||
         Object.keys(S.flags).length || S.completed);
-      /* bundle defaults to ep2 start screen even with an ep1 save */
-      if (window.__archiveDefaultEpisode === "ep2" && S.episode !== "ep2") {
+      /* bundle defaults to its episode start screen even with an older save */
+      var defEp = window.__archiveDefaultEpisode;
+      if ((defEp === "ep2" || defEp === "ep3") && S.episode !== defEp) {
         var prog = S.progress, settings = S.settings;
-        var snap = prog.ep2 || null;
-        S = applySnapshot("ep2", snap, settings, prog);
+        var snap = prog[defEp] || null;
+        S = applySnapshot(defEp, snap, settings, prog);
         if (!snap) S.started = false;
       }
     }
@@ -1046,7 +1494,7 @@ var slot = 1, loadSource = "empty", hadSave = false;
 function t() { return T[S.settings.lang]; }
 function $(id) { return document.getElementById(id); }
 function save() {
-  S.version = 3;
+  S.version = 4;
   stashProgress();
   S.updatedAt = Date.now();
   try { window.ArchiveSave.save(slot, S); } catch (e) {}
@@ -1061,12 +1509,26 @@ function findSecret(id) {
   if (S.secretsFound.indexOf(id) >= 0) return false;
   S.secretsFound.push(id); return true;
 }
-function secretIds() { return S.episode === "ep2" ? SECRET_IDS_EP2 : SECRET_IDS; }
+function secretIds() { return S.episode === "ep3" ? SECRET_IDS_EP3 :
+  S.episode === "ep2" ? SECRET_IDS_EP2 : SECRET_IDS; }
 function secretTotal() { return secretIds().length + (S.settings.difficulty === "challenge" ? 1 : 0); }
 
 /* current puzzle 1..11 derived from flags — no dead ends, order-safe */
 function puzzle() {
   var f = S.flags;
+  if (S.episode === "ep3") {
+    if (!f.telescopeSeen) return 1;
+    if (!f.lensInstalled) return 2;
+    if (!f.mapMarks) return 3;
+    if (!f.starsDone) return 4;
+    if (!f.starKeyTaken) return 5;
+    if (!f.letterDrawerOpen) return 6;
+    if (!f.calcRead) return 7;
+    if (!f.beamOn) return 8;
+    if (!f.lensDoorOpen) return 9;
+    if (!f.astronomerAwake) return 10;
+    return 11;
+  }
   if (S.episode === "ep2") {
     if (!f.blankTicket) return 1;
     if (!f.ticketRead) return 2;
@@ -1093,7 +1555,8 @@ function puzzle() {
   return 11;
 }
 function objective() {
-  return (S.episode === "ep2" ? t().ep2.obj : t().obj)[puzzle()];
+  return (S.episode === "ep3" ? t().ep3.obj :
+    S.episode === "ep2" ? t().ep2.obj : t().obj)[puzzle()];
 }
 var lastPuzzle = puzzle();
 function afterChange() {
@@ -1164,8 +1627,27 @@ function sfx(name, arg) {
     tone(f, 0.7, "sine", 0.075, i * 0.34); });
   else if (name === "station") { tone(arg || 440, 1.2, "triangle", 0.13);
     tone((arg || 440) * 1.5, 0.9, "sine", 0.06, 0.05); }
+  else if (name === "dome") { noiseBurst(1.1, 0.05, 300);
+    tone(147, 1.6, "triangle", 0.07, 0.1, 196); }
+  else if (name === "star") { tone(arg || 784, 1.8, "sine", 0.14);
+    tone((arg || 784) * 2, 1.1, "sine", 0.05, 0.03);
+    tone((arg || 784) * 1.5, 1.4, "sine", 0.04, 0.12); }
+  else if (name === "beam") { tone(392, 1.8, "sine", 0.07, 0, 784);
+    tone(587, 1.8, "sine", 0.05, 0.15, 1175); }
+  else if (name === "lens") { tone(1046, 0.14, "square", 0.06);
+    tone(1568, 0.3, "sine", 0.09, 0.08); }
+  else if (name === "mirror") noiseBurst(0.7, 0.06, 1800);
+  else if (name === "comet") [1318, 1568, 2093].forEach(function (f, i) {
+    tone(f, 0.9, "sine", 0.08, i * 0.16); });
 }
 var lastClackAt = 0;
+var lastStarChimeAt = 0;
+function observatoryChime(now) {
+  if (S.episode !== "ep3" || !S.started || !S.settings.sound) return;
+  if (now - lastStarChimeAt < 7000) return;
+  lastStarChimeAt = now;
+  tone([784, 587, 659, 880][Math.floor(now / 7000) % 4], 2.2, "sine", 0.022);
+}
 function trainClack(now) {
   if (S.episode !== "ep2" || !S.started || !S.settings.sound) return;
   if (now - lastClackAt < 2600) return;
@@ -1177,7 +1659,8 @@ function trainClack(now) {
 function startPad() {
   var ac = audio(); if (!ac || padNodes) return;
   var g = ac.createGain(); g.gain.value = 0.016; g.connect(ac.destination);
-  var chord = S.episode === "ep2" ? [174, 220, 262, 330] : [196, 247, 294];
+  var chord = S.episode === "ep3" ? [147, 220, 262, 349] :
+    S.episode === "ep2" ? [174, 220, 262, 330] : [196, 247, 294];
   var os = chord.map(function (f) {
     var o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = f;
     o.connect(g); o.start(); return o;
@@ -1265,6 +1748,10 @@ function combine(a, b) {
     S.flags.needleFit = true; sfx("unlock"); toast(t().msg.needleFit, 6000);
     return true;
   }
+  if (pair === "astroJournal+magnifier") { readCalc(); return true; }
+  if (pair === "magnifier+starLens") {
+    detail("🔭", t().items.starLens, t().msg.sealGiven); return true;
+  }
   if (pair === "blankTicket+pen") {
     if (!S.flags.brakeReleased) { toast(t().msg.penEarly, 5600); return true; }
     take("blankTicket"); give("homeTicket"); S.flags.ticketWritten = true;
@@ -1281,13 +1768,15 @@ function installHand() {
 function stampSecret(id) {
   if (findSecret(id)) {
     give("stamp");
-    var ep2 = S.episode === "ep2";
-    addJournal(ep2 ? "stationStamps" : "stamps"); sfx("pickup");
+    var ep2 = S.episode === "ep2", ep3 = S.episode === "ep3";
+    addJournal(ep3 ? "starStamps" : ep2 ? "stationStamps" : "stamps"); sfx("pickup");
     var found = S.secretsFound.filter(function (x) {
-      return ep2 ? ["stampDining", "stampLuggage", "stampEngine"].indexOf(x) >= 0
+      return ep3 ? ["stampMaps", "stampGlobe", "stampBalcony"].indexOf(x) >= 0
+        : ep2 ? ["stampDining", "stampLuggage", "stampEngine"].indexOf(x) >= 0
                  : x.indexOf("stamp") === 0;
     }).length;
-    toast("📮 " + (ep2 ? t().msg.stampStationFound : t().msg.stampFound) +
+    toast("📮 " + (ep3 ? t().msg.stampStarFound :
+      ep2 ? t().msg.stampStationFound : t().msg.stampFound) +
       " (" + found + "/3)", 5200);
     afterChange(); return true;
   }
@@ -1552,8 +2041,278 @@ function activateEp2(hs) {
   afterChange();
 }
 
+/* ================= episode 3 puzzle logic ================= */
+function readCalc() {
+  var f = S.flags;
+  if (!f.calcRead) { f.calcRead = true; addJournal("metaCalc"); }
+  sfx("star", 659);
+  detail("📓", t().items.astroJournal, t().msg.calcRead);
+}
+function aimStar(area) {
+  var f = S.flags, L = t();
+  if (!f.lensInstalled) { toast(L.msg.aimEarlyLens, 5800); return; }
+  if (!f.mapMarks) { toast(L.msg.aimEarlyMap, 5800); return; }
+  var a = STAR_AREAS.filter(function (x) { return x.id === area; })[0];
+  sfx("star", a.freq);
+  if (f["star" + area]) { toast(L.msg.starAgain, 5200); return; }
+  f["star" + area] = true;
+  addJournal("star" + area);
+  detail(a.shape, L.hs["aim" + area], L.msg["starFound" + area]);
+  if (f.starNorth && f.starEast && f.starWest && !f.starsDone) {
+    f.starsDone = true; addJournal("starsAll");
+    setTimeout(function () { sfx("chime"); toast(L.msg.starsDone, 6800); }, 500);
+  }
+}
+function ringTap(area) {
+  var f = S.flags, L = t();
+  if (!f.starsDone) { toast(L.msg.globeEarly, 5800); return; }
+  var key = "ring" + area;
+  f[key] = ((f[key] || 0) + 1) % 10;
+  sfx("lens");
+  toast(L.hs["ring" + area] + ": " + L.msg.ringTurn + " " + f[key], 3600);
+}
+function slotTap(n) {
+  var f = S.flags, L = t();
+  var key = "slot" + n;
+  f[key] = ((f[key] || 0) + 1) % 3;
+  sfx("lens");
+  var names = { gold: ["זהב ★", "gold ★"], blue: ["כחול ●", "blue ●"],
+                rose: ["ורוד ▲", "rose ▲"] };
+  toast(L.hs["lensSlot" + n] + ": " + L.msg.slotTurn + " " +
+    names[LENS_SLOT_COLORS[f[key]]][S.settings.lang === "he" ? 0 : 1], 3600);
+}
+function momentOfTruthEp3() {
+  S.flags.astronomerAwake = true; take("starKey");
+  give("seal3"); give("starLens");
+  addJournal("astronomerAwake"); addJournal("childrenHook");
+  sfx("star", 880);
+  setTimeout(function () { sfx("warm"); }, 500);
+  toast(t().msg.momentTruth, 6800);
+  setTimeout(function () {
+    showDialogue(t().ep3.astroTalk, function () { afterChange(); });
+  }, 900);
+  afterChange();
+}
+function useItemOnEp3(item, hs) {
+  var f = S.flags, L = t();
+  if ((item === "lensRound" || item === "lensSquare" || item === "lensTriangle") &&
+      (hs === "telescopeMount" || hs === "telescopeMain" || hs === "telescopeEyepiece")) {
+    if (f.lensInstalled) { toast(L.msg.mountFull, 5200); return true; }
+    if (item !== "lensRound") {
+      sfx("wrong"); toast(L.msg.lensWrongShape, 6000); return true;
+    }
+    take("lensRound"); f.lensInstalled = true; f.telescopeSeen = true;
+    addJournal("lensShape"); sfx("lens");
+    setTimeout(function () { sfx("star", 784); }, 300);
+    detail("🔭", L.hs.telescopeEyepiece, L.msg.lensInstalled);
+    afterChange(); return true;
+  }
+  if (item === "litLamp" && hs === "starMap") {
+    if (!f.mapSeen) { f.mapSeen = true; addJournal("mapMissing"); }
+    if (!f.mapMarks) {
+      f.mapMarks = true; addJournal("mapMarks"); sfx("bell");
+      detail("🏮", L.hs.starMap, L.msg.starMapMarks);
+    } else toast(L.msg.starMapAgain, 5600);
+    afterChange(); return true;
+  }
+  if (item === "magnifier" && hs === "starMap") {
+    if (!f.mapSeen) { f.mapSeen = true; addJournal("mapMissing"); }
+    detail("🗺️", L.hs.starMap, f.mapMarks ? L.msg.starMapAgain : L.msg.starMapMissing);
+    afterChange(); return true;
+  }
+  if (item === "magnifier" && hs === "globeBase") {
+    if (findSecret("globeInitials")) addJournal("globeSecret");
+    detail("🔍", L.hs.globeBase, L.msg.globeInitials);
+    afterChange(); return true;
+  }
+  if (item === "magnifier" && hs === "journalOnDesk") {
+    if (!f.letterDrawerOpen) { toast(L.msg.journalEarly, 5600); return true; }
+    readCalc(); afterChange(); return true;
+  }
+  if (item === "cloth" && hs === "mirror") {
+    if (f.mirrorClean) { toast(L.msg.mirrorAgain, 5200); return true; }
+    f.mirrorClean = true; sfx("mirror");
+    toast(L.msg.mirrorCleaned, 7000); afterChange(); return true;
+  }
+  if (item === "starKey" && (hs === "astronomerHand" || hs === "astronomer")) {
+    if (f.astronomerAwake) { toast(L.msg.sealGiven, 5600); return true; }
+    if (!f.lensDoorOpen) { toast(L.msg.keyEarlyDoor, 6200); return true; }
+    if (!f.keyGiven) {
+      f.keyGiven = true; sfx("lens"); toast(L.msg.keyGiven, 6400);
+    } else toast(L.msg.keyGiven, 5600);
+    afterChange(); return true;
+  }
+  if (item === "seal3" && hs === "archiveDoorObs") {
+    if (!f.astronomerAwake) { toast(L.msg.archiveDoorLocked); return true; }
+    finishEpisode(); return true;
+  }
+  toast(L.msg.wrong); sfx("wrong"); return false;
+}
+function activateEp3(hs) {
+  var f = S.flags, L = t();
+  switch (hs) {
+    case "domeSlit": zoomTo(640, 120, 1.4); sfx("dome"); toast(L.msg.domeSlit, 6000); break;
+    case "telescopeMain": zoomTo(640, 380, 1.4); toast(L.msg.telescopeMain, 5800); break;
+    case "telescopeMount":
+      zoomTo(760, 560, 1.6);
+      toast(f.lensInstalled ? L.msg.mountFull : L.msg.mountEmpty + " " + L.useOn, 6000);
+      break;
+    case "telescopeEyepiece":
+      zoomTo(520, 550, 1.6);
+      if (f.astronomerAwake) toast(L.msg.sealGiven, 5600);
+      else if (f.keyGiven) { momentOfTruthEp3(); return; }
+      else if (!f.lensInstalled) {
+        if (!f.telescopeSeen) {
+          f.telescopeSeen = true; addJournal("telescopeBlur"); sfx("wrong");
+          detail("🔭", L.hs.telescopeEyepiece, L.msg.telescopeBlurry);
+        } else toast(L.msg.mountEmpty, 5600);
+      } else if (f.lensDoorOpen && has("starKey")) toast(L.msg.aimNewStarEarly, 6000);
+      else { f.telescopeSeen = true; sfx("star", 880); toast(L.msg.telescopeSharp, 6000); }
+      break;
+    case "aimNorth": zoomTo(640, 140, 1.5); aimStar("North"); break;
+    case "aimEast": zoomTo(1060, 170, 1.5); aimStar("East"); break;
+    case "aimWest": zoomTo(220, 170, 1.5); aimStar("West"); break;
+    case "shaonitTelescope":
+      if (findSecret("catTelescope")) {
+        addJournal("catObs"); sfx("cat");
+        detail("🐱", L.hs.shaonitTelescope, L.msg.catTelescope);
+      } else { sfx("cat"); catLead(); hint(true); }
+      break;
+    case "astronomer":
+      zoomTo(210, 500, 1.4);
+      toast(f.astronomerAwake ? L.msg.sealGiven : L.msg.astronomerFrozen, 6200); break;
+    case "astronomerHand":
+      if (f.astronomerAwake) toast(L.msg.sealGiven, 5600);
+      else if (has("starKey") && f.lensDoorOpen) toast(L.msg.keyGiven, 5200);
+      else toast(L.msg.astronomerHandEarly, 5800);
+      break;
+    case "starMap":
+      zoomTo(640, 240, 1.45);
+      if (!f.mapSeen) {
+        f.mapSeen = true; addJournal("mapMissing");
+        detail("🗺️", L.hs.starMap, L.msg.starMapMissing);
+      } else if (!f.mapMarks) toast(L.msg.mapNeedLantern + " " + L.useOn, 6200);
+      else detail("🗺️", L.hs.starMap, L.msg.starMapAgain);
+      break;
+    case "constellationChart": toast(L.msg.constellationChart, 6000); break;
+    case "mapCabinet":
+      if (!stampSecret("stampMaps")) toast(L.msg.mapCabinet, 5800);
+      break;
+    case "mapTable": toast(L.msg.mapTable, 5600); break;
+    case "lanternHook": toast(L.msg.lanternHook, 5400); break;
+    case "letterDrawer":
+      zoomTo(640, 640, 1.5);
+      if (!f.letterDrawerOpen) { toast(L.msg.letterDrawerLocked, 5600); openCode("letters"); }
+      else toast(L.msg.drawerAgain, 5200);
+      break;
+    case "journalOnDesk":
+      zoomTo(930, 520, 1.6);
+      if (!f.letterDrawerOpen) toast(L.msg.journalEarly, 5800);
+      else if (!f.calcRead) readCalc();
+      else detail("📓", L.items.astroJournal, L.msg.calcAgain);
+      break;
+    case "lensRoundShelf": case "lensSquareShelf": case "lensTriangleShelf": {
+      var item = hs === "lensRoundShelf" ? "lensRound" :
+        hs === "lensSquareShelf" ? "lensSquare" : "lensTriangle";
+      zoomTo(hs === "lensRoundShelf" ? 260 : hs === "lensSquareShelf" ? 640 : 1020, 260, 1.5);
+      if (!has(item) && !(item === "lensRound" && f.lensInstalled)) {
+        give(item); sfx("pickup"); toast("🔵 " + L.items[item] + " — " + L.msg.lensTaken, 5800);
+      } else toast(L.msg.lensAlready, 5000);
+      break; }
+    case "lensNotes": detail("📝", L.hs.lensNotes, L.msg.lensNotes); break;
+    case "polishingBench": toast(L.msg.polishingBench, 5800); break;
+    case "lensCabinet":
+      if (S.settings.difficulty === "challenge" && findSecret("silverComet")) {
+        give("silverComet"); sfx("comet");
+        detail("☄️", L.items.silverComet, L.msg.silverComet);
+      } else toast(L.msg.lensCabinet, 5600);
+      break;
+    case "skyGlobe": zoomTo(640, 260, 1.4);
+      toast(f.starKeyTaken ? L.msg.globeEmpty :
+        f.starsDone ? L.msg.starsDone : L.msg.globeEarly, 6000); break;
+    case "ringNorth": ringTap("North"); break;
+    case "ringEast": ringTap("East"); break;
+    case "ringWest": ringTap("West"); break;
+    case "globeCore":
+      zoomTo(1040, 420, 1.55);
+      if (f.starKeyTaken) toast(L.msg.globeEmpty, 5200);
+      else if (!f.starsDone) toast(L.msg.globeEarly, 5800);
+      else if ((f.ringNorth || 0) === GLOBE_CODE[0] &&
+               (f.ringEast || 0) === GLOBE_CODE[1] &&
+               (f.ringWest || 0) === GLOBE_CODE[2]) {
+        f.starKeyTaken = true; give("starKey"); addJournal("globeKey");
+        sfx("unlock"); setTimeout(function () { sfx("star", 1046); }, 250);
+        detail("⭐", L.items.starKey, L.msg.globeOpen);
+      } else { sfx("wrong"); toast(L.msg.globeWrong, 6200); }
+      break;
+    case "globeBase":
+      if (!stampSecret("stampGlobe")) toast(L.msg.globeBase, 5800);
+      break;
+    case "starAtlas": detail("📖", L.hs.starAtlas, L.msg.starAtlas); break;
+    case "moonView": zoomTo(1000, 180, 1.5); toast(L.msg.moonView, 5800); break;
+    case "elephantSky":
+      zoomTo(300, 180, 1.5);
+      if (f.starsDone && findSecret("elephantConstellation")) {
+        addJournal("elephant"); sfx("comet");
+        detail("🐘", L.hs.elephantSky, L.msg.elephantSky);
+      } else if (S.secretsFound.indexOf("elephantConstellation") >= 0)
+        toast(L.msg.elephantSky, 6000);
+      else toast(L.msg.elephantEarly, 5800);
+      break;
+    case "mirror":
+      zoomTo(640, 450, 1.45);
+      if (!f.mirrorClean) {
+        toast(has("cloth") ? L.msg.mirrorCovered + " " + L.useOn :
+          L.msg.mirrorNeedCloth, 6200);
+      } else if (f.beamOn) toast(L.msg.mirrorAgain, 5600);
+      else {
+        f.mirrorAngle = ((f.mirrorAngle || 0) + 1) % 3;
+        if (f.mirrorAngle === 2) {
+          f.beamOn = true; addJournal("mirrorBeam"); sfx("beam");
+          detail("🌙", L.hs.mirror, L.msg.mirrorAimDoor);
+        } else {
+          sfx("mirror");
+          toast(f.mirrorAngle === 1 ? L.msg.mirrorAimWall : L.msg.mirrorAimSky, 5800);
+        }
+      }
+      break;
+    case "balconyRail":
+      if (!stampSecret("stampBalcony")) toast(L.msg.balconyRail, 5600);
+      break;
+    case "windChime": sfx("comet"); toast(L.msg.windChime, 5800); break;
+    case "cityView": toast(L.msg.cityView, 5800); break;
+    case "doorInscription": detail("✦", L.hs.doorInscription, L.msg.doorInscription); break;
+    case "lensSlot1": slotTap(1); break;
+    case "lensSlot2": slotTap(2); break;
+    case "lensSlot3": slotTap(3); break;
+    case "beamPrism": toast(L.msg.beamPrism, 5800); break;
+    case "lensDoorMain":
+      zoomTo(640, 570, 1.45);
+      if (f.lensDoorOpen) toast(L.msg.doorAgain, 5600);
+      else if (!f.beamOn) toast(L.msg.doorNeedBeam, 6000);
+      else if (LENS_SLOT_COLORS[f.slot1 || 0] === "gold" &&
+               LENS_SLOT_COLORS[f.slot2 || 0] === "blue" &&
+               LENS_SLOT_COLORS[f.slot3 || 0] === "rose") {
+        f.lensDoorOpen = true; addJournal("colorLenses");
+        sfx("beam"); setTimeout(function () { sfx("unlock"); }, 350);
+        detail("🌈", L.hs.lensDoorMain, L.msg.doorOpen);
+      } else { sfx("wrong"); toast(L.msg.doorWrong, 6400); }
+      break;
+    case "archiveDoorObs":
+      zoomTo(1095, 390, 1.3);
+      if (S.completed) toast(L.msg.completeText, 6200);
+      else if (has("seal3")) toast(L.msg.archiveDoorReady, 5600);
+      else toast(L.msg.archiveDoorLocked, 5600);
+      break;
+    case "cat": sfx("cat"); catLead(); hint(true); break;
+    default: toast(L.msg.wrong); break;
+  }
+  afterChange();
+}
+
 /* ================= puzzle logic ================= */
 function useItemOn(item, hs) {
+  if (S.episode === "ep3") return useItemOnEp3(item, hs);
   if (S.episode === "ep2") return useItemOnEp2(item, hs);
   var f = S.flags, L = t();
   if (item === "magnifier" && hs === "pocketWatch") {
@@ -1609,6 +2368,28 @@ function fmtTime(sec) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 function finishEpisode() {
+  if (S.episode === "ep3") {
+    S.flags.seal3Placed = true; S.completed = true;
+    addJournal("childrenHook");
+    var best3 = S.playSeconds;
+    try {
+      best3 = window.ArchiveSave.recordBest("ep3", Math.max(1, S.playSeconds));
+      window.ArchiveSave.unlock("ep4");
+      if (window.ArchiveSync)
+        window.ArchiveSync.submitBest("ep3", best3, S.secretsFound.length);
+    } catch (e) {}
+    sfx("chime");
+    setTimeout(function () { sfx("beam"); }, 1400);
+    showDialogue(t().ep3.ending, function () {
+      $("completeTitle").textContent = t().ep3.completeTitle;
+      $("completeText").textContent = t().msg.completeText;
+      $("completeStats").textContent = t().stats(fmtTime(S.playSeconds),
+        fmtTime(best3), S.hintsUsed, S.secretsFound.length, secretTotal());
+      openPanel("completeScreen");
+    });
+    afterChange();
+    return;
+  }
   if (S.episode === "ep2") {
     S.flags.seal2Placed = true; S.completed = true;
     addJournal("observatoryHook");
@@ -1728,20 +2509,23 @@ function confirmClock() {
   }
   clockUI.mode = null; afterChange();
 }
-/* code UI: tea symbols (ep1) + suitcase digits (ep2), keyboard/gamepad ready */
+/* code UI: tea symbols (ep1) + suitcase digits (ep2) + letter lock (ep3),
+   keyboard/gamepad ready */
 var codeMode = "tea";
 function openCode(mode) {
-  codeMode = mode === "suitcase" ? "suitcase" : "tea";
+  codeMode = mode === "suitcase" ? "suitcase" : mode === "letters" ? "letters" : "tea";
   S.codeProgress = []; renderCode(); openPanel("codePanel");
 }
 function renderCode() {
   var shapes = { red: "●", blue: "▲", green: "■", gold: "★" };
-  var parts = [], len = codeMode === "suitcase" ? 3 : 4;
+  var parts = [], len = codeMode === "tea" ? 4 : 3;
   for (var i = 0; i < len; i++)
-    parts.push(S.codeProgress[i] ? (codeMode === "suitcase" ? S.codeProgress[i] : shapes[S.codeProgress[i]]) : "·");
+    parts.push(S.codeProgress[i] ? (codeMode === "tea" ? shapes[S.codeProgress[i]] : S.codeProgress[i]) : "·");
   $("codeDisplay").textContent = parts.join(" ");
-  $("codeTitle").textContent = codeMode === "suitcase" ? t().ep2.codeTitle : t().codeTitle;
-  $("codeText").textContent = codeMode === "suitcase" ? t().ep2.codeText : t().codeText;
+  $("codeTitle").textContent = codeMode === "letters" ? t().ep3.codeTitle :
+    codeMode === "suitcase" ? t().ep2.codeTitle : t().codeTitle;
+  $("codeText").textContent = codeMode === "letters" ? t().ep3.codeText :
+    codeMode === "suitcase" ? t().ep2.codeText : t().codeText;
   var box = $("codeBtns"); box.innerHTML = "";
   if (codeMode === "suitcase") {
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].forEach(function (d) {
@@ -1749,6 +2533,16 @@ function renderCode() {
       b.type = "button"; b.className = "codeBtn digitBtn";
       b.textContent = d;
       b.addEventListener("click", function () { codeTap(d); });
+      box.appendChild(b);
+    });
+    return;
+  }
+  if (codeMode === "letters") {
+    LETTER_BUTTONS.forEach(function (ch) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "codeBtn digitBtn";
+      b.textContent = ch;
+      b.addEventListener("click", function () { codeTap(ch); });
       box.appendChild(b);
     });
     return;
@@ -1763,6 +2557,25 @@ function renderCode() {
 }
 function codeTap(id) {
   audio();
+  if (codeMode === "letters") {
+    sfx("note", 500 + LETTER_BUTTONS.indexOf(id) * 60);
+    S.codeProgress.push(String(id)); renderCode();
+    if (S.codeProgress.length < 3) return;
+    var okL = LETTER_CODE.every(function (c, i) { return S.codeProgress[i] === c; });
+    S.codeProgress = [];
+    if (okL) {
+      S.flags.letterDrawerOpen = true;
+      if (!S.flags.drawerLooted) {
+        S.flags.drawerLooted = true; give("astroJournal"); give("cloth");
+      }
+      addJournal("letterLock");
+      $("codePanel").classList.add("hidden");
+      sfx("unlock"); toast(t().msg.letterOpen, 6800);
+    } else {
+      sfx("wrong"); toast(t().msg.letterWrong, 5800); renderCode();
+    }
+    afterChange(); return;
+  }
   if (codeMode === "suitcase") {
     sfx("note", 300 + Number(id) * 40);
     S.codeProgress.push(String(id)); renderCode();
@@ -1803,6 +2616,7 @@ function activate(hs) {
     if (ok) { S.selected = null; refreshUI(); }
     return;
   }
+  if (S.episode === "ep3") { activateEp3(hs); return; }
   if (S.episode === "ep2") { activateEp2(hs); return; }
   switch (hs) {
     case "wallClock":
@@ -1932,7 +2746,8 @@ function activate(hs) {
 }
 function hint(fromCat) {
   S.hintsUsed++;
-  var hintTable = S.episode === "ep2" ? t().ep2.hints : t().hints;
+  var hintTable = S.episode === "ep3" ? t().ep3.hints :
+    S.episode === "ep2" ? t().ep2.hints : t().hints;
   var tiers = hintTable[puzzle()] || hintTable[11];
   var tier = Math.min(S.hintTier, 2);
   toast("💡 " + tiers[tier], 6800);
@@ -1942,7 +2757,12 @@ function hint(fromCat) {
 
 /* ================= UI ================= */
 function startEpisodeId() {
-  return window.__archiveDefaultEpisode === "ep2" ? "ep2" : S.episode;
+  var d = window.__archiveDefaultEpisode;
+  return (d === "ep2" || d === "ep3") ? d : S.episode;
+}
+function epText(id) { /* per-episode start/complete texts, ep1 = base */
+  var L = t();
+  return id === "ep3" ? L.ep3 : id === "ep2" ? L.ep2 : null;
 }
 function episodeTitle(id) {
   var ep = EPISODES.filter(function (e) { return e.id === id; })[0];
@@ -1950,25 +2770,28 @@ function episodeTitle(id) {
 }
 function refreshUI() {
   var L = t();
-  var ep2 = S.episode === "ep2";
+  var ep2 = S.episode === "ep2", ep3 = S.episode === "ep3";
   document.documentElement.lang = S.settings.lang;
   document.documentElement.dir = L.dir;
   if (document.body && document.body.classList) {
     document.body.classList[S.settings.textLarge ? "add" : "remove"]("textLarge");
     document.body.classList[S.episode === "ep2" ? "add" : "remove"]("ep2");
+    document.body.classList[S.episode === "ep3" ? "add" : "remove"]("ep3");
   }
   $("gameTitle").textContent = L.title;
   $("roomName").textContent = episodeTitle(S.episode) + " · " + (L.zones[S.zone] || S.zone);
   $("objectiveLabel").textContent = L.objective;
   $("objectiveText").textContent = S.started ? objective() :
-    (startEpisodeId() === "ep2" ? L.ep2.startText : L.startText);
+    (epText(startEpisodeId()) ? epText(startEpisodeId()).startText : L.startText);
   $("btnInventory").textContent = L.inv; $("btnJournal").textContent = L.journal;
   $("btnHint").textContent = L.hint; $("btnMap").textContent = L.map;
   $("btnSettings").textContent = L.settings; $("btnRestart").textContent = L.restart;
   $("btnBack").textContent = L.back;
   $("startTitle").textContent = L.startTitle;
-  $("startText").textContent = startEpisodeId() === "ep2" ? L.ep2.startText : L.startText;
-  $("btnStart").textContent = startEpisodeId() === "ep2" ? L.ep2.start : L.start;
+  $("startText").textContent = epText(startEpisodeId()) ?
+    epText(startEpisodeId()).startText : L.startText;
+  $("btnStart").textContent = epText(startEpisodeId()) ?
+    epText(startEpisodeId()).start : L.start;
   $("btnContinue").textContent = L.cont;
   var contSnap = S.progress && S.progress[startEpisodeId()];
   if (hadSave || S.started || (contSnap && contSnap.started))
@@ -1996,16 +2819,20 @@ function refreshUI() {
   $("btnSync").disabled = !(window.ArchiveSync && window.ArchiveSync.isConfigured());
   $("syncStatus").textContent = window.ArchiveSync
     ? window.ArchiveSync.statusLabel(S.settings.lang) : "";
-  $("codeTitle").textContent = codeMode === "suitcase" ? L.ep2.codeTitle : L.codeTitle;
-  $("codeText").textContent = codeMode === "suitcase" ? L.ep2.codeText : L.codeText;
+  $("codeTitle").textContent = codeMode === "letters" ? L.ep3.codeTitle :
+    codeMode === "suitcase" ? L.ep2.codeTitle : L.codeTitle;
+  $("codeText").textContent = codeMode === "letters" ? L.ep3.codeText :
+    codeMode === "suitcase" ? L.ep2.codeText : L.codeText;
   $("btnCodeClear").textContent = L.codeClear;
   $("btnHourMinus").textContent = L.hourMinus; $("btnHourPlus").textContent = L.hourPlus;
   $("btnMinMinus").textContent = L.minMinus; $("btnMinPlus").textContent = L.minPlus;
   $("btnClockConfirm").textContent = L.clockConfirm; $("btnClockCancel").textContent = L.clockCancel;
   if ($("completeScreen").classList.contains("hidden"))
-    $("completeTitle").textContent = ep2 ? L.ep2.completeTitle : L.completeTitle;
+    $("completeTitle").textContent = ep3 ? L.ep3.completeTitle :
+      ep2 ? L.ep2.completeTitle : L.completeTitle;
   $("btnFreeRoam").textContent = L.freeRoam; $("btnPlayAgain").textContent = L.again;
-  $("btnNextEpisode").textContent = ep2 ? L.ep2.nextEp : L.nextEp;
+  $("btnNextEpisode").textContent = ep3 ? L.ep3.nextEp :
+    ep2 ? L.ep2.nextEp : L.nextEp;
   document.querySelectorAll(".closePanel").forEach(function (b) { b.textContent = L.close; });
   /* zone tabs */
   var zb = $("zoneBar"); zb.innerHTML = "";
@@ -2086,7 +2913,7 @@ function refreshUI() {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "invItem" + (S.selected === item ? " selected" : "") +
-      (["magnifier", "litLamp", "conductorLamp"].indexOf(item) >= 0 ? " carry" : "");
+      (["magnifier", "litLamp", "conductorLamp", "starLens"].indexOf(item) >= 0 ? " carry" : "");
     b.innerHTML = '<span class="ico">' + (ICONS[item] || "✦") + '</span><span class="nm">' + (L.items[item] || item) + "</span>";
     b.title = L.items[item] || item;
     b.addEventListener("click", function () { selectItem(item); });
@@ -2100,7 +2927,7 @@ function refreshUI() {
     var j = L.journalData[id]; if (!j) return;
     var d = document.createElement("div");
     d.className = "journalEntry" +
-      (["metaPhoto", "metaTicket"].indexOf(id) >= 0 ? " meta" : "");
+      (["metaPhoto", "metaTicket", "metaCalc"].indexOf(id) >= 0 ? " meta" : "");
     d.innerHTML = "<b>" + j[0] + "</b><br>" + j[1];
     je.appendChild(d);
   });
@@ -2162,7 +2989,7 @@ function restart() {
 }
 function beginEpisode(episode, fresh) {
   audio(); startPad();
-  episode = episode === "ep2" ? "ep2" : "ep1";
+  episode = episode === "ep3" ? "ep3" : episode === "ep2" ? "ep2" : "ep1";
   stashProgress();
   var settings = S.settings, progress = S.progress || {};
   var snap = progress[episode];
@@ -2176,12 +3003,14 @@ function beginEpisode(episode, fresh) {
   $("startScreen").classList.add("hidden");
   $("completeScreen").classList.add("hidden");
   if (!S.introSeen) {
-    var lines = episode === "ep2" ? t().ep2.intro : t().intro;
+    var lines = episode === "ep3" ? t().ep3.intro :
+      episode === "ep2" ? t().ep2.intro : t().intro;
     showDialogue(lines, function () {
       S.introSeen = true; catLead(); save(); refreshUI(); toast(objective(), 5600);
     }, t().dialogueLast);
   } else { catLead(); toast(objective(), 5200); }
   if (episode === "ep2") setTimeout(function () { sfx("clack"); }, 600);
+  if (episode === "ep3") setTimeout(function () { sfx("dome"); }, 600);
   save(); refreshUI();
 }
 function begin(cont) {
@@ -2210,6 +3039,7 @@ function zoneHotspots() {
   var list = (HOTSPOTS[S.zone] || []).slice();
   list.push({ id: "cat", x: catPos.x - 60, y: catPos.y - 120, w: 130, h: 130, dynamic: true });
   return list.filter(function (h) {
+    if (h.id === "cat" && S.episode === "ep3" && S.zone === "telescope") return false;
     if (h.id === "magnifier" && has("magnifier")) return false;
     if (h.id === "oil" && (has("oil") || S.flags.gearOiled)) return false;
     if (S.episode === "ep2" && S.zone === "conductor" && !S.flags.conductorOpen &&
@@ -2265,7 +3095,8 @@ function drawFallbackScene() {
   try {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     var g = ctx.createLinearGradient(0, 0, 0, 720);
-    if (S.episode === "ep2") { g.addColorStop(0, "#16294d"); g.addColorStop(1, "#0a1428"); }
+    if (S.episode === "ep3") { g.addColorStop(0, "#2b1a4d"); g.addColorStop(1, "#120a28"); }
+    else if (S.episode === "ep2") { g.addColorStop(0, "#16294d"); g.addColorStop(1, "#0a1428"); }
     else { g.addColorStop(0, "#4a3220"); g.addColorStop(1, "#241708"); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 42px Georgia"; ctx.textAlign = "center";
@@ -2295,6 +3126,9 @@ function wood(x, y, w, h, base) {
   }
 }
 function warm() {
+  if (S.episode === "ep3")
+    return S.flags.astronomerAwake ? 1 : (S.flags.beamOn ? 0.55 :
+      (S.flags.lensInstalled ? 0.3 : 0.12));
   if (S.episode === "ep2")
     return S.flags.conductorAwake ? 1 : (S.flags.clockSet ? 0.55 : (S.flags.seatSat ? 0.3 : 0.12));
   return S.flags.teacherAwake ? 1 : (S.flags.pendulumOn ? 0.45 : 0);
@@ -3861,10 +4695,554 @@ function sceneEngine(now) {
   if (S.secretsFound.indexOf("stampEngine") < 0) drawStamp(392, 470, false);
 }
 
+/* ================= episode 3 scenes: deep purple / silver / gold ================= */
+var OBS = { deep: "#170d33", mid: "#2b1a4d", panel: "#3a2566", silver: "#c9d4e8",
+  gold: "#ffd166", ink: "#fff3d6" };
+var OBS_STARS = [];
+for (var osi = 0; osi < 150; osi++)
+  OBS_STARS.push({ x: (osi * 173) % 1280, y: (osi * 97) % 520,
+    r: 0.8 + (osi % 4) * 0.7, ph: osi * 1.37 });
+function starField(now, h) {
+  OBS_STARS.forEach(function (st, i) {
+    if (st.y > (h || 520)) return;
+    var tw = S.settings.motion ? 0.75 : 0.45 + 0.55 * Math.abs(Math.sin(now / 700 + st.ph));
+    ctx.fillStyle = "rgba(255,243,214," + (0.35 + 0.6 * tw) + ")";
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 7); ctx.fill();
+    if (i % 17 === 0) {
+      ctx.strokeStyle = "rgba(255,209,102," + (0.5 * tw) + ")"; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(st.x - 9, st.y); ctx.lineTo(st.x + 9, st.y);
+      ctx.moveTo(st.x, st.y - 9); ctx.lineTo(st.x, st.y + 9); ctx.stroke();
+    }
+  });
+}
+function obsBase(now, skyH) {
+  ctx.fillStyle = grad(0, 0, 0, 720, [[0, OBS.deep], [0.55, OBS.mid], [1, "#120a28"]]);
+  ctx.fillRect(-300, -300, 1880, 1020);
+  starField(now, skyH || 560);
+  /* stone floor with gold inlay */
+  ctx.fillStyle = grad(0, 540, 0, 760, [[0, "#33204f"], [1, "#170d33"]]);
+  ctx.fillRect(-300, 540, 1880, 260);
+  ctx.strokeStyle = "rgba(201,212,232,.28)"; ctx.lineWidth = 2;
+  for (var fx = -100; fx < 1400; fx += 130) {
+    ctx.beginPath(); ctx.moveTo(fx, 540); ctx.lineTo(fx - 70, 760); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(255,209,102,.4)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(640, 660, 430, 62, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(640, 660, 300, 42, 0, 0, 7); ctx.stroke();
+  /* warm lamps against cold moonlight */
+  [90, 1190].forEach(function (lx) {
+    var flick = S.settings.motion ? 0 : Math.sin(now / 300 + lx) * 3;
+    var lg = ctx.createRadialGradient(lx, 430 + flick, 4, lx, 430, 120);
+    lg.addColorStop(0, "rgba(255,209,102,.75)"); lg.addColorStop(1, "rgba(255,209,102,0)");
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, 430, 120, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(lx, 430 + flick, 13, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(lx, 443); ctx.lineTo(lx, 545); ctx.stroke();
+  });
+}
+function drawMoon(cx, cy, r, now) {
+  var glow = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2.6);
+  glow.addColorStop(0, "rgba(230,238,255,.55)"); glow.addColorStop(1, "rgba(230,238,255,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, r * 2.6, 0, 7); ctx.fill();
+  var mg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.2, cx, cy, r);
+  mg.addColorStop(0, "#ffffff"); mg.addColorStop(0.75, "#dfe8fa"); mg.addColorStop(1, "#aebfe0");
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(140,160,200,.45)";
+  [[-0.35, -0.1, 0.16], [0.25, 0.3, 0.12], [0.45, -0.35, 0.09], [-0.1, 0.5, 0.08]]
+    .forEach(function (c) {
+      ctx.beginPath(); ctx.arc(cx + c[0] * r, cy + c[1] * r, c[2] * r, 0, 7); ctx.fill();
+    });
+}
+function drawBeam(x0, y0, x1, y1, now, color) {
+  var pulse = S.settings.motion ? 0.75 : 0.55 + 0.35 * Math.sin(now / 420);
+  ctx.save();
+  ctx.strokeStyle = color || "rgba(230,238,255," + pulse + ")";
+  ctx.lineWidth = 13; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255," + (pulse + 0.15) + ")"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.restore();
+}
+function drawLensShape(cx, cy, r, shape, color) {
+  var lg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 4, cx, cy, r);
+  lg.addColorStop(0, "rgba(255,255,255,.95)"); lg.addColorStop(0.45, color);
+  lg.addColorStop(1, "rgba(23,13,51,.85)");
+  ctx.fillStyle = lg; ctx.strokeStyle = OBS.gold; ctx.lineWidth = 5;
+  ctx.beginPath();
+  if (shape === "square") { rr(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7, 12); }
+  else if (shape === "triangle") {
+    ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.8);
+    ctx.lineTo(cx - r * 0.95, cy + r * 0.8); ctx.closePath();
+  } else ctx.arc(cx, cy, r, 0, 7);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx - r * 0.32, cy - r * 0.36, r * 0.2, 2.6, 4.4); ctx.stroke();
+}
+function drawAstronomer(now) {
+  var f = S.flags, awake = f.astronomerAwake;
+  var breathe = S.settings.motion ? 0 : Math.sin(now / 1000) * 2;
+  ctx.save(); ctx.translate(210, 650);
+  ctx.fillStyle = "rgba(0,0,0,.4)";
+  ctx.beginPath(); ctx.ellipse(0, 8, 105, 16, 0, 0, 7); ctx.fill();
+  /* dress: deep purple with silver stars */
+  var dg = grad(0, -300, 0, 0, [[0, "#5d3a8a"], [1, "#2b1a4d"]]);
+  ctx.fillStyle = dg; ctx.beginPath();
+  ctx.moveTo(-34, -292 + breathe); ctx.quadraticCurveTo(-95, -120, -88, 0);
+  ctx.lineTo(88, 0); ctx.quadraticCurveTo(80, -140, 36, -292 + breathe);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 3; ctx.stroke();
+  for (var i = 0; i < 14; i++) {
+    ctx.fillStyle = "rgba(255,243,214,.9)";
+    ctx.beginPath();
+    ctx.arc(-55 + (i * 37) % 110, -250 + (i * 53) % 220, 2.4, 0, 7); ctx.fill();
+  }
+  /* outstretched arm toward the telescope / key */
+  ctx.strokeStyle = "#e8b48c"; ctx.lineWidth = 21; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(28, -268 + breathe);
+  ctx.quadraticCurveTo(110, -235, 168, -196 + breathe); ctx.stroke();
+  ctx.fillStyle = "#f2c79b";
+  ctx.beginPath(); ctx.arc(178, -192 + breathe, 17, 0, 7); ctx.fill();
+  if (f.keyGiven && !awake) {
+    ctx.fillStyle = OBS.gold; ctx.font = "34px Arial"; ctx.textAlign = "center";
+    ctx.fillText("⭐", 178, -212 + breathe);
+  }
+  /* head, hair bun, laughing face */
+  ctx.fillStyle = "#f2c79b";
+  ctx.beginPath(); ctx.arc(0, -338 + breathe, 46, 0, 7); ctx.fill();
+  ctx.fillStyle = "#3a2410";
+  ctx.beginPath(); ctx.arc(0, -366 + breathe, 48, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  ctx.beginPath(); ctx.arc(38, -392 + breathe, 21, 0, 7); ctx.fill();
+  ctx.fillStyle = OBS.gold;
+  ctx.beginPath(); ctx.arc(38, -392 + breathe, 7, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+  [-17, 17].forEach(function (ex) {
+    ctx.beginPath();
+    if (awake) ctx.arc(ex, -340 + breathe, 6, 0, 7);
+    else ctx.arc(ex, -336 + breathe, 8, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(0, -318 + breathe, awake ? 15 : 12, 0.15, Math.PI - 0.15); ctx.stroke();
+  ctx.fillStyle = "rgba(232,130,150,.55)";
+  [-28, 28].forEach(function (ex) {
+    ctx.beginPath(); ctx.ellipse(ex, -322 + breathe, 9, 6, 0, 0, 7); ctx.fill();
+  });
+  ctx.restore();
+}
+function sceneTelescope(now) {
+  var f = S.flags;
+  obsBase(now, 430);
+  /* dome with animated slit */
+  ctx.fillStyle = grad(0, 0, 0, 330, [[0, "#241245"], [1, "#3a2566"]]);
+  ctx.beginPath(); ctx.ellipse(640, 330, 660, 330, 0, Math.PI, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(201,212,232,.5)"; ctx.lineWidth = 3;
+  for (var i = -3; i <= 3; i++) {
+    ctx.beginPath(); ctx.ellipse(640, 330, 660, 330, 0, Math.PI + i * 0.42, Math.PI + i * 0.42 + 0.02);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(640, 330);
+    ctx.lineTo(640 + Math.cos(Math.PI + i * 0.42) * 660, 330 + Math.sin(Math.PI + i * 0.42) * 330);
+    ctx.stroke();
+  }
+  /* slit: bright sky wedge + the new star */
+  var slitGlow = S.settings.motion ? 0.5 : 0.4 + 0.2 * Math.sin(now / 900);
+  ctx.fillStyle = "rgba(120,90,200," + slitGlow + ")";
+  ctx.beginPath(); ctx.moveTo(560, 330); ctx.lineTo(600, 8); ctx.lineTo(690, 8);
+  ctx.lineTo(730, 330); ctx.closePath(); ctx.fill();
+  starField(now, 320);
+  var ns = S.settings.motion ? 1 : 1 + 0.18 * Math.sin(now / 500);
+  ctx.save(); ctx.translate(645, 105); ctx.scale(ns, ns);
+  ctx.fillStyle = "#fff3d6";
+  ctx.beginPath();
+  for (var sp = 0; sp < 8; sp++) {
+    var sr = sp % 2 ? 11 : 30, sa = sp * Math.PI / 4;
+    ctx.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  /* aim areas: three framed sky windows with star colour/shape */
+  [[220, "West", "#e88bb0", "▲"], [640, "North", "#ffd166", "★"],
+   [1060, "East", "#7fb2ff", "●"]].forEach(function (a) {
+    var found = f["star" + a[1]];
+    ctx.fillStyle = "rgba(23,13,51,.72)"; rr(a[0] - 105, 62, 210, 190, 18); ctx.fill();
+    ctx.strokeStyle = found ? a[2] : "rgba(201,212,232,.65)"; ctx.lineWidth = found ? 5 : 3;
+    rr(a[0] - 105, 62, 210, 190, 18); ctx.stroke();
+    ctx.fillStyle = a[2]; ctx.font = "bold 54px Arial"; ctx.textAlign = "center";
+    ctx.globalAlpha = found ? 1 : 0.35;
+    ctx.fillText(a[3], a[0], 150);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = OBS.ink; ctx.font = "bold 21px Arial";
+    ctx.fillText(t().hs["aim" + a[1]], a[0], 222);
+    if (found) {
+      ctx.fillStyle = OBS.gold; ctx.font = "bold 30px Georgia";
+      ctx.fillText(String(STAR_AREAS.filter(function (x) { return x.id === a[1]; })[0].num), a[0], 108);
+    }
+  });
+  /* great telescope, angled to the slit */
+  ctx.save(); ctx.translate(640, 500); ctx.rotate(-0.62);
+  var tg = grad(0, -58, 0, 58, [[0, "#e8eefc"], [0.45, "#8fa3c8"], [1, "#3a4a6e"]]);
+  ctx.fillStyle = tg; rr(-330, -56, 660, 112, 46); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 5; rr(-330, -56, 660, 112, 46); ctx.stroke();
+  [-210, -40, 150, 300].forEach(function (bx) {
+    ctx.fillStyle = "#c9962e"; ctx.fillRect(bx, -60, 26, 120);
+  });
+  ctx.fillStyle = "#241245"; ctx.beginPath(); ctx.ellipse(332, 0, 26, 56, 0, 0, 7); ctx.fill();
+  if (f.lensInstalled) drawLensShape(332, 0, 44, "round", "rgba(127,178,255,.85)");
+  ctx.restore();
+  /* mount + eyepiece */
+  ctx.fillStyle = "#2b1a4d"; rr(585, 500, 110, 150, 14); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 4; rr(585, 500, 110, 150, 14); ctx.stroke();
+  ctx.strokeStyle = "#8fa3c8"; ctx.lineWidth = 17; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(610, 640); ctx.lineTo(520, 700); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(670, 640); ctx.lineTo(770, 700); ctx.stroke();
+  ctx.save(); ctx.translate(505, 575); ctx.rotate(-0.62);
+  ctx.fillStyle = "#c9962e"; rr(-95, -24, 120, 48, 18); ctx.fill();
+  ctx.fillStyle = f.lensInstalled ? "#bfe3ff" : "#5a4a7a";
+  ctx.beginPath(); ctx.arc(-98, 0, 21, 0, 7); ctx.fill();
+  ctx.restore();
+  if (!f.lensInstalled) {
+    ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 4;
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.arc(760, 560, 52, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = OBS.ink; ctx.font = "bold 20px Arial"; ctx.textAlign = "center";
+    ctx.fillText("● ?", 760, 568);
+  }
+  drawAstronomer(now);
+  /* Shaonit asleep on the tube (secret) */
+  drawCat(870, 300, now, true);
+}
+function sceneMaps(now) {
+  var f = S.flags;
+  obsBase(now, 240);
+  /* constellation chart (left) */
+  wood(66, 96, 208, 292, "#3a2566");
+  ctx.fillStyle = "#1d1138"; ctx.fillRect(82, 112, 176, 260);
+  starField(now, 360);
+  ctx.strokeStyle = "rgba(255,209,102,.8)"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  [[110, 170], [150, 140], [195, 175], [230, 150], [215, 225], [160, 245], [120, 220]]
+    .forEach(function (pt, i) { i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]); });
+  ctx.stroke();
+  ctx.fillStyle = OBS.ink; ctx.font = "26px Arial"; ctx.textAlign = "center";
+  ctx.fillText("🐘", 172, 330);
+  /* great star map */
+  wood(306, 66, 668, 348, "#3a2566");
+  ctx.fillStyle = grad(322, 82, 322, 398, [[0, "#1d2a5e"], [1, "#120a33"]]);
+  ctx.fillRect(322, 82, 636, 316);
+  starField(now, 400);
+  /* constellation lines; three missing-star holes */
+  ctx.strokeStyle = "rgba(201,212,232,.75)"; ctx.lineWidth = 2.2;
+  [[[380, 150], [470, 120], [560, 170], [650, 130]],
+   [[700, 300], [790, 250], [880, 300], [920, 220]],
+   [[420, 320], [520, 280], [610, 330]]].forEach(function (line) {
+    ctx.beginPath();
+    line.forEach(function (pt, i) { i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]); });
+    ctx.stroke();
+  });
+  [[560, 170, "#ffd166", "★", "North"], [880, 300, "#7fb2ff", "●", "East"],
+   [520, 280, "#e88bb0", "▲", "West"]].forEach(function (m) {
+    ctx.strokeStyle = f.mapMarks ? m[2] : "rgba(255,243,214,.55)";
+    ctx.lineWidth = 3; ctx.setLineDash(f["star" + m[4]] ? [] : [6, 5]);
+    ctx.beginPath(); ctx.arc(m[0], m[1], 27, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = m[2]; ctx.font = "bold 30px Arial"; ctx.textAlign = "center";
+    ctx.globalAlpha = f["star" + m[4]] ? 1 : 0.4;
+    ctx.fillText(m[3], m[0], m[1] + 11); ctx.globalAlpha = 1;
+    if (f.mapMarks) {
+      ctx.fillStyle = OBS.gold; ctx.font = "bold 19px Arial";
+      ctx.fillText(t().hs["aim" + m[4]], m[0], m[1] - 40);
+    }
+  });
+  /* gold constellations with initials */
+  [["1 Lyra", 400, 372], ["2 Aquila", 640, 372], ["3 Cygnus", 880, 372]]
+    .forEach(function (g) {
+      ctx.fillStyle = "rgba(255,209,102,.16)"; rr(g[1] - 92, g[2] - 24, 184, 36, 10); ctx.fill();
+      ctx.fillStyle = OBS.gold; ctx.font = "bold 21px Georgia"; ctx.textAlign = "center";
+      ctx.fillText("✦ " + g[0], g[1], g[2] + 2);
+    });
+  if (f.mapMarks) {
+    var lg = ctx.createRadialGradient(640, 240, 30, 640, 240, 420);
+    lg.addColorStop(0, "rgba(255,209,102,.30)"); lg.addColorStop(1, "rgba(255,209,102,0)");
+    ctx.fillStyle = lg; ctx.fillRect(306, 60, 668, 360);
+  }
+  /* map cabinet + stamp */
+  wood(1016, 116, 198, 288, "#33204f");
+  for (var r = 0; r < 4; r++) {
+    ctx.fillStyle = ["#7a5aa8", "#4a6ea8", "#a85a7a", "#c9962e"][r];
+    rr(1036, 140 + r * 64, 158, 40, 18); ctx.fill();
+    ctx.fillStyle = OBS.ink; ctx.font = "bold 17px Georgia"; ctx.textAlign = "center";
+    ctx.fillText(String(2019 + r), 1115, 166 + r * 64);
+  }
+  if (S.secretsFound.indexOf("stampMaps") < 0) drawStamp(1115, 150, false);
+  /* table + letter drawer + journal */
+  wood(300, 452, 680, 62, "#4a2c14");
+  wood(330, 514, 54, 150, "#33204f"); wood(896, 514, 54, 150, "#33204f");
+  ctx.fillStyle = "#f0dcb2"; rr(360, 462, 300, 42, 6); ctx.fill();
+  ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 2;
+  for (var li = 0; li < 3; li++) {
+    ctx.beginPath(); ctx.moveTo(378, 474 + li * 12); ctx.lineTo(640, 474 + li * 12); ctx.stroke();
+  }
+  if (f.letterDrawerOpen) {
+    ctx.fillStyle = "#5d3a8a"; rr(830, 448, 130, 58, 8); ctx.fill();
+    ctx.strokeStyle = OBS.gold; ctx.lineWidth = 3; rr(830, 448, 130, 58, 8); ctx.stroke();
+    ctx.fillStyle = OBS.ink; ctx.font = "30px Arial"; ctx.textAlign = "center";
+    ctx.fillText("📓", 895, 490);
+  }
+  wood(386, 592, 508, 92, "#33204f");
+  ctx.fillStyle = "#170d33"; rr(566, 612, 148, 52, 10); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 3; rr(566, 612, 148, 52, 10); ctx.stroke();
+  ctx.fillStyle = OBS.gold; ctx.font = "bold 30px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(f.letterDrawerOpen ? "L A C ✓" : "L · A · C ?", 640, 649);
+  /* lantern hook with warm glow (carry lantern lives in the bag) */
+  drawLantern(180, 520, now, true);
+}
+function sceneLenses(now) {
+  var f = S.flags;
+  obsBase(now, 200);
+  [["lensRound", 260, "round", "rgba(127,178,255,.9)", "●"],
+   ["lensSquare", 640, "square", "rgba(140,220,200,.9)", "■"],
+   ["lensTriangle", 1020, "triangle", "rgba(232,139,176,.9)", "▲"]]
+   .forEach(function (L) {
+    wood(L[1] - 150, 108, 300, 306, "#33204f");
+    ctx.fillStyle = "#1d1138"; ctx.fillRect(L[1] - 132, 126, 264, 240);
+    starField(now, 360);
+    var gone = has(L[0]) || (L[0] === "lensRound" && f.lensInstalled);
+    if (!gone) {
+      var bob = S.settings.motion ? 0 : Math.sin(now / 800 + L[1]) * 5;
+      drawLensShape(L[1], 245 + bob, 82, L[2], L[3]);
+    } else {
+      ctx.strokeStyle = "rgba(201,212,232,.4)"; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
+      ctx.beginPath(); ctx.arc(L[1], 245, 70, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    wood(L[1] - 132, 356, 264, 20, "#4a2c14");
+    ctx.fillStyle = OBS.ink; ctx.font = "bold 23px Arial"; ctx.textAlign = "center";
+    ctx.fillText(t().items[L[0]] + " " + L[4], L[1], 402);
+  });
+  /* notes / polishing bench / small cabinet */
+  wood(116, 462, 308, 188, "#33204f");
+  ctx.fillStyle = "#f0dcb2"; rr(146, 486, 248, 130, 8); ctx.fill();
+  ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 2.4;
+  for (var i = 0; i < 5; i++) {
+    ctx.beginPath(); ctx.moveTo(168, 514 + i * 22);
+    ctx.lineTo(168 + 150 + (i % 3) * 28, 514 + i * 22); ctx.stroke();
+  }
+  ctx.fillStyle = "#5d3a8a"; ctx.font = "bold 30px Arial"; ctx.textAlign = "center";
+  ctx.fillText("● ■ ▲", 270, 508);
+  wood(496, 462, 308, 188, "#4a2c14");
+  ctx.fillStyle = "#c9d4e8"; ctx.beginPath(); ctx.ellipse(650, 545, 105, 42, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.beginPath(); ctx.ellipse(615, 530, 42, 14, -0.4, 0, 7); ctx.fill();
+  drawLensShape(760, 610, 34, "round", "rgba(255,209,102,.9)");
+  wood(876, 462, 288, 188, "#33204f");
+  for (var r = 0; r < 2; r++) for (var c = 0; c < 4; c++)
+    drawLensShape(930 + c * 62, 512 + r * 78, 24, "round",
+      ["rgba(127,178,255,.85)", "rgba(255,209,102,.85)",
+       "rgba(232,139,176,.85)", "rgba(140,220,200,.85)"][(r * 4 + c) % 4]);
+  if (S.settings.difficulty === "challenge" &&
+      S.secretsFound.indexOf("silverComet") < 0) {
+    ctx.fillStyle = "#e8eefc"; ctx.font = "34px Arial"; ctx.textAlign = "center";
+    ctx.fillText("☄️", 1120, 492);
+  }
+}
+function sceneGlobe(now) {
+  var f = S.flags;
+  obsBase(now, 300);
+  /* sky globe sphere */
+  var spin = S.settings.motion ? 0 : Math.sin(now / 2600) * 14;
+  var gg = ctx.createRadialGradient(560, 180, 40, 640, 260, 215);
+  gg.addColorStop(0, "#4a6ec8"); gg.addColorStop(0.6, "#24356e"); gg.addColorStop(1, "#120a33");
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(640, 260, 205, 0, 7); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(640, 260, 205, 0, 7); ctx.stroke();
+  ctx.strokeStyle = "rgba(201,212,232,.55)"; ctx.lineWidth = 2.2;
+  for (var i = -2; i <= 2; i++) {
+    ctx.beginPath(); ctx.ellipse(640 + spin, 260, Math.max(24, 205 - Math.abs(i) * 62), 205, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(640, 260 + i * 62, 205, Math.max(18, 74 - Math.abs(i) * 18), 0, 0, 7); ctx.stroke();
+  }
+  starField(now, 460);
+  [[560, 170, "#ffd166", "★"], [760, 300, "#7fb2ff", "●"], [540, 350, "#e88bb0", "▲"]]
+    .forEach(function (m) {
+      ctx.fillStyle = m[2]; ctx.font = "bold 36px Arial"; ctx.textAlign = "center";
+      ctx.fillText(m[3], m[0] + spin * 0.4, m[1]);
+    });
+  /* rings with live numbers */
+  [["North", 240, 225, "#ffd166", "★"], ["East", 240, 425, "#7fb2ff", "●"],
+   ["West", 1040, 225, "#e88bb0", "▲"]].forEach(function (r) {
+    wood(r[1] - 112, r[2] - 78, 224, 156, "#33204f");
+    ctx.strokeStyle = r[3]; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(r[1], r[2] - 8, 52, 0, 7); ctx.stroke();
+    ctx.fillStyle = OBS.ink; ctx.font = "bold 52px Georgia"; ctx.textAlign = "center";
+    ctx.fillText(String(f["ring" + r[0]] || 0), r[1], r[2] + 10);
+    ctx.fillStyle = r[3]; ctx.font = "bold 22px Arial";
+    ctx.fillText(r[4] + " " + t().hs["ring" + r[0]], r[1], r[2] + 66);
+  });
+  /* core compartment */
+  wood(928, 347, 224, 156, "#33204f");
+  ctx.fillStyle = f.starKeyTaken ? "#241245" : "#5d3a8a";
+  rr(958, 372, 164, 106, 14); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 4; rr(958, 372, 164, 106, 14); ctx.stroke();
+  ctx.font = "52px Arial"; ctx.textAlign = "center";
+  ctx.fillText(f.starKeyTaken ? "✦" : "⭐", 1040, 442);
+  /* base + atlas + stamp */
+  wood(446, 486, 388, 170, "#4a2c14");
+  ctx.fillStyle = OBS.gold; ctx.font = "bold 26px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("3 · 7 · 5 ?", 640, 545);
+  ctx.strokeStyle = "rgba(255,209,102,.6)"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(640, 600, 150, 34, 0, 0, 7); ctx.stroke();
+  if (S.secretsFound.indexOf("stampGlobe") < 0) drawStamp(500, 610, false);
+  wood(96, 546, 268, 128, "#33204f");
+  ctx.fillStyle = "#7a2e5e"; rr(126, 566, 208, 88, 8); ctx.fill();
+  ctx.fillStyle = OBS.ink; ctx.font = "bold 24px Arial"; ctx.textAlign = "center";
+  ctx.fillText("✦ ✦ ✦", 230, 620);
+}
+function sceneBalcony(now) {
+  var f = S.flags;
+  obsBase(now, 520);
+  drawMoon(1000, 165, 82, now);
+  /* elephant constellation (secret, glows after the three stars) */
+  var elephant = [[150, 150], [230, 120], [320, 135], [390, 180], [360, 250],
+    [270, 265], [190, 240], [150, 150]];
+  ctx.strokeStyle = f.starsDone ? "rgba(255,209,102,.9)" : "rgba(201,212,232,.35)";
+  ctx.lineWidth = 3; ctx.beginPath();
+  elephant.forEach(function (pt, i) { i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]); });
+  ctx.stroke();
+  elephant.forEach(function (pt) {
+    ctx.fillStyle = "#fff3d6"; ctx.beginPath(); ctx.arc(pt[0], pt[1], 5, 0, 7); ctx.fill();
+  });
+  if (f.starsDone) {
+    ctx.font = "44px Arial"; ctx.textAlign = "center";
+    ctx.fillText("🐘", 272, 215);
+    ctx.fillStyle = "#170d33"; rr(232, 168, 80, 20, 9); ctx.fill();
+    ctx.strokeStyle = OBS.gold; ctx.lineWidth = 2.4; rr(232, 168, 80, 20, 9); ctx.stroke();
+  }
+  /* city below */
+  for (var b = 0; b < 9; b++) {
+    var bx = 1030 + (b % 3) * 68, by = 470 + Math.floor(b / 3) * 62;
+    ctx.fillStyle = "#241245"; ctx.fillRect(bx, by, 56, 92);
+    ctx.fillStyle = "rgba(255,209,102,.9)";
+    for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 2; wx++)
+      if ((b + wy + wx) % 2) ctx.fillRect(bx + 9 + wx * 24, by + 12 + wy * 24, 12, 14);
+  }
+  /* great mirror on a stand; angle + beam state drawn live */
+  var angle = f.beamOn ? 2 : (f.mirrorAngle || 0);
+  ctx.strokeStyle = "#8fa3c8"; ctx.lineWidth = 16; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(640, 590); ctx.lineTo(555, 700); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(640, 590); ctx.lineTo(725, 700); ctx.stroke();
+  ctx.save(); ctx.translate(640, 450); ctx.rotate([-0.34, 0.3, -0.12][angle]);
+  var mg2 = ctx.createRadialGradient(-50, -70, 10, 0, 0, 190);
+  if (f.mirrorClean) {
+    mg2.addColorStop(0, "#ffffff"); mg2.addColorStop(0.55, "#b9cbe8"); mg2.addColorStop(1, "#5a6ea8");
+  } else {
+    mg2.addColorStop(0, "#8a7a68"); mg2.addColorStop(1, "#4a4038");
+  }
+  ctx.fillStyle = mg2; ctx.beginPath(); ctx.ellipse(0, 0, 128, 168, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.ellipse(0, 0, 128, 168, 0, 0, 7); ctx.stroke();
+  if (f.mirrorClean) {
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-70, 90); ctx.lineTo(30, -110); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-28, 105); ctx.lineTo(66, -72); ctx.stroke();
+  } else {
+    ctx.fillStyle = "rgba(90,74,56,.75)";
+    for (var d = 0; d < 16; d++) {
+      ctx.beginPath();
+      ctx.arc(-90 + (d * 47) % 180, -130 + (d * 61) % 260, 13 + (d % 4) * 5, 0, 7);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  if (f.mirrorClean) {
+    drawBeam(965, 200, 680, 400, now);
+    if (f.beamOn) drawBeam(600, 480, 120, 640, now);
+    else if (angle === 1) drawBeam(700, 500, 1120, 620, now, "rgba(230,238,255,.45)");
+    else drawBeam(620, 380, 330, 90, now, "rgba(230,238,255,.45)");
+  }
+  /* rail + stamp + wind chimes */
+  ctx.strokeStyle = "#c9d4e8"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(50, 520); ctx.lineTo(430, 520); ctx.stroke();
+  ctx.lineWidth = 5;
+  for (var p = 0; p < 7; p++) {
+    ctx.beginPath(); ctx.moveTo(75 + p * 56, 520); ctx.lineTo(75 + p * 56, 655); ctx.stroke();
+  }
+  if (S.secretsFound.indexOf("stampBalcony") < 0) drawStamp(240, 575, false);
+  var sway = S.settings.motion ? 0 : Math.sin(now / 650) * 7;
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(860, 350); ctx.lineTo(1020, 350); ctx.stroke();
+  for (var ch = 0; ch < 5; ch++) {
+    var cx2 = 882 + ch * 30 + sway * (ch % 2 ? 1 : -0.6);
+    ctx.beginPath(); ctx.moveTo(882 + ch * 30, 350); ctx.lineTo(cx2, 420 + ch * 9); ctx.stroke();
+    ctx.fillStyle = "#c9d4e8"; rr(cx2 - 7, 420 + ch * 9, 14, 62, 6); ctx.fill();
+  }
+}
+function sceneLensDoor(now) {
+  var f = S.flags;
+  obsBase(now, 260);
+  /* inscription */
+  wood(346, 56, 588, 118, "#33204f");
+  ctx.fillStyle = OBS.gold; ctx.font = "bold 34px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("★ ● ▲", 640, 112);
+  ctx.fillStyle = OBS.ink; ctx.font = "bold 21px Arial";
+  ctx.fillText(t().hs.doorInscription, 640, 150);
+  /* prism + incoming beam */
+  ctx.save(); ctx.translate(200, 330);
+  var pg = ctx.createLinearGradient(-70, -90, 70, 90);
+  pg.addColorStop(0, "rgba(255,255,255,.95)"); pg.addColorStop(0.5, "rgba(160,190,255,.75)");
+  pg.addColorStop(1, "rgba(232,139,176,.75)");
+  ctx.fillStyle = pg; ctx.strokeStyle = OBS.gold; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(0, -105); ctx.lineTo(82, 82); ctx.lineTo(-82, 82);
+  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  wood(140, 430, 120, 190, "#33204f");
+  if (f.beamOn) {
+    drawBeam(60, 120, 185, 300, now);
+    drawBeam(255, 330, 420, 330, now, "rgba(255,209,102,.8)");
+    drawBeam(255, 355, 615, 355, now, "rgba(127,178,255,.8)");
+    drawBeam(255, 380, 810, 380, now, "rgba(232,139,176,.8)");
+  }
+  /* three door lenses, live colour/shape */
+  var slotCols = { gold: "rgba(255,209,102,.92)", blue: "rgba(127,178,255,.92)",
+                   rose: "rgba(232,139,176,.92)" };
+  var slotShapes = { gold: "★", blue: "●", rose: "▲" };
+  [445, 640, 835].forEach(function (cx, i) {
+    var col = LENS_SLOT_COLORS[f["slot" + (i + 1)] || 0];
+    wood(cx - 82, 216, 164, 228, "#33204f");
+    drawLensShape(cx, 318, 66, "round", slotCols[col]);
+    ctx.fillStyle = "#170d33"; ctx.font = "bold 44px Arial"; ctx.textAlign = "center";
+    ctx.fillText(slotShapes[col], cx, 334);
+    ctx.fillStyle = OBS.ink; ctx.font = "bold 20px Arial";
+    ctx.fillText(t().hs["lensSlot" + (i + 1)], cx, 428);
+  });
+  /* mechanism door */
+  wood(476, 476, 328, 196, f.lensDoorOpen ? "#5d3a8a" : "#33204f");
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 5; rr(476, 476, 328, 196, 14); ctx.stroke();
+  ctx.fillStyle = OBS.gold; ctx.font = "64px Arial"; ctx.textAlign = "center";
+  ctx.fillText(f.lensDoorOpen ? "✦" : "🔒", 640, 590);
+  ctx.fillStyle = OBS.ink; ctx.font = "bold 22px Arial";
+  ctx.fillText(t().hs.lensDoorMain, 640, 645);
+  if (f.lensDoorOpen) {
+    var og = ctx.createRadialGradient(640, 570, 10, 640, 570, 240);
+    og.addColorStop(0, "rgba(255,209,102,.5)"); og.addColorStop(1, "rgba(255,209,102,0)");
+    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(640, 570, 240, 0, 7); ctx.fill();
+  }
+  /* archive door with three sockets */
+  wood(976, 136, 238, 514, "#241245");
+  ctx.strokeStyle = OBS.gold; ctx.lineWidth = 5; rr(976, 136, 238, 514, 18); ctx.stroke();
+  ctx.fillStyle = OBS.gold; ctx.font = "bold 40px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("VII", 1095, 205);
+  [0, 1, 2].forEach(function (i) {
+    var cy = 300 + i * 130, filled = i < 2 || S.completed;
+    ctx.strokeStyle = OBS.gold; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(1095, cy, 44, 0, 7); ctx.stroke();
+    ctx.fillStyle = filled ? OBS.gold : "rgba(23,13,51,.9)";
+    ctx.beginPath(); ctx.arc(1095, cy, 38, 0, 7); ctx.fill();
+    ctx.fillStyle = filled ? "#241245" : OBS.gold;
+    ctx.font = "bold 38px Arial"; ctx.fillText("✦", 1095, cy + 14);
+  });
+}
+
 var SCENES = { workbench: sceneWorkbench, clocks: sceneClocks, desk: sceneDesk,
   tea: sceneTea, window: sceneWindow, teacher: sceneTeacher,
   platform: scenePlatform, carriage: sceneCarriage, conductor: sceneConductor,
-  luggage: sceneLuggage, dining: sceneDining, engine: sceneEngine };
+  luggage: sceneLuggage, dining: sceneDining, engine: sceneEngine,
+  telescope: sceneTelescope, maps: sceneMaps, lenses: sceneLenses,
+  globe: sceneGlobe, balcony: sceneBalcony, lensDoor: sceneLensDoor };
 
 function drawScene(now) {
   ctx.clearRect(0, 0, 1280, 720);
@@ -3878,7 +5256,8 @@ function drawScene(now) {
   (SCENES[S.zone] || sceneWorkbench)(now);
   /* cat (in grandfather clock when its secret is found and we are there) */
   var catInClock = S.zone === "clocks" && S.secretsFound.indexOf("catClock") >= 0 && S.flags.pendulumOn;
-  if (!catInClock) drawCat(catPos.x, catPos.y, now, false);
+  var catOnTelescope = S.episode === "ep3" && S.zone === "telescope";
+  if (!catInClock && !catOnTelescope) drawCat(catPos.x, catPos.y, now, false);
   /* warm overlay + vignette + dust */
   if (warm()) {
     ctx.fillStyle = "rgba(255,200,110," + (0.05 + warm() * 0.07) + ")";
@@ -4032,7 +5411,8 @@ $("btnFreeRoam").addEventListener("click", function () {
 $("btnPlayAgain").addEventListener("click", restart);
 $("btnNextEpisode").addEventListener("click", function () {
   if (S.episode === "ep1") { beginEpisode("ep2"); return; }
-  toast(t().msg.nextLockedEp3, 6400); openPanel("episodesPanel");
+  if (S.episode === "ep2") { beginEpisode("ep3"); return; }
+  toast(t().msg.nextLockedEp4, 6400); openPanel("episodesPanel");
 });
 $("btnHourMinus").addEventListener("click", function () { adjustClock(-1, 0); });
 $("btnHourPlus").addEventListener("click", function () { adjustClock(1, 0); });
@@ -4085,6 +5465,10 @@ document.addEventListener("keydown", function (ev) {
   if (!$("codePanel").classList.contains("hidden") && codeMode === "suitcase" &&
       /^[0-9]$/.test(k)) {
     ev.preventDefault(); codeTap(k); return;
+  }
+  if (!$("codePanel").classList.contains("hidden") && codeMode === "letters" &&
+      /^[a-zA-Z]$/.test(k) && LETTER_BUTTONS.indexOf(k.toUpperCase()) >= 0) {
+    ev.preventDefault(); codeTap(k.toUpperCase()); return;
   }
   if (anyPanelOpen()) {
     if (k === "Enter" && document.activeElement &&
@@ -4194,7 +5578,7 @@ function frame(now) {
     if (lastTickSecond) S.playSeconds++;
     lastTickSecond = now;
   }
-  pollPad(now); trainClack(now);
+  pollPad(now); trainClack(now); observatoryChime(now);
   try { drawScene(now); drawErrors = 0; }
   catch (e) {
     drawErrors++;
@@ -4256,6 +5640,8 @@ window.__archive = {
   codeTap: codeTap, openCode: openCode, soundClockTap: soundClockTap,
   demoSoundOrder: demoSoundOrder, loadSlot: loadSlot, EPISODES: EPISODES,
   beginEpisode: beginEpisode, stationTap: stationTap,
+  STAR_AREAS: STAR_AREAS, GLOBE_CODE: GLOBE_CODE, LETTER_CODE: LETTER_CODE,
+  SECRET_IDS_EP3: SECRET_IDS_EP3,
   SOUND_ORDER: SOUND_ORDER, TEA_CODE: TEA_CODE, SECRET_IDS: SECRET_IDS,
   SECRET_IDS_EP2: SECRET_IDS_EP2, SUITCASE_CODE: SUITCASE_CODE,
   STATION_ORDER: STATION_ORDER, secretTotal: secretTotal,
