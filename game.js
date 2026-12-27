@@ -2260,13 +2260,32 @@ var slot = 1, loadSource = "empty", hadSave = false;
 })();
 function t() { return T[S.settings.lang]; }
 function $(id) { return document.getElementById(id); }
+var exitSaveArmed = false;
 function save() {
+  exitSaveArmed = true;
   S.version = 4;
   stashProgress();
   S.updatedAt = Date.now();
   try { window.ArchiveSave.save(slot, S); } catch (e) {}
   try { window.ArchiveSync.enqueueSave(slot, S); } catch (e) {}
 }
+/* Save on exit too: closing the window/tab must never lose progress.
+   Armed only after a save was loaded or the game was started, so a
+   quick open-close cannot overwrite existing progress with a fresh
+   state. The desktop file mirror flushes via sendBeacon (save.js). */
+function saveOnExit() {
+  if (!exitSaveArmed && !hadSave && !S.started) return;
+  save();
+  try { window.ArchiveSave.flushDesktopSave(true); } catch (e) {}
+}
+try {
+  window.addEventListener("pagehide", saveOnExit);
+  window.addEventListener("beforeunload", saveOnExit);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") saveOnExit();
+  });
+  setInterval(function () { if (S.started) save(); }, 15000);
+} catch (e) {}
 function has(item) { return S.inventory.indexOf(item) >= 0; }
 function give(item) { if (!has(item)) S.inventory.push(item); }
 function take(item) { S.inventory = S.inventory.filter(function (i) { return i !== item; });

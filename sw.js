@@ -15,7 +15,7 @@
  */
 "use strict";
 
-const CACHE_VERSION = "seventh-archive-v1.3.0-1";
+const CACHE_VERSION = "seventh-archive-v1.3.0-2";
 const SHELL = [
   "./",
   "./index.html",
@@ -58,6 +58,7 @@ self.addEventListener("fetch", (event) => {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;   /* CDN/cloud: network */
   if (url.pathname.startsWith("/__/auth/")) return;  /* auth handler: hands off */
+  if (url.pathname === "/__archive_save__") return; /* desktop save file: never cache */
 
   if (req.mode === "navigate") {
     /* network-first: fresh HTML when online, shell when offline */

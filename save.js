@@ -9,7 +9,16 @@
    Safe storage: every access is guarded; if the browser blocks storage the
    game keeps playing from memory. Corrupt saves are copied to a backup key
    and never deleted. Storage keys keep the v2 prefix so existing slots
-   are found in place. */
+   are found in place.
+   Desktop (loopback) durability: browser storage alone is keyed by origin
+   INCLUDING the port, so a different port = empty storage (the Noam
+   bug). On 127.0.0.1/localhost every save is therefore ALSO mirrored
+   to a real file via the desktop server (POST /__archive_save__ ->
+   %APPDATA%\SeventhArchive\saves\archive-save.json, atomic + backup),
+   and on startup that file is read back synchronously and merged
+   BEFORE the game loads, so progress survives exit, port changes and
+   no internet / no Google sign-in. An empty snapshot never overwrites
+   a file that holds slots, on either side. */
 (function () {
   var PREFIX = "seventh-archive:v2:";
   var PROTO_KEY = "seventh-archive:prototype:v1";
@@ -29,7 +38,97 @@
   function rawSet(k, v) {
     mem[k] = v;
     try { if (backend) backend.setItem(k, v); } catch (e) {}
+    scheduleDesktopFlush();
   }
+
+  /* ---- desktop file mirror (loopback only; no-op on the web) ---- */
+  var DESKTOP = false;
+  try {
+    var host = (window.location && window.location.hostname) || "";
+    DESKTOP = host === "127.0.0.1" || host === "localhost";
+  } catch (e) {}
+  var desktopTimer = null, desktopLoadedAt = 0;
+  function collectSnapshot() {
+    var keys = {};
+    try {
+      if (backend) for (var i = 0; i < backend.length; i++) {
+        var k = backend.key(i);
+        if (k && (k.indexOf(PREFIX) === 0 || k === PROTO_KEY))
+          keys[k] = backend.getItem(k);
+      }
+    } catch (e) {}
+    Object.keys(mem).forEach(function (k) {
+      if (k.indexOf(PREFIX) === 0 || k === PROTO_KEY) keys[k] = mem[k];
+    });
+    delete keys[PREFIX + "__probe__"];
+    return { savedAt: Date.now(), keys: keys };
+  }
+  function hasSlots(keys) {
+    return Object.keys(keys || {}).some(function (k) {
+      return /^seventh-archive:v2:slot[123]$/.test(k) && keys[k];
+    });
+  }
+  function flushDesktopSave(useBeacon) {
+    if (!DESKTOP) return false;
+    var snap = collectSnapshot();
+    if (!hasSlots(snap.keys) && desktopLoadedAt) return false; /* never blank the file */
+    var body = JSON.stringify(snap);
+    try {
+      if (useBeacon && navigator.sendBeacon) {
+        var blob = new Blob([body], { type: "application/json" });
+        if (navigator.sendBeacon("/__archive_save__", blob)) return true;
+      }
+    } catch (e) {}
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", "/__archive_save__", !useBeacon);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.send(body);
+      return true;
+    } catch (e) { return false; }
+  }
+  function scheduleDesktopFlush() {
+    if (!DESKTOP || desktopTimer) return;
+    try {
+      desktopTimer = setTimeout(function () {
+        desktopTimer = null; flushDesktopSave(false);
+      }, 250);
+    } catch (e) { desktopTimer = null; }
+  }
+  (function loadDesktopFile() {
+    if (!DESKTOP) return;
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "/__archive_save__", false); /* before game.js loads */
+      xhr.send(null);
+      if (xhr.status !== 200 || !xhr.responseText) return;
+      var snap = JSON.parse(xhr.responseText);
+      if (!snap || !snap.keys || !hasSlots(snap.keys)) {
+        /* file empty: existing local progress (fixed-port origin) is
+           migrated into the file on the first flush, never deleted */
+        scheduleDesktopFlush();
+        return;
+      }
+      desktopLoadedAt = snap.savedAt || 1;
+      var local = collectSnapshot();
+      var localAt = 0;
+      try { localAt = JSON.parse(local.keys[PREFIX + "slot1"] || "{}").updatedAt || 0; } catch (e) {}
+      if (hasSlots(local.keys) && localAt > desktopLoadedAt) {
+        scheduleDesktopFlush(); /* local is newer: file catches up */
+        return;
+      }
+      Object.keys(snap.keys).forEach(function (k) {
+        if (k.indexOf(PREFIX) === 0 || k === PROTO_KEY) {
+          mem[k] = snap.keys[k];
+          try { if (backend) backend.setItem(k, snap.keys[k]); } catch (e) {}
+        }
+      });
+    } catch (e) {}
+  })();
+  try {
+    window.addEventListener("pagehide", function () { flushDesktopSave(true); });
+    window.addEventListener("beforeunload", function () { flushDesktopSave(true); });
+  } catch (e) {}
   function slotKey(slot) { return PREFIX + "slot" + slot; }
 
   function backupCorrupt(slot, raw) {
@@ -208,6 +307,7 @@
     migratePrototype: migratePrototype, migrateV2: migrateV2,
     migrateV3: migrateV3, snapshotOf: snapshotOf,
     persistent: !!backend, PREFIX: PREFIX, PROTO_KEY: PROTO_KEY,
+    desktopFile: DESKTOP, flushDesktopSave: flushDesktopSave,
     _rawGet: rawGet, _rawSet: rawSet
   };
 })();
