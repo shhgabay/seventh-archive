@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>הארכיון השביעי — פרק 1: חדר השען</title>
+<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה לילדים ולמבוגרים. פרק 1: חדר השען.">
+<meta name="theme-color" content="#2b1e12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%232b1e12'/%3E%3Ccircle cx='50' cy='58' r='30' fill='%237a2e2e'/%3E%3Ctext x='50' y='70' font-size='34' text-anchor='middle' fill='%23ffd166' font-family='serif'%3EVII%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle"></strong><small id="roomName"></small></div></div>
+    <div id="objectiveBox"><span id="objectiveLabel"></span><span id="objectiveText"></span></div>
+    <nav id="topButtons">
+      <button id="btnInventory" type="button"></button>
+      <button id="btnJournal" type="button"></button>
+      <button id="btnHint" type="button"></button>
+      <button id="btnMap" type="button"></button>
+      <button id="btnSettings" type="button"></button>
+      <button id="btnRestart" type="button"></button>
+    </nav>
+  </header>
+  <nav id="zoneBar" aria-label="zones"></nav>
+
+  <main id="stageWrap">
+    <canvas id="scene" width="1280" height="720" aria-label="The clockmaker room"></canvas>
+    <div id="hoverLabel" class="hidden"></div>
+    <button id="btnBack" type="button" class="hidden"></button>
+    <div id="toast" class="hidden" role="status"></div>
+    <div id="caption" class="hidden"></div>
+    <div id="sceneError" class="hidden" role="alert"><p>החדר לא נטען כמו שצריך.</p><button id="btnSceneRetry" type="button" class="primary">לנסות שוב</button></div>
+
+    <section id="startScreen" class="overlay">
+      <div class="panel startPanel">
+        <div class="sealMark">VII</div>
+        <h1 id="startTitle"></h1>
+        <p id="startText"></p>
+        <button id="btnStart" type="button" class="primary"></button>
+        <button id="btnContinue" type="button" class="secondary hidden"></button>
+        <button id="btnEpisodes" type="button" class="secondary"></button>
+        <p class="controlsNote" id="controlsNote"></p>
+        <a class="worldsLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ העולמות של שחר — shaharworlds.win</a>
+      </div>
+    </section>
+
+    <section id="episodesPanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="episodesTitle"></h2>
+        <div id="episodeList"></div>
+        <button class="closePanel primary" type="button" data-close="episodesPanel"></button>
+      </div>
+    </section>
+
+    <section id="dialoguePanel" class="overlay hidden">
+      <div class="panel">
+        <div id="dialogueSpeaker"></div>
+        <p id="dialogueText"></p>
+        <button id="btnDialogueNext" type="button" class="primary"></button>
+      </div>
+    </section>
+
+    <section id="mapPanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="mapTitle"></h2>
+        <div id="mapZones"></div>
+        <button class="closePanel primary" type="button" data-close="mapPanel"></button>
+      </div>
+    </section>
+
+    <section id="journalPanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="journalTitle"></h2>
+        <div id="journalEntries"></div>
+        <button class="closePanel primary" type="button" data-close="journalPanel"></button>
+      </div>
+    </section>
+
+    <section id="settingsPanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="settingsTitle"></h2>
+        <label class="row"><span id="lblLang"></span><button id="btnLang" type="button" class="secondary"></button></label>
+        <label class="row"><span id="lblDifficulty"></span><button id="btnDifficulty" type="button" class="secondary"></button></label>
+        <label class="row"><span id="lblSound"></span><input id="chkSound" type="checkbox"></label>
+        <label class="row"><span id="lblAssist"></span><input id="chkAssist" type="checkbox"></label>
+        <label class="row"><span id="lblMotion"></span><input id="chkMotion" type="checkbox"></label>
+        <label class="row"><span id="lblTextSize"></span><button id="btnTextSize" type="button" class="secondary"></button></label>
+        <div class="row"><span id="lblSlots"></span><span class="slotBtns" id="slotBtns"></span></div>
+        <p id="syncStatus"></p>
+        <p class="controlsNote" id="settingsControls"></p>
+        <button class="closePanel primary" type="button" data-close="settingsPanel"></button>
+      </div>
+    </section>
+
+    <section id="detailPanel" class="overlay hidden">
+      <div class="panel detail">
+        <div id="detailArt"></div>
+        <h2 id="detailTitle"></h2>
+        <p id="detailText"></p>
+        <button class="closePanel primary" type="button" data-close="detailPanel"></button>
+      </div>
+    </section>
+
+    <section id="clockPanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="clockTitle"></h2>
+        <p id="clockText"></p>
+        <div id="clockDisplay">00:07</div>
+        <div class="clockBtns">
+          <button id="btnHourMinus" type="button"></button>
+          <button id="btnHourPlus" type="button"></button>
+          <button id="btnMinMinus" type="button"></button>
+          <button id="btnMinPlus" type="button"></button>
+        </div>
+        <button id="btnClockConfirm" type="button" class="primary"></button>
+        <button id="btnClockCancel" type="button" class="secondary"></button>
+      </div>
+    </section>
+
+    <section id="codePanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="codeTitle"></h2>
+        <p id="codeText"></p>
+        <div id="codeDisplay">· · · ·</div>
+        <div class="codeBtns" id="codeBtns"></div>
+        <button id="btnCodeClear" type="button" class="secondary"></button>
+        <button class="closePanel primary" type="button" data-close="codePanel"></button>
+      </div>
+    </section>
+
+    <section id="completeScreen" class="overlay hidden">
+      <div class="panel startPanel">
+        <div class="sealMark gold">✦</div>
+        <h1 id="completeTitle"></h1>
+        <p id="completeText"></p>
+        <p id="completeStats"></p>
+        <button id="btnFreeRoam" type="button" class="primary"></button>
+        <button id="btnPlayAgain" type="button" class="secondary"></button>
+        <button id="btnNextEpisode" type="button" class="secondary"></button>
+        <a class="worldsLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ העולמות של שחר — shaharworlds.win</a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="bottombar">
+    <div id="inventoryBar" aria-label="inventory"></div>
+    <div id="selectedInfo"></div>
+    <span id="versionStamp">v1.0.0</span>
+    <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
+  </footer>
+</div>
+<script src="firebase-config.js"></script>
+<script src="save.js"></script>
+<script src="sync.js"></script>
+<script src="game.js"></script>
+<script>
+/* PWA offline shell: only on the hosted site (http/https), never file:// */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

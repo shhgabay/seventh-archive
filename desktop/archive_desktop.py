@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""הארכיון השביעי — גרסת דסקטופ (Windows EXE).
+
+אותה אפליקציה בדיוק כמו באתר: אותם קבצי HTML/CSS/JS, ארוזים בתוך
+ה-EXE ומוגשים משרת מקומי קטן על 127.0.0.1, בחלון משלה (pywebview).
+עובד לגמרי אופליין. שום דבר לא נטען מהאתר החי — אם קובץ ארוז חסר,
+מוצג דף שגיאה בעברית ונכתב לוג, במקום חלון ריק.
+
+נתוני המשחק (שמירות, הגדרות) נשמרים בתיקייה קבועה של המשתמש:
+    %APPDATA%\\SeventhArchive\\
+כך שהם שורדים בין הפעלות ולא תלויים בתיקייה הזמנית של PyInstaller.
+שם נמצא גם desktop.log לאבחון.
+
+The exact same web app as the site, bundled into the EXE and served
+from a tiny loopback server in its own window (pywebview). Fully
+offline; nothing is ever loaded from the live site. A missing bundled
+file shows a Hebrew error page and writes a log instead of a blank
+window. Saves/settings persist in %APPDATA%\\SeventhArchive\\.
+
+Usage:
+    python archive_desktop.py            open the game window
+    python archive_desktop.py --selftest serve bundled files, fetch every
+                                      asset, print a report, exit
+"""
+import functools
+import http.server
+import os
+import sys
+import threading
+import traceback
+import urllib.request
+import webbrowser
+
+VERSION = "1.0.0"
+TITLE = "הארכיון השביעי — גרסה " + VERSION
+REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
+                  "sync.js", "firebase-config.js", "manifest.webmanifest"]
+
+
+def data_dir():
+    base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    path = os.path.join(base, "SeventhArchive")
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError:
+        path = os.path.expanduser("~")
+    return path
+
+
+def log(message):
+    line = "[%s] %s" % (VERSION, message)
+    for folder in (data_dir(), os.path.dirname(os.path.abspath(sys.argv[0]))):
+        try:
+            with open(os.path.join(folder, "desktop.log"), "a",
+                      encoding="utf-8") as f:
+                f.write(line + "\n")
+            return
+        except OSError:
+            continue
+
+
+def bundled_dir():
+    """Where the web files live: PyInstaller's extraction folder when
+    frozen, otherwise the repo root (the parent of desktop/)."""
+    override = os.environ.get("ARCHIVE_BUNDLED_DIR")
+    if override:
+        return override
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        return meipass
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def missing_files(root):
+    return [name for name in REQUIRED_FILES
+            if not os.path.isfile(os.path.join(root, name))]
+
+
+ERROR_HTML = """<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>הארכיון השביעי — שגיאה</title>
+<style>body{font-family:"Segoe UI",Arial,sans-serif;background:#1a120c;
+color:#fff3d6;display:flex;align-items:center;justify-content:center;
+height:100vh;margin:0}.card{background:#2b1e12;border-radius:22px;
+padding:28px 34px;max-width:520px;text-align:center;
+box-shadow:0 14px 44px rgba(10,35,60,.4)}h1{color:#ffd166;font-size:24px}
+p{font-size:17px;line-height:1.6}.small{font-size:13px;color:#e8cf96}</style>
+</head><body><div class="card">
+<div style="font-size:56px">🗝️🐈</div>
+<h1>אופס, משהו לא עלה</h1>
+<p>המשחק לא הצליח להיטען מהקבצים הארוזים ב-EXE.<br>
+נסו להפעיל שוב, ואם זה חוזר — בנו את ה-EXE מחדש עם build_exe.bat.</p>
+<p class="small">גרסה __VERSION__ · פרטים טכניים נכתבו לקובץ desktop.log
+בתיקייה %APPDATA%\\SeventhArchive</p>
+</div></body></html>"""
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        log("http: " + (fmt % args))
+
+    def end_headers(self):
+        # The bundled copy is the only copy: never serve a stale cache.
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def guess_type(self, path):
+        if path.endswith(".webmanifest"):
+            return "application/manifest+json"
+        return super().guess_type(path)
+
+
+def start_server(root):
+    handler = functools.partial(Handler, directory=root)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, "http://127.0.0.1:%d/index.html" % server.server_address[1]
+
+
+def selftest(root):
+    missing = missing_files(root)
+    if missing:
+        print("SELFTEST FAIL missing bundled files:", ", ".join(missing))
+        return 1
+    server, url = start_server(root)
+    base = url.rsplit("/", 1)[0] + "/"
+    ok = True
+    try:
+        for name in REQUIRED_FILES + ["icons/icon-192.png",
+                                      "icons/favicon.ico"]:
+            try:
+                with urllib.request.urlopen(base + name, timeout=5) as res:
+                    body = res.read()
+                print("  OK  %-24s %7d bytes" % (name, len(body)))
+                if name == "index.html" and b"game.js" not in body:
+                    ok = False
+                    print("  FAIL index.html does not reference game.js")
+            except Exception as exc:  # noqa: BLE001 - report, do not crash
+                ok = False
+                print("  FAIL %-24s %s" % (name, exc))
+    finally:
+        server.shutdown()
+    print("SELFTEST", "PASS" if ok else "FAIL", "version", VERSION)
+    return 0 if ok else 1
+
+
+def show_error_window(detail):
+    log("startup error: " + detail)
+    html = ERROR_HTML.replace("__VERSION__", VERSION)
+    try:
+        import webview
+        webview.create_window(TITLE, html=html, width=760, height=560)
+        webview.start(storage_path=os.path.join(data_dir(), "webview"),
+                      private_mode=False)
+    except Exception:  # noqa: BLE001 - last resort: console / browser
+        print("שגיאה בהפעלת המשחק. פרטים ב-desktop.log")
+        print(detail)
+        try:
+            input("לחצו Enter לסגירה...")
+        except EOFError:
+            pass
+
+
+def main(argv):
+    root = bundled_dir()
+    log("start version=%s frozen=%s root=%s" %
+        (VERSION, bool(getattr(sys, "frozen", False)), root))
+    if "--selftest" in argv:
+        return selftest(root)
+
+    missing = missing_files(root)
+    if missing:
+        show_error_window("missing bundled files: " + ", ".join(missing))
+        return 1
+
+    server, url = start_server(root)
+    log("serving bundled game at " + url)
+
+    if os.environ.get("ARCHIVE_DESKTOP_SERVE_ONLY") == "1":
+        # Diagnostics / simulation: serve only, print the URL, wait.
+        print(url, flush=True)
+        try:
+            threading.Event().wait()
+        except KeyboardInterrupt:
+            pass
+        return 0
+
+    try:
+        import webview
+    except ImportError:
+        # No pywebview (running the .py without installing): open the
+        # same bundled game in the default browser and keep serving.
+        print("pywebview לא מותקן — פותח את המשחק בדפדפן.")
+        print("להתקנה:  pip install pywebview")
+        print("המשחק רץ מקומית בכתובת:", url)
+        print("לסגירה: Ctrl+C")
+        webbrowser.open(url)
+        try:
+            threading.Event().wait()
+        except KeyboardInterrupt:
+            pass
+        return 0
+
+    try:
+        webview.create_window(
+            TITLE, url, width=1280, height=800,
+            min_size=(860, 540), resizable=True, confirm_close=False)
+        icon = os.path.join(root, "icons", "archive.ico")
+        start_kwargs = dict(
+            storage_path=os.path.join(data_dir(), "webview"),
+            private_mode=False)  # saves/settings persist between launches
+        if os.path.isfile(icon):
+            try:
+                webview.start(icon=icon, **start_kwargs)
+            except TypeError:
+                webview.start(**start_kwargs)
+        else:
+            webview.start(**start_kwargs)
+    except Exception:  # noqa: BLE001 - never a blank window
+        show_error_window(traceback.format_exc())
+        return 1
+    finally:
+        server.shutdown()
+    log("exit clean")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

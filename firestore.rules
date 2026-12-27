@@ -1,0 +1,67 @@
+rules_version = '2';
+// הארכיון השביעי — Firestore rules, Shahar's standing standard:
+// auth required, each user only in their own users/{uid} tree,
+// default deny, field validation + size bounds, no public access.
+// NOT deployed: no Firebase project exists yet; deploy only with
+// Shahar's separate approval, after first sign-in + migration check.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function ownTree(uid) { return signedIn() && request.auth.uid == uid; }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function num(v, lo, hi) { return v is number && v >= lo && v <= hi; }
+
+    function validSave(d) {
+      return d.keys().hasOnly(['version','episode','zone','inventory','flags',
+              'journal','hintsUsed','secretsFound','playSeconds','completed',
+              'settings','updatedAt'])
+        && d.version == 2
+        && str(d.episode, 16)
+        && str(d.zone, 32)
+        && d.inventory is list && d.inventory.size() <= 32
+        && d.flags is map && d.flags.size() <= 64
+        && d.journal is list && d.journal.size() <= 64
+        && num(d.hintsUsed, 0, 10000)
+        && d.secretsFound is list && d.secretsFound.size() <= 32
+        && num(d.playSeconds, 0, 10000000)
+        && d.completed is bool
+        && d.settings is map && d.settings.size() <= 16;
+    }
+
+    // Player progress: users/{uid}/saves/{slot}
+    match /users/{uid}/saves/{slot} {
+      allow read: if ownTree(uid);
+      allow create, update: if ownTree(uid)
+        && slot in ['slot1','slot2','slot3']
+        && validSave(request.resource.data);
+      allow delete: if false; // never delete a player's save from the client
+    }
+
+    // Player profile/meta (best times, unlocked episodes): own tree only.
+    match /users/{uid}/meta/{doc} {
+      allow read: if ownTree(uid);
+      allow create, update: if ownTree(uid)
+        && doc in ['best','unlocked']
+        && request.resource.data.size() <= 16;
+      allow delete: if false;
+    }
+
+    // Minimal leaderboard: a player may write only their own entry,
+    // with a display name they chose; no personal data, bounded fields.
+    match /leaderboard/{episode}/entries/{uid} {
+      allow read: if signedIn();
+      allow create, update: if ownTree(uid)
+        && request.resource.data.keys().hasOnly(['name','seconds','secrets','updatedAt'])
+        && str(request.resource.data.name, 24)
+        && num(request.resource.data.seconds, 1, 10000000)
+        && num(request.resource.data.secrets, 0, 32);
+      allow delete: if ownTree(uid);
+    }
+
+    // Default deny: everything else, for everyone.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

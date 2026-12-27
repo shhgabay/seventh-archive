@@ -1,0 +1,17 @@
+# Generated icons: binaries do not travel through a text push, so the
+# generator (tools/make_icons.py) is tracked and the PNG/ICO output is
+# rebuilt by the Vercel build command and by desktop/build_exe.bat.
+icons/*.png
+icons/*.ico
+
+# Desktop build output
+desktop/dist/
+desktop/build/
+*.spec
+__pycache__/
+*.pyc
+
+# Local noise
+.DS_Store
+.vercel/
+node_modules/

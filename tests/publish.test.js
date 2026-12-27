@@ -1,0 +1,75 @@
+"use strict";
+/* Publish-package checks: PWA, icons wiring, desktop, links, guards. */
+const fs = require("fs"), path = require("path");
+const root = path.join(__dirname, "..");
+let pass = 0, fail = 0;
+function ok(cond, name) { if (cond) { pass++; } else { fail++; console.log("FAIL", name); } }
+function read(p) { return fs.readFileSync(path.join(root, p), "utf8"); }
+function exists(p) { return fs.existsSync(path.join(root, p)); }
+
+["index.html","styles.css","game.js","save.js","sync.js","firebase-config.js",
+ "firestore.rules","manifest.webmanifest","sw.js","vercel.json",
+ "portfolio-data.json","README.md","docs/PUBLISHING.md","docs/EXPANSION.md",
+ "tools/make_icons.py","tools/build_chat_bundle.py",
+ "desktop/archive_desktop.py","desktop/build_exe.bat","desktop/README.md",
+ ".gitignore",".vercelignore"].forEach(p => ok(exists(p), "exists " + p));
+ok(!exists("play-in-chat.html"), "chat bundle not in repo tree");
+
+const index = read("index.html");
+ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link in index");
+ok((index.match(/shaharworlds\.win/g) || []).length >= 3, "link start+complete+footer");
+ok(index.includes('rel="manifest"'), "manifest linked");
+ok(index.includes("icons/icon-192.png"), "png favicon linked");
+ok(index.includes("data:image/svg+xml"), "svg favicon fallback");
+ok(index.includes("serviceWorker"), "sw registration present");
+ok(index.includes("v1.0.0"), "version stamp visible");
+ok(index.includes('id="sceneError"'), "black-screen guard panel retained");
+ok(index.includes('width="1280" height="720"'), "explicit canvas size retained");
+
+const css = read("styles.css");
+ok(css.includes("--ink"), "readability contrast tokens retained");
+
+const game = read("game.js");
+ok(game.includes("EPISODES"), "episode registry present");
+ok(!game.includes("[object Object]"), "no object-string bug text");
+
+const manifest = JSON.parse(read("manifest.webmanifest"));
+ok(manifest.lang === "he" && manifest.dir === "rtl", "manifest he rtl");
+ok(manifest.icons.length >= 3, "manifest icons");
+
+const sw = read("sw.js");
+ok(sw.includes("seventh-archive-v1.0.0"), "sw versioned cache");
+ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
+
+const vercel = JSON.parse(read("vercel.json"));
+ok(vercel.buildCommand.includes("make_icons.py"), "vercel builds icons");
+ok(JSON.stringify(vercel.rewrites).includes("seventh-archive.firebaseapp.com"),
+   "auth rewrite placeholder seventh-archive");
+
+const portfolio = JSON.parse(read("portfolio-data.json"));
+ok(portfolio.projectUrl === null && portfolio.status === "pending-publication",
+   "portfolio links honest pending");
+ok(portfolio.projectUrl3 === "https://shaharworlds.win/", "portfolio worlds link");
+
+ok(read("firebase-config.js").includes("ArchiveFirebaseConfig = null"),
+   "firebase config null ready");
+const rules = read("firestore.rules");
+ok(/users\/\{uid\}/.test(rules) || rules.includes("request.auth"), "rules auth scoped");
+
+const bat = fs.readFileSync(path.join(root, "desktop/build_exe.bat"));
+ok(bat.includes(Buffer.from("\r\n")), "build_exe.bat CRLF");
+ok(bat.toString("utf8").includes("SeventhArchive"), "exe name");
+ok(bat.toString("utf8").includes("archive.ico"), "exe icon");
+
+const desk = read("desktop/archive_desktop.py");
+ok(desk.includes('VERSION = "1.0.0"'), "desktop version");
+ok(desk.includes("SeventhArchive"), "desktop data dir");
+ok(desk.includes("desktop.log"), "desktop log");
+ok(desk.includes("--selftest"), "desktop selftest");
+
+const readme = read("README.md");
+ok(readme.includes("## עברית") && readme.includes("## English"), "bilingual README");
+ok(readme.includes("shaharworlds.win"), "README worlds link");
+
+console.log(pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);

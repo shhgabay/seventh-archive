@@ -1,0 +1,13 @@
+# The web deployment is the game shell only. The desktop folder must
+# stay out, or Vercel misreads this static site as a Python project.
+desktop/
+tests/
+docs/
+play-in-chat.html
+portfolio-data.json
+README.md
+
+firestore.rules
+.gitignore
+.vercelignore
+# tools/ is NOT ignored: the build command runs tools/make_icons.py.
