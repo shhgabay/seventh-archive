@@ -5,8 +5,8 @@
 הארכיון השביעי בנוי כסדרה, לא כמשחק יחיד. הוספת פרק חדש היא **נתונים + סצנה**,
 בלי לשכתב את המנוע:
 
-1. **רישום פרק** — ב־`game.js`, במערך `EPISODES` קיימות רשומות לכל הפרקים; פרקים 1–3
-   בנויים (`implemented:true`), פרקים 4–5 נעולים (`implemented:false`). כל רשומה כוללת: `id`, כותרת בעברית ובאנגלית,
+1. **רישום פרק** — ב־`game.js`, במערך `EPISODES` קיימות רשומות לכל הפרקים; כל חמשת הפרקים
+   בנויים (`implemented:true`, עונה ראשונה שלמה בגרסה 1.3.0 מקומית). כל רשומה כוללת: `id`, כותרת בעברית ובאנגלית,
    `zones`, `puzzles`, `carryItem` (חפץ עובר), `metaClue` (רמז על סבא),
    `unlock` (איזה פרק פותח אותו) ותקציר. כדי להפעיל פרק: למלא את הנתונים
    ולסמן `implemented:true`.
@@ -47,7 +47,7 @@ The Seventh Archive is built as a series, not a single game. Adding an
 episode is **data + scene**, with no engine rewrite:
 
 1. **Episode registry** — `EPISODES` in `game.js` holds entries for all episodes;
-   1-3 are built (`implemented:true`), 4-5 locked (`implemented:false`): `id`, Hebrew/English
+   all five are built (`implemented:true`, season one complete locally at v1.3.0): `id`, Hebrew/English
    title, `zones`, `puzzles`, `carryItem`, `metaClue`, `unlock`, blurb.
    To ship one, fill in its data and set `implemented:true`.
 2. **Zones & hotspots** — add a hotspot map like episode 1's `HOTSPOTS`

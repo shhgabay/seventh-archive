@@ -32,7 +32,8 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
+PORT = 8831  # fixed desktop port; falls back to a free port if busy
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
                   "sync.js", "firebase-config.js", "manifest.webmanifest"]
@@ -113,7 +114,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def start_server(root):
     handler = functools.partial(Handler, directory=root)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
+    except OSError:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, "http://127.0.0.1:%d/index.html" % server.server_address[1]

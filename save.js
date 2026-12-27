@@ -1,8 +1,10 @@
 "use strict";
 /* הארכיון השביעי — versioned save system (v4), 3 slots + best times.
-   v4 keeps a per-episode progress snapshot (progress.ep1/ep2/ep3)
+   v4 keeps a per-episode progress snapshot (progress.ep1..ep5)
    so earlier episodes' progress, bests and secrets survive playing
-   episode 3. Migrates v3 (episodes 1-2), v2 episode-1 saves and the
+   episodes 4-5. The shape is unchanged for episodes 4-5 (progress is
+   keyed by episode id), so v4 saves load in place with no migration
+   and nothing is deleted. Migrates v3 (episodes 1-2), v2 episode-1 saves and the
    stage-0 prototype save, preserving every snapshot in place.
    Safe storage: every access is guarded; if the browser blocks storage the
    game keeps playing from memory. Corrupt saves are copied to a backup key
@@ -180,16 +182,18 @@
     return b[episode];
   }
   function unlocked() {
-    /* Episodes 2-3 allow direct start with an intro recap (Shahar must
+    /* Episodes 2-5 allow direct start with an intro recap (Shahar must
        be able to play them immediately); finishing the previous episode
-       also unlocks them the story way. Episodes 4-5 stay locked. */
+       also unlocks them the story way. Existing unlocked lists are
+       augmented in place, never replaced or deleted. */
     try {
-      var u = JSON.parse(rawGet(PREFIX + "unlocked") || "[\"ep1\",\"ep2\",\"ep3\"]");
-      if (u.indexOf("ep1") < 0) u.push("ep1");
-      if (u.indexOf("ep2") < 0) u.push("ep2");
-      if (u.indexOf("ep3") < 0) u.push("ep3");
+      var u = JSON.parse(rawGet(PREFIX + "unlocked") ||
+        "[\"ep1\",\"ep2\",\"ep3\",\"ep4\",\"ep5\"]");
+      ["ep1", "ep2", "ep3", "ep4", "ep5"].forEach(function (ep) {
+        if (u.indexOf(ep) < 0) u.push(ep);
+      });
       return u;
-    } catch (e) { return ["ep1", "ep2", "ep3"]; }
+    } catch (e) { return ["ep1", "ep2", "ep3", "ep4", "ep5"]; }
   }
   function unlock(episode) {
     var u = unlocked();

@@ -16,6 +16,11 @@ function exists(p) { return fs.existsSync(path.join(root, p)); }
 ok(!exists("play-in-chat.html"), "chat bundle not in repo tree");
 ok(gameVersionEp2(), "ep2 in registry");
 ok(read("game.js").includes('id: "ep3", implemented: true'), "ep3 in registry implemented");
+ok(read("game.js").includes('id: "ep4", implemented: true') &&
+   read("game.js").includes('id: "ep5", implemented: true'),
+   "ep4+ep5 in registry implemented (season 1 complete)");
+ok(exists("tests/episode4.test.js") && exists("tests/episode5.test.js"),
+   "episode4+episode5 walkthrough tests exist");
 function gameVersionEp2(){ return read("game.js").includes('id: "ep2", implemented: true'); }
 
 const index = read("index.html");
@@ -25,8 +30,11 @@ ok(index.includes('rel="manifest"'), "manifest linked");
 ok(index.includes("icons/icon-192.png"), "png favicon linked");
 ok(index.includes("data:image/svg+xml"), "svg favicon fallback");
 ok(index.includes("serviceWorker"), "sw registration present");
-ok(index.includes("v1.2.0"), "version stamp v1.2.0 visible");
+ok(index.includes("v1.3.0"), "version stamp v1.3.0 visible");
 ok(index.includes("מצפה הכוכבים"), "index mentions episode 3 observatory");
+ok(index.includes("חדר הילדים") && index.includes("החדר השביעי"),
+   "index mentions episode 4 children's room + episode 5 seventh room");
+ok(index.includes('id="btnFullscreen"'), "fullscreen button in index");
 ok(index.includes('id="sceneError"'), "black-screen guard panel retained");
 ok(index.includes('width="1280" height="720"'), "explicit canvas size retained");
 
@@ -42,7 +50,7 @@ ok(manifest.lang === "he" && manifest.dir === "rtl", "manifest he rtl");
 ok(manifest.icons.length >= 3, "manifest icons");
 
 const sw = read("sw.js");
-ok(sw.includes("seventh-archive-v1.2.0"), "sw versioned cache v1.2.0");
+ok(sw.includes("seventh-archive-v1.3.0"), "sw versioned cache v1.3.0");
 ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
 
 const vercel = JSON.parse(read("vercel.json"));
@@ -82,7 +90,7 @@ ok(bat.toString("utf8").includes("SeventhArchive"), "exe name");
 ok(bat.toString("utf8").includes("archive.ico"), "exe icon");
 
 const desk = read("desktop/archive_desktop.py");
-ok(desk.includes('VERSION = "1.2.0"'), "desktop version 1.2.0");
+ok(desk.includes('VERSION = "1.3.0"'), "desktop version 1.3.0");
 ok(desk.includes("SeventhArchive"), "desktop data dir");
 ok(desk.includes("desktop.log"), "desktop log");
 ok(desk.includes("--selftest"), "desktop selftest");
@@ -90,6 +98,9 @@ ok(desk.includes("--selftest"), "desktop selftest");
 const readme = read("README.md");
 ok(readme.includes("## עברית") && readme.includes("## English"), "bilingual README");
 ok(readme.includes("shaharworlds.win"), "README worlds link");
+ok(readme.includes("1.3.0") && readme.includes("חדר הילדים") &&
+   readme.includes("החדר השביעי") && readme.includes("Children's Room") &&
+   readme.includes("Seventh Room"), "README v1.3.0 five episodes bilingual");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

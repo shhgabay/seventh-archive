@@ -71,8 +71,8 @@ ok(A.EPISODES[1].implemented && A.EPISODES[1].zones.length === 6 &&
    A.EPISODES[1].puzzles.length === 11,
   'registry: ep2 implemented, 6 zones, 10 puzzles + seal door');
 ok(A.EPISODES[2].implemented && A.EPISODES[2].zones.length === 6 &&
-   A.EPISODES.slice(3).every(e => !e.implemented && e.unlock && e.carryItem !== undefined && e.metaClue),
-  'registry: ep3 implemented, ep4-5 locked stubs with unlock/carry/meta');
+   A.EPISODES.slice(3).every(e => e.implemented && e.directStart && e.zones.length === 6 && e.puzzles.length === 11 && e.unlock && e.carryItem !== undefined && e.metaClue),
+  'registry: ep3 implemented, ep4-5 implemented+directStart 6 zones 11 puzzles');
 ok(A.EPISODES[0].zones.length === 6 && A.EPISODES[0].puzzles.length === 10,
   'registry: ep1 has 6 zones, 10 puzzles');
 ok(w.sandbox.window.ArchiveFirebaseConfig &&

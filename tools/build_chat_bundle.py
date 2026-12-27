@@ -17,7 +17,7 @@ import pathlib
 
 here = pathlib.Path(__file__).resolve().parent.parent
 ap = argparse.ArgumentParser()
-ap.add_argument("--episode", default="ep1", choices=["ep1", "ep2", "ep3"])
+ap.add_argument("--episode", default="ep1", choices=["ep1", "ep2", "ep3", "ep4", "ep5"])
 ap.add_argument("--out", default=None)
 args = ap.parse_args()
 
@@ -30,7 +30,7 @@ html = html.replace(
 )
 default_ep = (
     "window.__archiveDefaultEpisode='%s';" % args.episode
-    if args.episode in ("ep2", "ep3") else ""
+    if args.episode in ("ep2", "ep3", "ep4", "ep5") else ""
 )
 shim = (
     "<script>" + default_ep + "window.__archiveStore={_d:{},"
@@ -58,7 +58,15 @@ if args.episode == "ep2":
 if args.episode == "ep3":
     assert "__archiveDefaultEpisode='ep3'" in html, "ep3 bundle must start at ep3"
     assert "מצפה הכוכבים" in html
-    assert "v1.2.0" in html
+    assert "v1.3.0" in html
+if args.episode == "ep4":
+    assert "__archiveDefaultEpisode='ep4'" in html, "ep4 bundle must start at ep4"
+    assert "חדר הילדים" in html
+    assert "v1.3.0" in html
+if args.episode == "ep5":
+    assert "__archiveDefaultEpisode='ep5'" in html, "ep5 bundle must start at ep5"
+    assert "החדר השביעי" in html
+    assert "v1.3.0" in html
 assert len(html.encode("utf-8")) < 1024 * 1024, "bundle over 1MB"
 
 out = pathlib.Path(args.out) if args.out else here / "play-in-chat.html"

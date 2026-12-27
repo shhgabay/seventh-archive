@@ -117,18 +117,18 @@ ok(usedIds.every(id => HTML_IDS.has(id)),
 ok(w.runFrame(1000) && (w.els.scene._paintCalls || 0) > 30,
   "draw loop starts immediately, ep2 platform paints (" + w.els.scene._paintCalls + ")");
 ok(A.EPISODES[1].implemented && A.EPISODES[1].directStart &&
-   A.EPISODES[2].implemented && A.EPISODES.slice(3).every(e => !e.implemented),
-  "registry: ep2+ep3 implemented+directStart, ep4-5 locked");
+   A.EPISODES[2].implemented && A.EPISODES.slice(3).every(e => e.implemented && e.directStart),
+  "registry: ep2-ep5 implemented+directStart");
 ok(w.els.btnStart.textContent.includes("רכבת"), "bundle default: start button is ep2");
 ok(w.els.startText.textContent.includes("00:07"), "ep2 start text mentions 00:07");
-/* chapter select: ep1-ep3 playable, ep4-5 locked */
+/* chapter select: all five episodes playable (direct start 2-5) */
 const rows = w.els.episodeList.children;
 ok(rows.length === 5, "chapter select: 5 rows");
 const rowBtn = i => rows[i].children[1];
 ok(!rowBtn(0).disabled && !rowBtn(1).disabled && !rowBtn(2).disabled,
   "chapter select: ep1-ep3 playable");
-ok(rowBtn(3).disabled && rowBtn(4).disabled,
-  "chapter select: ep4-5 locked/disabled");
+ok(!rowBtn(3).disabled && !rowBtn(4).disabled,
+  "chapter select: ep4-5 playable/direct-start");
 ok(rows[1].children[0].children[1].textContent.includes("ישר מכאן"),
   "chapter select: ep2 direct-start documented in UI");
 
@@ -441,7 +441,7 @@ ok(bundle.includes("__archiveDefaultEpisode='ep2'"), "bundle: starts at ep2");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v1.2.0"), "bundle: version 1.2.0");
+ok(bundle.includes("v1.3.0"), "bundle: version 1.3.0");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);

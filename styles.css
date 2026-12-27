@@ -157,3 +157,23 @@ body.ep3 .panel{background:linear-gradient(#3a2566,#21143f)}
 body.ep3 .episodeRow{background:#1d1138}
 body.ep3 .journalEntry{background:#1d1138}
 body.ep3 .journalEntry.meta{background:#10231f}
+
+/* ---------- episode 4 additions (pastel / gold, same readable tokens) ---------- */
+body.ep4 #stageWrap{background:linear-gradient(#eec9d8,#9a5a7a)}
+body.ep4 #scene{background:linear-gradient(#f7e3d3,#c99bb8)}
+body.ep4 #topbar{background:linear-gradient(#7a4a6e,#4a2c4a)}
+body.ep4 #zoneBar{background:linear-gradient(#4a2c4a,#33204f)}
+body.ep4 .panel{background:linear-gradient(#6e4462,#3d2545)}
+body.ep4 .episodeRow{background:#33204f}
+body.ep4 .journalEntry{background:#33204f}
+body.ep4 .journalEntry.meta{background:#10231f}
+
+/* ---------- episode 5 additions (reversed workshop, cold -> warm) ---------- */
+body.ep5 #stageWrap{background:linear-gradient(#232c48,#0c1020)}
+body.ep5 #scene{background:linear-gradient(#232c48,#0c1020)}
+body.ep5 #topbar{background:linear-gradient(#2e3a5e,#141a2e)}
+body.ep5 #zoneBar{background:linear-gradient(#141a2e,#0c1020)}
+body.ep5 .panel{background:linear-gradient(#2e3a5e,#171f38)}
+body.ep5 .episodeRow{background:#141a2e}
+body.ep5 .journalEntry{background:#141a2e}
+body.ep5 .journalEntry.meta{background:#10231f}
