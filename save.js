@@ -1,8 +1,12 @@
 "use strict";
-/* הארכיון השביעי — versioned save system (v2), 3 slots + best times.
+/* הארכיון השביעי — versioned save system (v3), 3 slots + best times.
+   v3 keeps a per-episode progress snapshot (progress.ep1 / progress.ep2)
+   so episode-1 progress, bests and secrets survive playing episode 2.
+   Migrates v2 episode-1 saves and the stage-0 prototype save.
    Safe storage: every access is guarded; if the browser blocks storage the
    game keeps playing from memory. Corrupt saves are copied to a backup key
-   and never deleted. Migrates the stage-0 prototype save when present. */
+   and never deleted. Storage keys keep the v2 prefix so existing slots
+   are found in place. */
 (function () {
   var PREFIX = "seventh-archive:v2:";
   var PROTO_KEY = "seventh-archive:prototype:v1";
@@ -51,7 +55,7 @@
     (p.journal || []).forEach(function (j) { if (journal.indexOf(j) < 0) journal.push(j); });
     var settings = p.settings || {};
     return {
-      version: 2, episode: "ep1", migratedFrom: "prototype-v1",
+      version: 3, episode: "ep1", migratedFrom: "prototype-v1", progress: {},
       started: !!p.started, introSeen: !!p.started, zone: "workbench",
       inventory: inv, selected: null, flags: flags, journal: journal,
       hintsUsed: p.hintsUsed || 0, hintTier: 0,
@@ -67,13 +71,42 @@
     };
   }
 
+  /* v2 (episode 1 only) -> v3: wrap current fields as the ep1 snapshot,
+     preserving inventory, flags, journal, secrets, time and completion. */
+  function snapshotOf(d) {
+    return {
+      episode: d.episode || "ep1", started: !!d.started,
+      introSeen: !!d.introSeen, zone: d.zone || "workbench",
+      inventory: d.inventory || [], flags: d.flags || {},
+      journal: d.journal || ["start"], hintsUsed: d.hintsUsed || 0,
+      hintTier: d.hintTier || 0, secretsFound: d.secretsFound || [],
+      playSeconds: d.playSeconds || 0, completed: !!d.completed,
+      soundProgress: d.soundProgress || 0, codeProgress: d.codeProgress || [],
+      stationProgress: d.stationProgress || 0
+    };
+  }
+  function migrateV2(d) {
+    if (!d || d.version !== 2) return null;
+    var out = {};
+    Object.keys(d).forEach(function (k) { out[k] = d[k]; });
+    out.version = 3;
+    out.episode = d.episode || "ep1";
+    out.progress = {};
+    out.progress[out.episode] = snapshotOf(d);
+    out.migratedFrom = "save-v2";
+    return out;
+  }
+
   function load(slot) {
     slot = slot || 1;
     var raw = rawGet(slotKey(slot));
     if (raw) {
       try {
         var d = JSON.parse(raw);
-        if (d && d.version === 2) return { state: d, source: "slot" + slot };
+        if (d && d.version === 3) return { state: d, source: "slot" + slot };
+        if (d && d.version === 2) {
+          return { state: migrateV2(d), source: "v2-migration" };
+        }
         backupCorrupt(slot, raw);
         return { state: null, source: "corrupt-version" };
       } catch (e) {
@@ -103,7 +136,13 @@
     if (!raw) return null;
     try {
       var d = JSON.parse(raw);
+      var done = [];
+      if (d.progress) Object.keys(d.progress).forEach(function (ep) {
+        if (d.progress[ep] && d.progress[ep].completed) done.push(ep);
+      });
+      if (d.completed && done.indexOf(d.episode || "ep1") < 0) done.push(d.episode || "ep1");
       return { episode: d.episode || "ep1", completed: !!d.completed,
+               completedEpisodes: done, version: d.version || 2,
                playSeconds: d.playSeconds || 0, secrets: (d.secretsFound || []).length };
     } catch (e) { return { corrupt: true }; }
   }
@@ -120,8 +159,15 @@
     return b[episode];
   }
   function unlocked() {
-    try { return JSON.parse(rawGet(PREFIX + "unlocked") || "[\"ep1\"]"); }
-    catch (e) { return ["ep1"]; }
+    /* Episode 2 allows direct start with an intro recap (Shahar must be
+       able to play it immediately); finishing ep1 also unlocks it the
+       story way. Episodes 3-5 stay locked until implemented. */
+    try {
+      var u = JSON.parse(rawGet(PREFIX + "unlocked") || "[\"ep1\",\"ep2\"]");
+      if (u.indexOf("ep1") < 0) u.push("ep1");
+      if (u.indexOf("ep2") < 0) u.push("ep2");
+      return u;
+    } catch (e) { return ["ep1", "ep2"]; }
   }
   function unlock(episode) {
     var u = unlocked();
@@ -133,7 +179,7 @@
     load: load, save: save, slotInfo: slotInfo,
     bestTimes: bestTimes, recordBest: recordBest,
     unlocked: unlocked, unlock: unlock,
-    migratePrototype: migratePrototype,
+    migratePrototype: migratePrototype, migrateV2: migrateV2, snapshotOf: snapshotOf,
     persistent: !!backend, PREFIX: PREFIX, PROTO_KEY: PROTO_KEY,
     _rawGet: rawGet, _rawSet: rawSet
   };

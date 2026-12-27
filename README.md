@@ -1,17 +1,22 @@
-# הארכיון השביעי — פרק 1: חדר השען / The Seventh Archive — Episode 1: The Clockmaker's Room
+# הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות / The Seventh Archive — Episode 1: The Clockmaker's Room · Episode 2: The Midnight Train Car
 
 ## עברית
 
 משחק חדר בריחה לילדים ולמבוגרים: מתחת לעיר שוכן ארכיון של חדרים שנעלמו
 מהזמן. בפרק הראשון נכנסים לסדנת השען של מורהו של סבא אליהו, שכל שעוניה
 עומדים על 00:07, פותרים עשר חידות מחוברות, משלימים את הרגע הקפוא של
-המורה, ומוצאים את החותם הראשון ואת התצלום שסבא השאיר.
+המורה, ומוצאים את החותם הראשון ואת התצלום שסבא השאיר. בפרק השני עולים
+לרכבת של חצות: כרטיס ריק שזכוכית המגדלת חושפת, חלונות שמראים תחנות־זיכרון,
+מזוודה, מנורת כרטיסן, שעון תחנה שמכוונים ל־00:07, ויעד אחד שכותבים ביד:
+״הביתה״. החותם השני ומנורת הכרטיסן עוברים לפרק המצפה.
 
-**איך משחקים:** באתר החי https://seventh-archive.vercel.app , או פותחים את
-`index.html` בדפדפן. גרסת EXE לדסקטופ: `desktop/build_exe.bat`
-(ראו `desktop/README.md`). גרסה 1.0.0. שישה אזורים: שולחן עבודה, קיר שעונים, שולחן סבא,
-פינת תה, חלון ועציץ, המורה והדלת — לשוניות למעלה, חצים, מפה (M) או
-החלקה בטאץ׳.
+**איך משחקים:** פרק 1 חי באתר https://seventh-archive.vercel.app . פרק 2
+נבנה מקומית בגרסה 1.1.0 ו**טרם נדחף או פורסם** — ממתין לאישור שחר אחרי
+משחק. פותחים את `index.html` בדפדפן, או את חבילת הצ׳אט של פרק 2.
+גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`).
+לכל פרק שישה אזורים — לשוניות למעלה, חצים, מפה (M) או החלקה בטאץ׳.
+בחירת פרק: פרקים 1–2 ניתנים למשחק (לפרק 2 אפשר להתחיל גם ישר, עם תקציר
+וזכוכית המגדלת בתיק), פרקים 3–5 נעולים.
 
 - **שליטה מלאה כולל תפריטים:** עכבר/טאץ׳, מקלדת (חצים, Tab, Enter, Esc,
   I תיק, J יומן, H רמז, M מפה), ג׳ויסטיק (D-pad/סטיק, A/B/X/Y/Start).
@@ -21,20 +26,21 @@
   שעונית החתולה מובילה), רגיל, אתגר (בלי נצנוץ, סוד נוסף).
 - **רמזים מדורגים** — שלוש רמות לכל חידה, בלי עונש. יומן שרושם אוטומטית
   קודים, סדרים ועמוד מסתורין סבא.
-- **סודות:** שלושה בולי דואר, שעונית ישנה בשעון הגדול, שעון מנגינה,
-  כתב סמוי על התצלום (ועוד בורג זהב באתגר).
-- **שמירה:** שלושה מקומות, גרסה 2, מיגרציה מאב־הטיפוס, גיבוי לשמירה
-  פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
+- **סודות:** בפרק 1 שלושה בולי דואר, שעונית בשעון הגדול, שעון מנגינה
+  וכתב סמוי; בפרק 2 שלושה בולי תחנות, נוסעת מזמזמת, נעם הפיל בחלון
+  העגול וקו סמוי על מפת הקו (ועוד סוד אתגר בכל פרק).
+- **שמירה:** שלושה מקומות, גרסה 3 עם התקדמות נפרדת לכל פרק, מיגרציה
+  משמירת פרק 1 (גרסה 2) ומאב־הטיפוס, גיבוי לשמירה פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
   (Firebase `seventh-archive-40218`, התחברות Google בהגדרות, כללים
   פורסמו) — אימות התחברות אמיתית של שחר עדיין ממתין.
-- **סדרה:** רישום פרקים (`EPISODES`) עם פרקים 2–5 נעולים כשלד; הוספת
-  פרק היא נתונים + סצנה. ראו `docs/EXPANSION.md`.
+- **סדרה:** רישום פרקים (`EPISODES`); פרקים 1–2 בנויים, 3–5 נעולים
+  כשלד. הוספת פרק היא נתונים + סצנה. ראו `docs/EXPANSION.md`.
 
 **קבצים:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
 (אופליין), `tools/make_icons.py` (אייקונים), `desktop/` (EXE),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/publish.test.js`).
 
 חלק מ־[העולמות של שחר](https://shaharworlds.win/).
 
@@ -46,11 +52,14 @@ of Grandfather Eliyahu's teacher, where every clock stands at 00:07,
 solve ten connected puzzles, complete the teacher's frozen moment, and
 find the first seal and the photograph Grandfather left behind.
 
-**How to play:** on the live site https://seventh-archive.vercel.app ,
-or open `index.html` in a browser. Desktop EXE: `desktop/build_exe.bat`
-(see `desktop/README.md`). Version 1.0.0. Six zones — workbench, clock wall,
-Grandfather's desk, tea corner, window & plant, teacher & door — via
-tabs, arrows, the map (M), or touch swipe.
+**How to play:** episode 1 is live at https://seventh-archive.vercel.app .
+Episode 2 is built locally at version 1.1.0 and **not yet pushed or
+deployed** — awaiting Shahar's approval after playing. Open `index.html`
+in a browser, or the episode-2 chat bundle. Desktop EXE:
+`desktop/build_exe.bat` (see `desktop/README.md`). Six zones per episode,
+via tabs, arrows, the map (M), or touch swipe. Chapter select: episodes
+1-2 playable (episode 2 also by direct start, with a recap and the
+magnifying glass in your bag), episodes 3-5 locked.
 
 - **Full controls including menus:** mouse/touch, keyboard (arrows, Tab,
   Enter, Esc, I bag, J journal, H hint, M map), gamepad
@@ -62,22 +71,24 @@ tabs, arrows, the map (M), or touch swipe.
   extra secret).
 - **Tiered hints** — three levels per puzzle, no penalty. A journal
   that auto-records codes, orders, and the Grandfather mystery page.
-- **Secrets:** three postage stamps, Shaonit asleep in the grand clock,
-  the melody clock, hidden writing on the photograph (plus a golden
-  screw on challenge).
-- **Saving:** three slots, version 2, migration from the prototype,
-  corrupt-save backup with no deletion. Fully offline with no account;
+- **Secrets:** episode 1 has three postage stamps, Shaonit in the grand
+  clock, the melody clock and hidden writing; episode 2 has three station
+  stamps, a humming passenger, Noam the elephant in the round window and a
+  hidden line on the route map (plus a challenge secret each).
+- **Saving:** three slots, version 3 with per-episode progress, migration
+  from episode-1 saves (v2) and the prototype, corrupt-save backup with
+  no deletion. Fully offline with no account;
   cloud sync is wired (Firebase `seventh-archive-40218`, Google sign-in
   in Settings, rules published) — Shahar's real sign-in verification
   is still pending.
-- **Series:** an episode registry (`EPISODES`) with episodes 2–5 as
-  locked stubs; adding an episode is data + scene. See
+- **Series:** an episode registry (`EPISODES`); episodes 1-2 built, 3-5
+  locked stubs. Adding an episode is data + scene. See
   `docs/EXPANSION.md`.
 
 **Files:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
 (offline), `tools/make_icons.py` (icons), `desktop/` (EXE),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/publish.test.js`).
 
 Part of [ShaharWorlds](https://shaharworlds.win/).

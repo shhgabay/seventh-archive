@@ -1,8 +1,11 @@
 "use strict";
-/* הארכיון השביעי — פרק 1 מלא: חדר השען.
+/* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות (v1.1.0).
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
    Adding an episode = one registry entry + its zones/puzzles/scene data;
-   the engine (inventory, journal, hints, controls, save) is shared. */
+   the engine (inventory, journal, hints, controls, save) is shared.
+   Episode 2 unlock choice: playable after episode 1 AND by direct start
+   with an intro recap (the chat bundle defaults to episode 2), so Shahar
+   can play it immediately. Episodes 3-5 stay locked. */
 (function () {
 
 /* ================= episode registry ================= */
@@ -15,11 +18,13 @@ var EPISODES = [
     carryItem: "magnifier", metaClue: "photo",
     blurb: { he: "סדנת שעונים קפואה על 00:07. סבא היה כאן בליל ההיעלמות.",
              en: "A clock workshop frozen at 00:07. Grandfather was here the night he vanished." } },
-  { id: "ep2", implemented: false, unlock: "ep1",
+  { id: "ep2", implemented: true, unlock: "ep1", directStart: true,
     title: { he: "פרק 2 · קרון הרכבת של חצות", en: "Episode 2 · The Midnight Train Car" },
-    zones: ["cabin", "corridor", "conductor", "cargo"],
-    puzzles: ["ticket", "seat", "suitcase", "lamp", "stations", "stationClock", "momentOfTruth"],
-    carryItem: "conductorLamp", metaClue: "grandfatherTicket",
+    zones: ["platform", "carriage", "conductor", "luggage", "dining", "engine"],
+    puzzles: ["blankTicket", "magnifierTicket", "seatWindow", "suitcaseCode",
+              "lanternHandprints", "conductorCabin", "stationOrder", "crateClock",
+              "setStationClock", "momentOfTruth", "sealDoor"],
+    carryItem: "litLamp", metaClue: "grandfatherTicket",
     blurb: { he: "הרכבת נוסעת לרגעים, לא למקומות. יוצאת ב־00:07.",
              en: "The train travels to moments, not places. It leaves at 00:07." } },
   { id: "ep3", implemented: false, unlock: "ep2",
@@ -45,7 +50,7 @@ var EPISODES = [
              en: "Grandfather, frozen mid-turn of a key. Took you long enough." } }
 ];
 var EP1 = EPISODES[0];
-var ZONE_ORDER = EP1.zones.slice();
+var ZONE_ORDER = EP1.zones.slice(); /* episode-1 order; zoneOrder() is live */
 var SOUND_CLOCKS = [ /* position order on the wall; pitch low->high is the solution */
   { id: "soundStar", shape: "★", freq: 523 },
   { id: "soundCircle", shape: "●", freq: 262 },
@@ -59,9 +64,18 @@ var TEA_CUPS = [ /* by size, smallest first = the code */
 ];
 var TEA_CODE = TEA_CUPS.map(function (c) { return c.id; });
 var SECRET_IDS = ["stampBooks", "stampWindow", "stampTeacher", "catClock", "melody", "photo"];
+var SECRET_IDS_EP2 = ["stampDining", "stampLuggage", "stampEngine",
+  "humPassenger", "noamWindow", "routeHidden"];
+var SUITCASE_CODE = ["4", "9", "6"]; /* seats young->old: boy 4, woman 9, elder 6 */
+var STATION_ORDER = ["home", "school", "market", "seaside", "observatory"];
+var STATION_FREQ = { home: 262, school: 330, market: 392, seaside: 494, observatory: 587 };
 var ICONS = { magnifier: "🔍", smallKey: "🗝️", gear: "⚙️", oiledGear: "⚙️", oil: "🫙",
   note: "✉️", ironKey: "🔑", hand: "🕐", pocketWatch: "🕰️", photo: "🖼️",
-  seal: "✦", ticket: "🎫", stamp: "📮", screw: "🔩" };
+  seal: "✦", ticket: "🎫", stamp: "📮", screw: "🔩",
+  blankTicket: "🎫", homeTicket: "🏠", grandfatherTicket: "🎟️",
+  conductorLamp: "🏮", litLamp: "🏮", triangleKey: "🔺", compassNeedle: "🧭",
+  scissors: "✂️", stationClock: "🕛", stationClockReady: "🕛", pen: "🖊️",
+  matches: "🔥", seal2: "✦", goldenPunch: "✨" };
 
 /* hotspots per zone: generous rectangles, no pixel hunting */
 var HOTSPOTS = {
@@ -107,6 +121,58 @@ var HOTSPOTS = {
     { id: "teacher", x: 300, y: 120, w: 330, h: 520 },
     { id: "teacherHand", x: 560, y: 330, w: 190, h: 160 },
     { id: "archiveDoor", x: 860, y: 70, w: 320, h: 560 }
+  ],
+  /* ---- episode 2 zones (generous rectangles, no pixel hunting) ---- */
+  platform: [
+    { id: "platformSign", x: 90, y: 60, w: 330, h: 210 },
+    { id: "platformClock", x: 470, y: 50, w: 190, h: 210 },
+    { id: "conductorFigure", x: 700, y: 130, w: 230, h: 430 },
+    { id: "conductorHand", x: 880, y: 300, w: 190, h: 170 },
+    { id: "archiveDoorTrain", x: 1060, y: 60, w: 200, h: 500 },
+    { id: "bench", x: 110, y: 470, w: 360, h: 150 }
+  ],
+  carriage: [
+    { id: "carriageWindow", x: 80, y: 60, w: 340, h: 280 },
+    { id: "agePhotos", x: 450, y: 60, w: 330, h: 200 },
+    { id: "bags", x: 820, y: 90, w: 360, h: 220 },
+    { id: "passengerBoy", x: 90, y: 380, w: 210, h: 260 },
+    { id: "passengerWoman", x: 330, y: 380, w: 210, h: 260 },
+    { id: "passengerOld", x: 570, y: 380, w: 210, h: 260 },
+    { id: "seat7", x: 820, y: 380, w: 200, h: 260 },
+    { id: "otherSeats", x: 1040, y: 380, w: 170, h: 260 }
+  ],
+  conductor: [
+    { id: "conductorDoor", x: 90, y: 90, w: 300, h: 470 },
+    { id: "stationBoard", x: 430, y: 70, w: 520, h: 190 },
+    { id: "stationBtnHome", x: 440, y: 280, w: 150, h: 150 },
+    { id: "stationBtnSchool", x: 600, y: 280, w: 150, h: 150 },
+    { id: "stationBtnMarket", x: 760, y: 280, w: 150, h: 150 },
+    { id: "stationBtnSeaside", x: 920, y: 280, w: 150, h: 150 },
+    { id: "stationBtnObservatory", x: 1080, y: 280, w: 150, h: 150 },
+    { id: "routeMap", x: 430, y: 460, w: 330, h: 200 },
+    { id: "conductorDesk", x: 800, y: 460, w: 380, h: 200 },
+    { id: "conductorBell", x: 1060, y: 80, w: 160, h: 170 }
+  ],
+  luggage: [
+    { id: "luggageWindow", x: 90, y: 60, w: 300, h: 240 },
+    { id: "suitcase", x: 440, y: 300, w: 340, h: 280 },
+    { id: "crate", x: 850, y: 280, w: 340, h: 320 },
+    { id: "luggageTags", x: 110, y: 380, w: 280, h: 220 },
+    { id: "parcels", x: 440, y: 90, w: 340, h: 180 }
+  ],
+  dining: [
+    { id: "diningWindow", x: 90, y: 60, w: 380, h: 290 },
+    { id: "roundWindow", x: 540, y: 60, w: 230, h: 230 },
+    { id: "menuStand", x: 830, y: 90, w: 300, h: 240 },
+    { id: "diningTable", x: 180, y: 420, w: 560, h: 220 },
+    { id: "matchesBox", x: 830, y: 420, w: 300, h: 200 }
+  ],
+  engine: [
+    { id: "engineWindow", x: 90, y: 60, w: 340, h: 260 },
+    { id: "gauges", x: 480, y: 80, w: 360, h: 220 },
+    { id: "brakeLever", x: 900, y: 180, w: 260, h: 380 },
+    { id: "clockMount", x: 480, y: 360, w: 360, h: 260 },
+    { id: "coalScuttle", x: 110, y: 420, w: 300, h: 220 }
   ]
 };
 /* where the cat sits (per zone) when leading to the objective hotspot */
@@ -114,6 +180,19 @@ var OBJECTIVE_HOTSPOT = { 1: ["clocks", "wallClock"], 2: ["workbench", "pocketWa
   3: ["workbench", "partsDrawer"], 4: ["clocks", "pendulum"], 5: ["clocks", "noteFloor"],
   6: ["tea", "teaBox"], 7: ["tea", "teaBox"], 8: ["desk", "safe"],
   9: ["teacher", "teacherHand"], 10: ["desk", "hiddenDrawer"], 11: ["teacher", "archiveDoor"] };
+var OBJECTIVE_HOTSPOT_EP2 = { 1: ["carriage", "bags"], 2: ["carriage", "bags"],
+  3: ["carriage", "seat7"], 4: ["luggage", "suitcase"], 5: ["conductor", "conductorDoor"],
+  6: ["conductor", "conductorDoor"], 7: ["conductor", "stationBoard"],
+  8: ["luggage", "crate"], 9: ["engine", "clockMount"],
+  10: ["platform", "conductorHand"], 11: ["platform", "archiveDoorTrain"] };
+function objectiveHotspot() {
+  return (S.episode === "ep2" ? OBJECTIVE_HOTSPOT_EP2 : OBJECTIVE_HOTSPOT)[puzzle()] ||
+    ["platform", "conductorHand"];
+}
+function zoneOrder() {
+  var ep = EPISODES.filter(function (e) { return e.id === S.episode; })[0];
+  return ep ? ep.zones : ZONE_ORDER;
+}
 
 /* ================= texts ================= */
 var T = {
@@ -123,7 +202,7 @@ he: { dir: "rtl", title: "הארכיון השביעי", room: "פרק 1 · חד�
   startTitle: "הארכיון השביעי",
   startText: "מתחת לעיר שוכן ארכיון של חדרים שנעלמו מהזמן. החדר הראשון הוא סדנת השען של מורהו של סבא, וכל השעונים בו עומדים על 00:07. שעונית החתולה כבר מחכה בפנים. מצאו מה סבא השאיר כאן, והשלימו את הרגע הקפוא.",
   start: "🗝️ להיכנס לארכיון", cont: "המשך מאיפה שעצרנו", episodes: "🚪 פרקי הסדרה",
-  episodesTitle: "דלתות הארכיון", locked: "נעול — סיימו את הפרק הקודם",
+  episodesTitle: "דלתות הארכיון", locked: "נעול — הפרק עדיין בבנייה", directStart: "אפשר להתחיל גם ישר מכאן, עם תקציר", completedMark: "הושלם ✓", epShort: "פרק ",
   comingSoon: "הפרק בבנייה. החותם הקודם כבר בכיסכם.",
   playEp: "לשחק", bestTime: "הזמן המיטבי: ",
   controls: "עכבר או טאץ׳ לבחינה · חצים ו־Tab לניווט · Enter אישור · Esc חזרה · I תיק · J יומן · H רמז · M מפה · ג׳ויסטיק: D-pad/סטיק, A אישור, B חזרה, X תיק, Y יומן, Start הגדרות",
@@ -323,7 +402,7 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
   startTitle: "The Seventh Archive",
   startText: "Beneath the city lies an archive of rooms lost from time. The first room is the workshop of Grandfather's teacher, and every clock stands at 00:07. Shaonit the cat is already waiting inside. Find what Grandfather left here, and complete the frozen moment.",
   start: "🗝️ Enter the archive", cont: "Continue where we left off", episodes: "🚪 Episodes",
-  episodesTitle: "Doors of the Archive", locked: "Locked — finish the previous episode",
+  episodesTitle: "Doors of the Archive", locked: "Locked — still being built", directStart: "You can also start right here, with a recap", completedMark: "Completed ✓", epShort: "Ep. ",
   comingSoon: "This episode is being built. The previous seal is already in your pocket.",
   playEp: "Play", bestTime: "Best time: ",
   controls: "Mouse or touch to examine · Arrows and Tab to navigate · Enter confirm · Esc back · I bag · J journal · H hint · M map · Gamepad: D-pad/stick, A confirm, B back, X bag, Y journal, Start settings",
@@ -518,35 +597,457 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
     return "Time: " + time + " · Best: " + best + " · Hints: " + hints + " · Secrets: " + secrets + "/" + total; }
 }};
 
+
+/* ================= episode 2 texts (merged into T) ================= */
+var EP2_TEXT = {
+he: {
+  zones: { platform: "רציף ודלת הארכיון", carriage: "קרון נוסעים", conductor: "תא כרטיסן",
+    luggage: "קרון מטען", dining: "פינת אוכל", engine: "קטר ובלם" },
+  hs: { platformSign: "שלט הרציף", platformClock: "שעון הרציף", conductorFigure: "הכרטיסן הקפוא",
+    conductorHand: "ידו המושטת של הכרטיסן", archiveDoorTrain: "דלת הארכיון",
+    bench: "ספסל הרציף", carriageWindow: "חלון המושב", agePhotos: "תמונות הנוסעים",
+    bags: "תיקי הנוסעים", passengerBoy: "ילד קפוא · מושב 4", passengerWoman: "אישה קפואה · מושב 9",
+    passengerOld: "זקן קפוא · מושב 6", seat7: "מושב 7", otherSeats: "מושבים אחרים",
+    conductorDoor: "דלת תא הכרטיסן", stationBoard: "לוח התחנות",
+    stationBtnHome: "תחנה: בית ילדות 🏠", stationBtnSchool: "תחנה: בית ספר 🎒",
+    stationBtnMarket: "תחנה: שוק 🧺", stationBtnSeaside: "תחנה: חוף הים 🌊",
+    stationBtnObservatory: "תחנה: גבעת המצפה 🔭", routeMap: "מפת הקו",
+    conductorDesk: "שולחן הכרטיסן", conductorBell: "פעמון הכרטיסן",
+    luggageWindow: "חלון המטען", suitcase: "מזוודה נעולה", crate: "ארגז עם חבלים",
+    luggageTags: "תוויות מטען", parcels: "חבילות ישנות",
+    diningWindow: "חלון פינת האוכל", roundWindow: "חלון עגול", menuStand: "תפריט הלילה",
+    diningTable: "שולחן האוכל", matchesBox: "קופסת גפרורים",
+    engineWindow: "חלון הקטר", gauges: "מדי לחץ", brakeLever: "ידית הבלם",
+    clockMount: "תושבת שעון התחנה", coalScuttle: "דלי פחמים" },
+  items: { blankTicket: "כרטיס ריק", homeTicket: "כרטיס: הביתה", grandfatherTicket: "הכרטיס של סבא",
+    conductorLamp: "מנורת כרטיסן", litLamp: "מנורת כרטיסן דולקת", triangleKey: "מפתח משולש",
+    compassNeedle: "מחט מצפן", scissors: "מספריים", stationClock: "שעון תחנה בלי מחוג",
+    stationClockReady: "שעון תחנה עם מחט", pen: "עט כרטיסן", matches: "גפרורים",
+    seal2: "החותם השני", goldenPunch: "מחורר זהב" },
+  cap: { clack: "[נקישות גלגלי רכבת]", whistle: "[שריקת קטר]", brakes: "[חריקת בלמים]",
+    bell: "[פעמון כרטיסן]", punch: "[חירור כרטיס]", suitcase: "[מנעול מזוודה]",
+    hum: "[זמזום נוסעת]", station: "[צליל תחנה]" },
+  msg: {
+    conductorFrozen: "הכרטיסן קפוא באמצע צעד, ידו מושטת לכרטיס. הוא מחכה כבר שבע שנים, והחיוך שלו עדיין סבלני.",
+    conductorHandEarly: "היד מושטת ומחכה לכרטיס. קודם צריך למצוא כרטיס — התיקים בקרון הנוסעים יודעים משהו.",
+    platformClock: "שעון הרציף עומד על 00:07. מתחתיו שלט קטן: ״הרכבת נוסעת לרגעים, לא למקומות״.",
+    bench: "על הספסל עיתון מלפני שבע שנים. הכותרת: ״כל שעוני העיר עצרו לדקה אחת״. מישהו סימן את התאריך בעיגול.",
+    bagsSearch: "מחפשים בתיקים... צעיף, ספר, תפוח קפוא בזמן — וכרטיס רכבת ריק לגמרי. בלי יעד, בלי שם. מוזר.",
+    bagsAgain: "התיקים כבר נבדקו. שעונית ישנה על אחד מהם כאילו הוא שלה.",
+    ticketBlank: "הכרטיס ריק לגמרי. אבל הנייר מרגיש עבה מדי, כאילו משהו כתוב בתוכו.",
+    ticketRead: "דרך זכוכית המגדלת של סבא מופיע כתב סמוי: ״מושב 7 · יציאה 00:07 · היעד ייכתב ביד השומר״. היומן רשם.",
+    ticketReadAgain: "כתב סמוי: מושב 7, יציאה 00:07, היעד ייכתב ביד השומר.",
+    seatEarly: "מושב 7 ליד החלון. אבל לאן נוסעים? הכרטיס עדיין לא אמר את שלו.",
+    seatSat: "יושבים במושב 7... והחלון מתעורר! תחנה ראשונה: בית ילדות עם אור חם בחלון, והד של צחוק ילדים. היומן רשם את שם התחנה.",
+    seatAgain: "מהמושב הזה החלונות מראים זיכרונות. תחנה ראשונה: בית הילדות.",
+    otherSeats: "לא המושב שלכם. על כל מושב מספר קטן בזהב, ושעונית מסתכלת דווקא על מושב 7.",
+    agePhotos: "שלוש תמונות על הקיר: ילד בן 8 במושב 4, אישה בת 31 במושב 9, זקן בן 78 במושב 6. מתחת כתוב: ״מהצעיר למבוגר, כמו שהזמן הולך״. היומן רשם.",
+    passengerBoy: "ילד בן 8, מושב 4, קפוא באמצע חיוך עם חסר שן. בידו כרטיס מצויר בעיפרון.",
+    passengerWoman: "אישה בת 31, מושב 9, עיניים עצומות וספר פתוח. היא כמעט מזמזמת משהו.",
+    passengerOld: "זקן בן 78, מושב 6, מקל הליכה וצעיף סרוג. הוא נראה כמו מי שיודע לאן הרכבת נוסעת.",
+    humSecret: "אור המנורה נוגע בנוסעת, והיא מזמזמת מנגינה רכה בלי לפקוח עיניים. כל הקרון מקשיב. (סוד)",
+    suitcaseLocked: "מזוודה כבדה עם מנעול שלוש ספרות. הספרות כבר בקרון — על המושבים, לפי גיל.",
+    suitcaseWrong: "המנעול משתעל ומתאפס. מהצעיר למבוגר — התמונות בקרון הנוסעים.",
+    suitcaseOpen: "קליק-קליק-קליק! המזוודה נפתחת: מנורת כרטיסן, מפתח משולש, ומחט מצפן עטופה בבד.",
+    suitcaseLoot: "מנורת הכרטיסן, המפתח המשולש ומחט המצפן בידכם. המנורה קרה — צריך להדליק אותה.",
+    suitcaseEmpty: "המזוודה ריקה, אבל מריחה כמו נסיעות ארוכות ותה.",
+    matches: "קופסת גפרורים עם ציור רכבת. בפנים גפרורים יבשים לגמרי.",
+    lampLit: "הגפרור נדלק, והמנורה מתעוררת באור זהוב חם. אור כזה מגלה דברים שהחושך שומר.",
+    lampNeedMatches: "המנורה צריכה גפרור. בפינת האוכל בדרך כלל יש.",
+    handprints: "אור המנורה על דלת תא הכרטיסן מגלה טביעות ידיים זוהרות — ומנעול משולש בדיוק בצורת המפתח שבמזוודה!",
+    conductorDoorLocked: "דלת תא הכרטיסן נעולה. יש עליה משהו שלא רואים בחושך רגיל.",
+    conductorDoorNeedKey: "הטביעות זוהרות, והמנעול משולש. המפתח המשולש מהמזוודה יתאים בדיוק.",
+    conductorOpen: "המפתח המשולש מסתובב בקליק עמוק. תא הכרטיסן נפתח: לוח תחנות, מפת קו, ושולחן מלא סודות קטנים.",
+    conductorDesk: "על שולחן הכרטיסן: מספריים, עט כרטיסן, וכרטיס ישן בלי יעד — שעת יציאה 00:07. הכרטיס של סבא! היומן רשם את הרמז.",
+    conductorDeskAgain: "השולחן כבר נבדק. לוח התחנות מחכה לסדר הנכון.",
+    routeMap: "מפת קו חלקית: חמש תחנות מצוירות, בלי סדר. החלונות ברכבת זוכרים את הסדר.",
+    routeHidden: "דרך הזכוכית, על מפת הקו מופיע קו סמוי בזהב וכתב ידו של סבא: ״הרכבת לא נוסעת למקום. היא נוסעת לרגע שבו צריך לחזור הביתה״. (סוד)",
+    bell: "פעמון הכרטיסן מצלצל פעמיים, צלול וברור. מרחוק עונה לו שריקה חלשה.",
+    stationEarly: "לוח התחנות כבוי. קודם צריך לפתוח את תא הכרטיסן כמו שצריך.",
+    stationProgress: "אור תחנה נדלק וצליל חם נשמע. הסדר נכון עד כאן.",
+    stationWrong: "האורות כבים בעדינות. לא זה הסדר — החלונות זוכרים, והיומן רשם כל תחנה שראיתם.",
+    stationsDone: "חמשת האורות דולקים! הרכבת רועדת קלות, ובקרון המטען נשמע קליק של מנעול שמשתחרר.",
+    crateLocked: "ארגז עץ קשור בחבלים עבים, ועליו מנעול מגנטי של לוח התחנות. קודם הסדר הנכון בתא הכרטיסן.",
+    crateRopes: "המנעול שוחרר, אבל החבלים עדיין קושרים את הארגז. צריך משהו חד — על שולחן הכרטיסן היו מספריים.",
+    crateCut: "המספריים חותכים את החבלים אחד אחד. בתוך הארגז, על קש: שעון תחנה קטן בלי מחוג דקות!",
+    crateEmpty: "הארגז ריק. הקש עדיין שומר את צורת השעון.",
+    clockNoNeedle: "שעון התחנה חסר מחוג דקות. מחט המצפן מהמזוודה בדיוק באורך הנכון.",
+    needleFit: "מחט המצפן נכנסת כשעון דקות ומצביעה צפונה, כאילו היא יודעת לאן הבית. עכשיו לתושבת בקטר.",
+    clockMountEarly: "תושבת ריקה בקטר, בצורת שעון תחנה. השעון מהארגז שייך לכאן.",
+    clockPlaced: "שעון התחנה נכנס לתושבת. עכשיו לכוון אותו לשעת היציאה — הכרטיס אמר 00:07.",
+    clockWrongTrain: "הרכבת רועדת ושותקת. לא זאת שעת היציאה שעל הכרטיס.",
+    clockSet: "00:07! הרכבת רועדת, שורקת שריקה ארוכה, והבלמים נאנחים. עכשיו למשוך את ידית הבלם.",
+    brakeEarly: "ידית הבלם תקועה לגמרי. הרכבת לא תזוז לפני שהזמן שלה יכוון.",
+    brakePulled: "הבלם משתחרר בחריקה ארוכה! הרכבת מוכנה. נשאר רק הכרטיס — והיעד שייכתב ביד השומר.",
+    brakeAgain: "הבלם משוחרר. הרכבת נושמת ומחכה לכרטיס.",
+    gauges: "מדי הלחץ רוקדים לאט. אחד מהם מסומן בזהב: 00:07.",
+    penWrite: "כותבים על הכרטיס ביד יציבה: ״הביתה״. המילה מתחממת על הנייר כאילו חיכתה שבע שנים.",
+    penEarly: "הכרטיס עדיין לא מוכן ליעד. קודם שהרכבת תהיה מוכנה לנסוע.",
+    momentEarly: "הכרטיסן מחכה, אבל הרכבת עדיין לא מוכנה. שעון התחנה והבלם קודם.",
+    momentTruth: "הכרטיס נוחת ביד הכרטיסן... הוא פוקח עיניים, מחייך, ומחורר את הכרטיס בקליק מספק. ״הביתה. יעד טוב״.",
+    sealGiven: "הכרטיסן מושיט את החותם השני. ״ומנורת הכרטיסן נשארת איתכם — במצפה הכוכבים יש כוכבים שרואים רק באור שלה״.",
+    doorTrainLocked: "דלת הארכיון על הרציף, עם שני שקעים: הראשון מלא, השני מחכה לחותם השני.",
+    doorTrainReady: "השקע השני בדיוק בצורת החותם שבידכם. בחרו את החותם ולחצו על הדלת.",
+    stampStationFound: "בול תחנה ישן עם ציור רכבת! אחד משלושה. היומן רשם.",
+    menuStand: "תפריט הלילה: מרק חם, תה, ועוגה של סבתא. מישהו כתב בשוליים: ״לשומר — על חשבון הבית״.",
+    diningTable: "שולחן ערוך לשניים, תה חם קפוא בזמן. אחד הכיסאות מחכה למישהו שיחזור.",
+    parcels: "חבילות עם כתובות ישנות. על אחת כתוב: ״לסבא אליהו, כשיָחזור״. היא קלה מאוד, כאילו בפנים רק זמן.",
+    luggageTags: "תוויות מטען מכל התחנות. אחת מהן בצורת בול תחנה.",
+    coalScuttle: "דלי פחמים, ובתוכו משהו מבריק שלא שייך לפחם.",
+    goldenPunch: "מחורר כרטיסים מזהב, מוסתר בפחם. רק מי שמחפש באמת מוצא. (סוד אתגר)",
+    windowBlurred: "בחלון רק גשם ואורות חולפים. משהו חסר כדי שהזיכרון יופיע — מושב נכון, למשל.",
+    stationHome: "תחנה ראשונה: בית ילדות. אור חם, ריח עוגה, והד של צחוק. היומן רשם.",
+    stationSchool: "תחנה שנייה: בית ספר בבוקר, תיק גדול מדי וחבר שמחכה בשער. היומן רשם.",
+    stationMarket: "תחנה שלישית: שוק צבעוני, קולות וריח תבלינים, ויד קטנה אוחזת ביד גדולה. היומן רשם.",
+    stationSeaside: "תחנה רביעית: חוף ים בשקיעה, גלים שרים, וצדף אחד בכיס. היומן רשם.",
+    stationObservatory: "תחנה חמישית: גבעת מצפה הכוכבים בלילה, טלסקופ ענק וכוכב אחד שלא מופיע בשום מפה. היומן רשם.",
+    noamWindow: "רגע — בחלון העגול עובר פיל חתיך עם משקפי שמש על אי מרחף, ומנופף בחדק! שעונית מעמידה פנים שזה רגיל. (סוד)",
+    roundWindow: "חלון עגול אל הלילה. כוכבים, ירח, ואורות תחנות חולפים למרות שהרכבת עומדת.",
+    completeText: "הכרטיסן ער, החותם השני במקומו, והשעון הגדול זז עוד דקה אחורה. בידכם מנורת הכרטיסן, הכרטיס של סבא בלי יעד, וכרטיס מחורר אחד שכתוב עליו ״הביתה״. בחלון האחרון: מצפה כוכבים על גבעה.",
+    nextLockedEp3: "מצפה הכוכבים מחכה בפרק 3, שעדיין בבנייה. המנורה כבר בידכם." },
+  journal: {
+    trainStart: ["הרכבת של חצות", "״הרכבת יוצאת בחצות. אל תאחר״. כרטיס בלי יעד, יציאה 00:07, וזכוכית המגדלת של סבא בתיק."],
+    ticketSeat: ["הכתב הסמוי", "על הכרטיס הריק: מושב 7 · יציאה 00:07 · היעד ייכתב ביד השומר."],
+    station1: ["תחנה 1 · בית ילדות", "החלון במושב 7 הראה בית ילדות עם אור חם והד של צחוק."],
+    station2: ["תחנה 2 · בית ספר", "מהרציף נראה בית ספר בבוקר וחבר שמחכה בשער."],
+    station3: ["תחנה 3 · שוק", "מחלון פינת האוכל: שוק צבעוני ויד קטנה ביד גדולה."],
+    station4: ["תחנה 4 · חוף הים", "מחלון המטען: חוף בשקיעה וצדף אחד בכיס."],
+    station5: ["תחנה 5 · גבעת המצפה", "מחלון הקטר: מצפה כוכבים וכוכב שלא מופיע בשום מפה."],
+    suitcaseCode: ["קוד המזוודה", "מושבי הנוסעים מהצעיר למבוגר: ילד בן 8 מושב 4, אישה בת 31 מושב 9, זקן בן 78 מושב 6. הקוד: 4-9-6."],
+    handprints: ["טביעות ידיים", "אור המנורה גילה טביעות ידיים זוהרות ומנעול משולש על דלת תא הכרטיסן."],
+    stationsOrder: ["סדר התחנות", "בית ילדות, בית ספר, שוק, חוף הים, גבעת המצפה — כמו שהחלונות הראו."],
+    metaTicket: ["מסתורין סבא · הכרטיס", "הכרטיס של סבא בלי יעד, יציאה 00:07. הוא נסע ברכבת הזאת בליל ההיעלמות. הרכבת לא נוסעת למקום — היא נוסעת לרגע."],
+    routeHidden: ["הקו הסמוי", "על מפת הקו בכתב ידו של סבא: ״היא נוסעת לרגע שבו צריך לחזור הביתה״."],
+    stationStamps: ["בולי תחנות", "בולים עם ציור רכבת, אחד בכל פינה נסתרת של הקרון."],
+    hum: ["הזמזום", "באור המנורה הנוסעת במושב 9 זמזמה מנגינה רכה בלי לפקוח עיניים."],
+    noam: ["פיל בחלון", "פיל עם משקפי שמש עבר על אי מרחף בחלון העגול ונופף בחדק."],
+    conductorAwake: ["הכרטיסן ער", "״הביתה. יעד טוב״. הוא חירר את הכרטיס ונתן את החותם השני ואת המנורה."],
+    observatoryHook: ["המצפה", "בחלון האחרון נראה מצפה כוכבים על גבעה. המנורה תאיר שם כוכבים סמויים."] },
+  ep2: {
+    room: "פרק 2 · קרון הרכבת של חצות",
+    startText: "הרכבת של חצות עומדת על רציף שאינו בשום מפה, וכל שעוניה על 00:07. הכרטיסן הקפוא מושיט יד לכרטיס, החלונות מראים זיכרונות, וסבא נסע כאן בליל ההיעלמות. זכוכית המגדלת שלו כבר בתיקכם.",
+    start: "🚂 לעלות לרכבת של חצות",
+    completeTitle: "החותם השני במקומו!",
+    nextEp: "הפרק הבא: מצפה הכוכבים",
+    clockTitle: "לכוון את שעון התחנה",
+    clockText: "מחט המצפן היא מחוג הדקות. לאיזו שעה לכוון? הכרטיס והיומן זוכרים את שעת היציאה.",
+    codeTitle: "מנעול המזוודה",
+    codeText: "שלוש ספרות. הן כבר בקרון — מספרי המושבים של שלושת הנוסעים, מהצעיר למבוגר.",
+    obj: ["", "הכרטיסן מחכה לכרטיס. חפשו בתיקים בקרון הנוסעים",
+      "בחנּו את הכרטיס הריק בזכוכית המגדלת של סבא (שלבו אותם בתיק)",
+      "שבו במושב שעל הכרטיס ובחנּו את החלון",
+      "פתחו את המזוודה בקרון המטען: מושבי הנוסעים מהצעיר למבוגר",
+      "קחו מהמזוודה מנורה ומפתח, הדליקו את המנורה ובחנּו את דלת תא הכרטיסן",
+      "פתחו את תא הכרטיסן במפתח המשולש ובדקו את השולחן",
+      "לחצו על לוח התחנות בסדר שהחלונות הראו (היומן רשם)",
+      "חתכו את חבלי הארגז במספריים וקחו את שעון התחנה",
+      "הרכיבו את מחט המצפן בשעון, כוונו ל־00:07 ומשכו את הבלם בקטר",
+      "רגע האמת: כתבו יעד על הכרטיס והחזירו אותו לכרטיסן",
+      "הכניסו את החותם השני לשקע בדלת הארכיון על הרציף"],
+    intro: [
+      ["תקציר", "בחדר השען שחררתם את המורה, מצאתם את החותם הראשון ותצלום של סבא צעיר: ״החותם הראשון הוא התחלה, לא סוף״. על הדלת הופיע פתק: ״הרכבת יוצאת בחצות. אל תאחר״."],
+      ["הכרטיס", "כרטיס רכבת בלי יעד, שעת יציאה 00:07. וזכוכית המגדלת של סבא, עם הסרט הזהוב, עברה איתכם — היא מגלה כתב סמוי. גם אם התחלתם ישר כאן, היא בתיקכם."],
+      ["הרציף", "רציף לילי כחול וזהוב, גשם על החלונות, ואורות תחנות חולפים בחוץ למרות שהרכבת עומדת. השעון על 00:07."],
+      ["הכרטיסן", "כרטיסן קפוא מושיט יד לכרטיס, כאילו מחכה שבע שנים בלי להתעייף. שעונית כבר יושבת על מזוודה ומסתכלת עליכם."],
+      ["קרון הרכבת של חצות", "הרכבת הזאת לא נוסעת למקומות. היא נוסעת לרגעים. סבא נסע בה בליל ההיעלמות — והכרטיס שלו עדיין כאן, בלי יעד."]],
+    conductorTalk: [
+      ["הכרטיסן", "״הביתה. יעד טוב. שבע שנים אני מחכה שמישהו יכתוב את זה״. הוא מחורר את הכרטיס בקליק מספק, והקרון כולו מתחמם."],
+      ["הכרטיסן", "״סבא שלך נסע איתנו בלילה ההוא. לא אמר לאן. אמר רק: ׳הנכד יבין׳. קח את החותם השני, ואת המנורה — במצפה יש כוכבים שרואים רק באורה״."],
+      ["שעונית", "מיאו. שעונית קופצת אל החלון האחרון. בחוץ, על גבעה, מצפה כוכבים וכוכב אחד בהיר מדי."]],
+    ending: [
+      ["החותם השני", "החותם השני נכנס לשקע בדלת הארכיון. שני שקעים מלאים, חמישה מחכים."],
+      ["השעון הגדול", "השעון הגדול זז עוד דקה אחורה. תק. ואז שקט, וריח של גשם וכוכבים."],
+      ["המצפה", "בחלון האחרון של הרכבת: מצפה כוכבים על גבעה, וטלסקופ מכוון לכוכב שאינו בשום מפה. המנורה בידכם כבר חמה."]],
+    hints: {
+      1: ["הכרטיסן מחכה לכרטיס. איפה נוסעים שומרים דברים?", "בקרון הנוסעים יש תיקים על המדף. חפשו בהם.", "קרון נוסעים ← תיקי הנוסעים ← כרטיס ריק."],
+      2: ["הכרטיס ריק מדי. משהו מהפרק הקודם מגדיל כתב סמוי.", "שלבו בתיק את זכוכית המגדלת עם הכרטיס הריק.", "זכוכית מגדלת + כרטיס ריק = מושב 7, יציאה 00:07."],
+      3: ["הכרטיס אמר מושב. שבו בו והסתכלו בחלון.", "מושב 7 בקרון הנוסעים, ליד החלון.", "לחצו על מושב 7 — החלון יראה את התחנה הראשונה."],
+      4: ["הספרות כבר בקרון, על המושבים.", "שלושת הנוסעים הקפואים ותמונות הגיל שעל הקיר.", "מהצעיר למבוגר: מושב 4, מושב 9, מושב 6."],
+      5: ["במזוודה יש אור ומפתח. האור מגלה מה שהחושך שומר.", "הדליקו את המנורה בגפרורים מפינת האוכל, ובחנּו איתה את דלת תא הכרטיסן.", "מנורה + גפרורים ← אור על דלת הכרטיסן ← טביעות ידיים."],
+      6: ["המנעול משולש, והמפתח משולש.", "בחרו את המפתח המשולש מהתיק ולחצו על דלת תא הכרטיסן.", "מפתח משולש + דלת כרטיסן = התא נפתח. בדקו גם את השולחן."],
+      7: ["החלונות הראו תחנות. היומן רשם את כולן.", "בית, בית ספר, שוק, חוף, מצפה — כמו שהחלונות הראו.", "לחצו בלוח: בית ילדות, בית ספר, שוק, חוף הים, גבעת המצפה."],
+      8: ["בקרון המטען משהו קשור מחכה למספריים.", "המספריים על שולחן הכרטיסן. בחרו אותם ולחצו על הארגז.", "מספריים + ארגז חבלים = שעון תחנה בלי מחוג."],
+      9: ["מחוג הדקות הוא מחט, ושעת היציאה על הכרטיס.", "שלבו מחט מצפן עם שעון התחנה, שימו בתושבת בקטר וכוונו.", "מחט + שעון ← תושבת בקטר ← 00:07 ← ידית הבלם."],
+      10: ["היעד ייכתב ביד השומר. מה היעד האמיתי?", "כתבו על הכרטיס בעט הכרטיסן, והחזירו אותו ליד המושטת.", "עט + כרטיס = ״הביתה״. אז לכרטיסן על הרציף."],
+      11: ["החותם שייך לדלת, כמו בפרק הקודם.", "בחרו את החותם השני מהתיק ולחצו על דלת הארכיון על הרציף.", "חותם שני + דלת הארכיון = סוף הפרק."] } }
+},
+en: {
+  zones: { platform: "Platform & archive door", carriage: "Passenger carriage", conductor: "Conductor cabin",
+    luggage: "Luggage car", dining: "Dining corner", engine: "Engine & brake" },
+  hs: { platformSign: "Platform sign", platformClock: "Platform clock", conductorFigure: "The frozen conductor",
+    conductorHand: "The conductor's outstretched hand", archiveDoorTrain: "Archive door",
+    bench: "Platform bench", carriageWindow: "Seat window", agePhotos: "Passenger photos",
+    bags: "Passengers' bags", passengerBoy: "Frozen boy · seat 4", passengerWoman: "Frozen woman · seat 9",
+    passengerOld: "Frozen elder · seat 6", seat7: "Seat 7", otherSeats: "Other seats",
+    conductorDoor: "Conductor cabin door", stationBoard: "Station board",
+    stationBtnHome: "Station: childhood home 🏠", stationBtnSchool: "Station: school 🎒",
+    stationBtnMarket: "Station: market 🧺", stationBtnSeaside: "Station: seaside 🌊",
+    stationBtnObservatory: "Station: observatory hill 🔭", routeMap: "Route map",
+    conductorDesk: "Conductor's desk", conductorBell: "Conductor's bell",
+    luggageWindow: "Luggage window", suitcase: "Locked suitcase", crate: "Roped crate",
+    luggageTags: "Luggage tags", parcels: "Old parcels",
+    diningWindow: "Dining window", roundWindow: "Round window", menuStand: "Night menu",
+    diningTable: "Dining table", matchesBox: "Matchbox",
+    engineWindow: "Engine window", gauges: "Pressure gauges", brakeLever: "Brake lever",
+    clockMount: "Station clock mount", coalScuttle: "Coal scuttle" },
+  items: { blankTicket: "Blank ticket", homeTicket: "Ticket: Home", grandfatherTicket: "Grandfather's ticket",
+    conductorLamp: "Conductor lantern", litLamp: "Lit conductor lantern", triangleKey: "Triangle key",
+    compassNeedle: "Compass needle", scissors: "Scissors", stationClock: "Station clock, no hand",
+    stationClockReady: "Station clock with needle", pen: "Conductor's pen", matches: "Matches",
+    seal2: "The second seal", goldenPunch: "Golden punch" },
+  cap: { clack: "[train wheel clacks]", whistle: "[engine whistle]", brakes: "[brake squeal]",
+    bell: "[conductor's bell]", punch: "[ticket punch]", suitcase: "[suitcase lock]",
+    hum: "[passenger humming]", station: "[station chime]" },
+  msg: {
+    conductorFrozen: "The conductor is frozen mid-step, hand outstretched for a ticket. He has waited seven years, and his smile is still patient.",
+    conductorHandEarly: "The hand waits for a ticket. First find one — the bags in the passenger carriage know something.",
+    platformClock: "The platform clock stands at 00:07. Beneath it, a small sign: \"The train travels to moments, not places.\"",
+    bench: "On the bench, a newspaper from seven years ago. Headline: \"Every clock in the city stopped for one minute.\" Someone circled the date.",
+    bagsSearch: "Searching the bags... a scarf, a book, an apple frozen in time — and a completely blank train ticket. No destination, no name. Strange.",
+    bagsAgain: "The bags are already searched. Shaonit sleeps on one as if it were hers.",
+    ticketBlank: "The ticket is completely blank. But the paper feels too thick, as if something is written inside it.",
+    ticketRead: "Through Grandfather's magnifying glass, hidden writing appears: \"Seat 7 · departs 00:07 · destination to be written by the keeper's hand.\" The journal recorded it.",
+    ticketReadAgain: "Hidden writing: seat 7, departs 00:07, destination to be written by the keeper.",
+    seatEarly: "Seat 7 by the window. But where to? The ticket has not said its piece yet.",
+    seatSat: "You sit in seat 7... and the window wakes! First station: a childhood home with warm light, and an echo of children's laughter. The journal recorded the station.",
+    seatAgain: "From this seat the windows show memories. First station: the childhood home.",
+    otherSeats: "Not your seat. Each seat has a small gold number, and Shaonit is looking at seat 7.",
+    agePhotos: "Three photos on the wall: a boy of 8 in seat 4, a woman of 31 in seat 9, an elder of 78 in seat 6. Beneath: \"Young to old, as time goes.\" The journal recorded it.",
+    passengerBoy: "A boy of 8, seat 4, frozen mid-grin with a missing tooth. In his hand, a ticket drawn in pencil.",
+    passengerWoman: "A woman of 31, seat 9, eyes closed, book open. She is almost humming something.",
+    passengerOld: "An elder of 78, seat 6, walking stick and knitted scarf. He looks like someone who knows where the train goes.",
+    humSecret: "Lantern light touches the passenger, and she hums a soft tune without opening her eyes. The whole carriage listens. (secret)",
+    suitcaseLocked: "A heavy suitcase with a three-digit lock. The digits are already in the carriage — on the seats, by age.",
+    suitcaseWrong: "The lock coughs and resets. Young to old — the photos in the passenger carriage.",
+    suitcaseOpen: "Click-click-click! The suitcase opens: a conductor lantern, a triangle key, and a compass needle wrapped in cloth.",
+    suitcaseLoot: "The lantern, triangle key and compass needle are yours. The lantern is cold — it needs lighting.",
+    suitcaseEmpty: "The suitcase is empty, but smells of long journeys and tea.",
+    matches: "A matchbox with a train drawing. Inside, perfectly dry matches.",
+    lampLit: "The match flares, and the lantern wakes in warm golden light. Light like this reveals what darkness keeps.",
+    lampNeedMatches: "The lantern needs a match. The dining corner usually has some.",
+    handprints: "Lantern light on the conductor cabin door reveals glowing handprints — and a triangle lock exactly the shape of the suitcase key!",
+    conductorDoorLocked: "The conductor cabin door is locked. There is something on it you cannot see in ordinary darkness.",
+    conductorDoorNeedKey: "The handprints glow, and the lock is triangular. The triangle key from the suitcase fits exactly.",
+    conductorOpen: "The triangle key turns with a deep click. The conductor cabin opens: a station board, a route map, and a desk full of small secrets.",
+    conductorDesk: "On the conductor's desk: scissors, a conductor's pen, and an old ticket with no destination — departing 00:07. Grandfather's ticket! The journal recorded the clue.",
+    conductorDeskAgain: "The desk is already checked. The station board waits for the right order.",
+    routeMap: "A partial route map: five stations drawn, no order. The train windows remember the order.",
+    routeHidden: "Through the glass, a hidden gold line appears on the route map, in Grandfather's hand: \"The train does not travel to a place. It travels to the moment you must come home.\" (secret)",
+    bell: "The conductor's bell rings twice, clear and bright. Far away, a faint whistle answers.",
+    stationEarly: "The station board is dark. First open the conductor cabin properly.",
+    stationProgress: "A station light kindles with a warm chime. The order is right so far.",
+    stationWrong: "The lights go out gently. Not that order — the windows remember, and the journal recorded every station you saw.",
+    stationsDone: "All five lights burn! The train trembles, and in the luggage car a lock clicks open.",
+    crateLocked: "A wooden crate tied with thick ropes, with a magnetic lock from the station board. First the right order in the conductor cabin.",
+    crateRopes: "The lock released, but ropes still bind the crate. Something sharp is needed — there were scissors on the conductor's desk.",
+    crateCut: "The scissors cut the ropes one by one. Inside the crate, on straw: a small station clock with no minute hand!",
+    crateEmpty: "The crate is empty. The straw still keeps the clock's shape.",
+    clockNoNeedle: "The station clock has no minute hand. The compass needle from the suitcase is exactly the right length.",
+    needleFit: "The compass needle clicks in as a minute hand and points north, as if it knows where home is. Now to the mount in the engine.",
+    clockMountEarly: "An empty mount in the engine, shaped like a station clock. The crate clock belongs here.",
+    clockPlaced: "The station clock settles into its mount. Now set it to departure time — the ticket said 00:07.",
+    clockWrongTrain: "The train trembles and falls silent. That is not the departure time on the ticket.",
+    clockSet: "00:07! The train trembles, whistles long, and the brakes sigh. Now pull the brake lever.",
+    brakeEarly: "The brake lever is completely stuck. The train will not move before its time is set.",
+    brakePulled: "The brake releases with a long squeal! The train is ready. Only the ticket remains — and the destination to be written by the keeper.",
+    brakeAgain: "The brake is released. The train breathes and waits for the ticket.",
+    gauges: "The pressure gauges dance slowly. One is marked in gold: 00:07.",
+    penWrite: "You write on the ticket with a steady hand: \"Home.\" The word warms on the paper as if it waited seven years.",
+    penEarly: "The ticket is not ready for a destination yet. First the train must be ready to travel.",
+    momentEarly: "The conductor waits, but the train is not ready yet. Station clock and brake first.",
+    momentTruth: "The ticket lands in the conductor's hand... he opens his eyes, smiles, and punches it with a satisfying click. \"Home. A good destination.\"",
+    sealGiven: "The conductor holds out the second seal. \"And the lantern stays with you — at the observatory there are stars seen only by its light.\"",
+    doorTrainLocked: "The archive door on the platform, with two sockets: the first full, the second waiting for the second seal.",
+    doorTrainReady: "The second socket is exactly your seal's shape. Select the seal and tap the door.",
+    stampStationFound: "An old station stamp with a train drawing! One of three. The journal recorded it.",
+    menuStand: "The night menu: hot soup, tea, and grandmother's cake. Someone wrote in the margin: \"For the keeper — on the house.\"",
+    diningTable: "A table set for two, hot tea frozen in time. One chair waits for someone to return.",
+    parcels: "Parcels with old addresses. One says: \"For Grandfather Eliyahu, when he returns.\" It is very light, as if only time is inside.",
+    luggageTags: "Luggage tags from every station. One is shaped like a station stamp.",
+    coalScuttle: "A coal scuttle, and inside it something shiny that does not belong to coal.",
+    goldenPunch: "A golden ticket punch, hidden in the coal. Only real searchers find it. (challenge secret)",
+    windowBlurred: "Only rain and passing lights in the window. Something is missing for the memory to appear — the right seat, perhaps.",
+    stationHome: "First station: childhood home. Warm light, smell of cake, an echo of laughter. The journal recorded it.",
+    stationSchool: "Second station: school in the morning, an oversized bag and a friend waiting at the gate. The journal recorded it.",
+    stationMarket: "Third station: a colorful market, voices and spice smells, and a small hand holding a big one. The journal recorded it.",
+    stationSeaside: "Fourth station: seaside at sunset, singing waves, and one shell in a pocket. The journal recorded it.",
+    stationObservatory: "Fifth station: observatory hill at night, a huge telescope and one star on no map at all. The journal recorded it.",
+    noamWindow: "Wait — in the round window, a handsome elephant with sunglasses passes on a floating island, waving his trunk! Shaonit pretends this is normal. (secret)",
+    roundWindow: "A round window onto the night. Stars, moon, and station lights passing although the train stands still.",
+    completeText: "The conductor is awake, the second seal is in place, and the big clock moved another minute backward. In your hands: the conductor lantern, Grandfather's ticket with no destination, and one punched ticket that says \"Home.\" In the last window: an observatory on a hill.",
+    nextLockedEp3: "The observatory waits in episode 3, still being built. The lantern is already in your hands." },
+  journal: {
+    trainStart: ["The midnight train", "\"The train leaves at midnight. Do not be late.\" A ticket with no destination, departing 00:07, and Grandfather's magnifying glass in your bag."],
+    ticketSeat: ["The hidden writing", "On the blank ticket: seat 7 · departs 00:07 · destination to be written by the keeper's hand."],
+    station1: ["Station 1 · Childhood home", "The seat 7 window showed a childhood home with warm light and an echo of laughter."],
+    station2: ["Station 2 · School", "From the platform, a morning school and a friend waiting at the gate."],
+    station3: ["Station 3 · Market", "From the dining window: a colorful market, a small hand in a big one."],
+    station4: ["Station 4 · Seaside", "From the luggage window: a sunset shore and one shell in a pocket."],
+    station5: ["Station 5 · Observatory hill", "From the engine window: an observatory and a star on no map."],
+    suitcaseCode: ["The suitcase code", "Passenger seats young to old: boy of 8 seat 4, woman of 31 seat 9, elder of 78 seat 6. Code: 4-9-6."],
+    handprints: ["Handprints", "Lantern light revealed glowing handprints and a triangle lock on the conductor cabin door."],
+    stationsOrder: ["Station order", "Childhood home, school, market, seaside, observatory hill — as the windows showed."],
+    metaTicket: ["Grandfather mystery · the ticket", "Grandfather's ticket has no destination, departing 00:07. He rode this train the night he vanished. The train travels not to a place — to a moment."],
+    routeHidden: ["The hidden line", "On the route map in Grandfather's hand: \"It travels to the moment you must come home.\""],
+    stationStamps: ["Station stamps", "Stamps with a train drawing, one in each hidden corner of the car."],
+    hum: ["The humming", "By lantern light the passenger in seat 9 hummed a soft tune without opening her eyes."],
+    noam: ["An elephant in the window", "An elephant with sunglasses passed on a floating island in the round window and waved his trunk."],
+    conductorAwake: ["The conductor awake", "\"Home. A good destination.\" He punched the ticket and gave the second seal and the lantern."],
+    observatoryHook: ["The observatory", "In the last window, an observatory on a hill. The lantern will reveal hidden stars there."] },
+  ep2: {
+    room: "Episode 2 · The Midnight Train Car",
+    startText: "The midnight train stands at a platform on no map, and all its clocks read 00:07. The frozen conductor holds out his hand for a ticket, the windows show memories, and Grandfather rode here the night he vanished. His magnifying glass is already in your bag.",
+    start: "🚂 Board the midnight train",
+    completeTitle: "The second seal is in place!",
+    nextEp: "Next episode: The Observatory",
+    clockTitle: "Set the station clock",
+    clockText: "The compass needle is the minute hand. What time? The ticket and journal remember the departure.",
+    codeTitle: "The suitcase lock",
+    codeText: "Three digits. They are already in the carriage — the three passengers' seat numbers, young to old.",
+    obj: ["", "The conductor waits for a ticket. Search the bags in the passenger carriage",
+      "Examine the blank ticket with Grandfather's magnifying glass (combine them in your bag)",
+      "Sit in the seat on the ticket and examine the window",
+      "Open the suitcase in the luggage car: passenger seats, young to old",
+      "Take the lantern and key from the suitcase, light the lantern, examine the conductor cabin door",
+      "Open the conductor cabin with the triangle key and check the desk",
+      "Press the station board in the order the windows showed (the journal recorded it)",
+      "Cut the crate ropes with the scissors and take the station clock",
+      "Fit the compass needle into the clock, set 00:07, and pull the brake in the engine",
+      "The moment of truth: write a destination on the ticket and return it to the conductor",
+      "Place the second seal into the archive door socket on the platform"],
+    intro: [
+      ["Recap", "In the clockmaker's room you released the teacher and found the first seal and a photograph of young Grandfather: \"The first seal is a beginning, not an end.\" On the door appeared a note: \"The train leaves at midnight. Do not be late.\""],
+      ["The ticket", "A train ticket with no destination, departing 00:07. And Grandfather's magnifying glass, with its gold ribbon, travels with you — it reveals hidden writing. Even if you started right here, it is in your bag."],
+      ["The platform", "A blue-and-gold night platform, rain on the windows, and station lights passing outside although the train stands still. The clock reads 00:07."],
+      ["The conductor", "A frozen conductor holds out his hand for a ticket, as if waiting seven years without tiring. Shaonit already sits on a suitcase, watching you."],
+      ["The midnight train car", "This train does not travel to places. It travels to moments. Grandfather rode it the night he vanished — and his ticket is still here, with no destination."]],
+    conductorTalk: [
+      ["The conductor", "\"Home. A good destination. Seven years I have waited for someone to write that.\" He punches the ticket with a satisfying click, and the whole car warms."],
+      ["The conductor", "\"Your grandfather rode with us that night. He did not say where. Only: 'The grandchild will understand.' Take the second seal, and the lantern — at the observatory there are stars seen only by its light.\""],
+      ["Shaonit", "Meow. Shaonit leaps to the last window. Outside, on a hill, an observatory and one star that is far too bright."]],
+    ending: [
+      ["The second seal", "The second seal settles into the archive door socket. Two sockets full, five waiting."],
+      ["The big clock", "The big clock moves another minute backward. Tick. Then quiet, and the smell of rain and stars."],
+      ["The observatory", "In the train's last window: an observatory on a hill, and a telescope aimed at a star on no map. The lantern in your hands is already warm."]],
+    hints: {
+      1: ["The conductor waits for a ticket. Where do passengers keep things?", "In the passenger carriage there are bags on the rack. Search them.", "Passenger carriage → passengers' bags → blank ticket."],
+      2: ["The ticket is too blank. Something from the last episode reveals hidden writing.", "Combine the magnifying glass with the blank ticket in your bag.", "Magnifying glass + blank ticket = seat 7, departs 00:07."],
+      3: ["The ticket named a seat. Sit in it and look out the window.", "Seat 7 in the passenger carriage, by the window.", "Tap seat 7 — the window shows the first station."],
+      4: ["The digits are already in the carriage, on the seats.", "The three frozen passengers and the age photos on the wall.", "Young to old: seat 4, seat 9, seat 6."],
+      5: ["In the suitcase: light and a key. Light reveals what darkness keeps.", "Light the lantern with matches from the dining corner, then examine the conductor cabin door with it.", "Lantern + matches → light on the cabin door → handprints."],
+      6: ["The lock is triangular, and so is the key.", "Select the triangle key in your bag and tap the conductor cabin door.", "Triangle key + cabin door = cabin opens. Check the desk too."],
+      7: ["The windows showed stations. The journal recorded them all.", "Home, school, market, seaside, observatory — as the windows showed.", "Press: childhood home, school, market, seaside, observatory hill."],
+      8: ["In the luggage car something tied waits for scissors.", "The scissors are on the conductor's desk. Select them and tap the crate.", "Scissors + roped crate = station clock with no hand."],
+      9: ["The minute hand is a needle, and the departure time is on the ticket.", "Combine the compass needle with the station clock, mount it in the engine, set it.", "Needle + clock → engine mount → 00:07 → brake lever."],
+      10: ["The destination is written by the keeper. What is the true destination?", "Write on the ticket with the conductor's pen, and return it to the outstretched hand.", "Pen + ticket = \"Home.\" Then to the conductor on the platform."],
+      11: ["The seal belongs to the door, as in the last episode.", "Select the second seal in your bag and tap the archive door on the platform.", "Second seal + archive door = end of episode."] } }
+}};
+["he", "en"].forEach(function (lang) {
+  var src = EP2_TEXT[lang], dst = T[lang];
+  ["zones", "hs", "items", "cap"].forEach(function (k) {
+    Object.keys(src[k]).forEach(function (id) { dst[k][id] = src[k][id]; });
+  });
+  Object.keys(src.msg).forEach(function (id) { dst.msg[id] = src.msg[id]; });
+  Object.keys(src.journal).forEach(function (id) { dst.journalData[id] = src.journal[id]; });
+  dst.ep2 = src.ep2;
+});
+
 /* ================= state ================= */
-function freshState() {
-  return { version: 2, episode: "ep1", started: false, introSeen: false,
-    zone: "workbench", inventory: [], selected: null, flags: {},
-    journal: ["start"], hintsUsed: 0, hintTier: 0, secretsFound: [],
-    playSeconds: 0, completed: false, soundProgress: 0, codeProgress: [], updatedAt: 0,
-    settings: { lang: "he", sound: true, sparkles: true, motion: false,
-                difficulty: "normal", textLarge: false } };
+function defaultSettings() {
+  return { lang: "he", sound: true, sparkles: true, motion: false,
+           difficulty: "normal", textLarge: false };
 }
-var S = freshState();
+function freshState(episode) {
+  episode = episode === "ep2" ? "ep2" : "ep1";
+  return { version: 3, episode: episode, started: false, introSeen: false,
+    zone: episode === "ep2" ? "platform" : "workbench",
+    inventory: episode === "ep2" ? ["magnifier"] : [], /* carry-over; direct start gets it too */
+    selected: null, flags: {},
+    journal: episode === "ep2" ? ["trainStart", "metaPhoto", "trainNote"] : ["start"],
+    hintsUsed: 0, hintTier: 0, secretsFound: [],
+    playSeconds: 0, completed: false, soundProgress: 0, codeProgress: [],
+    stationProgress: 0, progress: {}, updatedAt: 0,
+    settings: defaultSettings() };
+}
+function snapshotState(st) {
+  return { episode: st.episode, started: !!st.started, introSeen: !!st.introSeen,
+    zone: st.zone, inventory: (st.inventory || []).slice(),
+    flags: Object.assign({}, st.flags), journal: (st.journal || []).slice(),
+    hintsUsed: st.hintsUsed || 0, hintTier: st.hintTier || 0,
+    secretsFound: (st.secretsFound || []).slice(),
+    playSeconds: st.playSeconds || 0, completed: !!st.completed,
+    soundProgress: st.soundProgress || 0,
+    codeProgress: (st.codeProgress || []).slice(),
+    stationProgress: st.stationProgress || 0 };
+}
+function stashProgress() {
+  if (!S.progress) S.progress = {};
+  S.progress[S.episode] = snapshotState(S);
+}
+function applySnapshot(episode, snap, settings, progress) {
+  var st = freshState(episode);
+  if (snap) {
+    ["started", "introSeen", "zone", "inventory", "flags", "journal",
+     "hintsUsed", "hintTier", "secretsFound", "playSeconds", "completed",
+     "soundProgress", "codeProgress", "stationProgress"].forEach(function (k) {
+      if (snap[k] !== undefined) st[k] = snap[k];
+    });
+  }
+  st.settings = settings || st.settings;
+  st.progress = progress || {};
+  st.selected = null;
+  if (zoneOrderOf(episode).indexOf(st.zone) < 0) st.zone = freshState(episode).zone;
+  return st;
+}
+function zoneOrderOf(episode) {
+  var ep = EPISODES.filter(function (e) { return e.id === episode; })[0];
+  return ep ? ep.zones : EP1.zones;
+}
+/* Normalize any loaded/cloud state (v2 payload, v3 save) into v3 shape,
+   preserving the other episode's snapshot when known. */
+function normalizeState(raw, keepProgress) {
+  raw = raw || {};
+  var episode = raw.episode === "ep2" ? "ep2" : "ep1";
+  var progress = {};
+  if (keepProgress) Object.keys(keepProgress).forEach(function (k) { progress[k] = keepProgress[k]; });
+  if (raw.progress) Object.keys(raw.progress).forEach(function (k) { progress[k] = raw.progress[k]; });
+  var settings = Object.assign(defaultSettings(), raw.settings || {});
+  var st = applySnapshot(episode, raw, settings, progress);
+  st.version = 3;
+  st.updatedAt = raw.updatedAt || 0;
+  if (raw.migratedFrom) st.migratedFrom = raw.migratedFrom;
+  stashInto(st);
+  return st;
+}
+function stashInto(st) {
+  if (!st.progress) st.progress = {};
+  st.progress[st.episode] = snapshotState(st);
+}
+var S = freshState(window.__archiveDefaultEpisode === "ep2" ? "ep2" : "ep1");
 var slot = 1, loadSource = "empty", hadSave = false;
 (function initLoad() {
   try {
     var r = window.ArchiveSave.load(1);
     loadSource = r.source;
     if (r.state) {
-      S = Object.assign(freshState(), r.state);
-      S.settings = Object.assign(freshState().settings, r.state.settings || {});
-      S.flags = r.state.flags || {}; S.inventory = r.state.inventory || [];
-      S.journal = r.state.journal || ["start"];
-      S.secretsFound = r.state.secretsFound || [];
-      hadSave = !!(S.started || S.inventory.length || S.flags.tick);
+      S = normalizeState(r.state);
+      hadSave = !!(S.started || S.inventory.length > 1 ||
+        Object.keys(S.flags).length || S.completed);
+      /* bundle defaults to ep2 start screen even with an ep1 save */
+      if (window.__archiveDefaultEpisode === "ep2" && S.episode !== "ep2") {
+        var prog = S.progress, settings = S.settings;
+        var snap = prog.ep2 || null;
+        S = applySnapshot("ep2", snap, settings, prog);
+        if (!snap) S.started = false;
+      }
     }
   } catch (e) {}
 })();
 function t() { return T[S.settings.lang]; }
 function $(id) { return document.getElementById(id); }
 function save() {
-  S.version = 2;
+  S.version = 3;
+  stashProgress();
   S.updatedAt = Date.now();
   try { window.ArchiveSave.save(slot, S); } catch (e) {}
   try { window.ArchiveSync.enqueueSave(slot, S); } catch (e) {}
@@ -560,11 +1061,25 @@ function findSecret(id) {
   if (S.secretsFound.indexOf(id) >= 0) return false;
   S.secretsFound.push(id); return true;
 }
-function secretTotal() { return SECRET_IDS.length + (S.settings.difficulty === "challenge" ? 1 : 0); }
+function secretIds() { return S.episode === "ep2" ? SECRET_IDS_EP2 : SECRET_IDS; }
+function secretTotal() { return secretIds().length + (S.settings.difficulty === "challenge" ? 1 : 0); }
 
 /* current puzzle 1..11 derived from flags — no dead ends, order-safe */
 function puzzle() {
   var f = S.flags;
+  if (S.episode === "ep2") {
+    if (!f.blankTicket) return 1;
+    if (!f.ticketRead) return 2;
+    if (!f.seatSat) return 3;
+    if (!f.suitcaseOpen) return 4;
+    if (!f.handprints) return 5;
+    if (!f.conductorOpen || !f.deskChecked) return 6;
+    if (!f.stationsDone) return 7;
+    if (!f.clockTaken) return 8;
+    if (!f.brakeReleased) return 9;
+    if (!f.conductorAwake) return 10;
+    return 11;
+  }
   if (!f.tick) return 1;
   if (!f.engraving) return 2;
   if (!f.gearTaken) return 3;
@@ -577,7 +1092,9 @@ function puzzle() {
   if (!f.sealTaken) return 10;
   return 11;
 }
-function objective() { return t().obj[puzzle()]; }
+function objective() {
+  return (S.episode === "ep2" ? t().ep2.obj : t().obj)[puzzle()];
+}
 var lastPuzzle = puzzle();
 function afterChange() {
   var p = puzzle();
@@ -631,11 +1148,37 @@ function sfx(name, arg) {
   else if (name === "melody") [523, 587, 659, 784, 659, 587, 523].forEach(function (f, i) { tone(f, 0.55, "triangle", 0.11, i * 0.24); });
   else if (name === "warm") [262, 330, 392, 523].forEach(function (f, i) { tone(f, 1.4, "triangle", 0.09, i * 0.28); });
   else if (name === "train") { tone(392, 1.6, "sine", 0.07); tone(494, 1.6, "sine", 0.06, 0.05); tone(392, 2.2, "sine", 0.05, 1.8); tone(587, 2.2, "sine", 0.045, 1.85); }
+  else if (name === "clack") { /* rhythmic wheel clack: ta-tak, ta-tak */
+    [0, 0.16, 0.55, 0.71].forEach(function (w) {
+      setTimeout(function () { noiseBurst(0.05, 0.055, 900); }, w * 1000);
+    }); }
+  else if (name === "whistle") { tone(587, 1.5, "sine", 0.08); tone(740, 1.5, "sine", 0.06, 0.04);
+    tone(587, 2.0, "sine", 0.06, 1.7); tone(880, 2.0, "sine", 0.045, 1.74); }
+  else if (name === "brakes") { noiseBurst(1.4, 0.09, 2600); tone(1560, 1.3, "sine", 0.035, 0, 620); }
+  else if (name === "bell") { tone(1318, 0.9, "sine", 0.13); tone(1318, 0.9, "sine", 0.11, 0.42);
+    tone(1975, 0.6, "sine", 0.05, 0.02); }
+  else if (name === "punch") { noiseBurst(0.09, 0.14, 1500); tone(880, 0.16, "square", 0.06, 0.08); }
+  else if (name === "suitcase") { tone(440, 0.09, "square", 0.06); tone(554, 0.09, "square", 0.06, 0.13);
+    tone(659, 0.16, "square", 0.07, 0.26); }
+  else if (name === "hum") [392, 440, 523, 440, 392].forEach(function (f, i) {
+    tone(f, 0.7, "sine", 0.075, i * 0.34); });
+  else if (name === "station") { tone(arg || 440, 1.2, "triangle", 0.13);
+    tone((arg || 440) * 1.5, 0.9, "sine", 0.06, 0.05); }
+}
+var lastClackAt = 0;
+function trainClack(now) {
+  if (S.episode !== "ep2" || !S.started || !S.settings.sound) return;
+  if (now - lastClackAt < 2600) return;
+  lastClackAt = now;
+  [0, 170, 560, 730].forEach(function (w) {
+    setTimeout(function () { noiseBurst(0.045, 0.028, 850); }, w);
+  });
 }
 function startPad() {
   var ac = audio(); if (!ac || padNodes) return;
   var g = ac.createGain(); g.gain.value = 0.016; g.connect(ac.destination);
-  var os = [196, 247, 294].map(function (f) {
+  var chord = S.episode === "ep2" ? [174, 220, 262, 330] : [196, 247, 294];
+  var os = chord.map(function (f) {
     var o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = f;
     o.connect(g); o.start(); return o;
   });
@@ -706,6 +1249,28 @@ function combine(a, b) {
     detail("🖼️", t().items.photo, t().msg.photoMag + " " + t().msg.photoBack); return true;
   }
   if (pair === "hand+pocketWatch") return installHand();
+  if (pair === "blankTicket+magnifier") { readTicket(); return true; }
+  if (pair === "grandfatherTicket+magnifier") {
+    addJournal("metaTicket");
+    detail("🎟️", t().items.grandfatherTicket, t().msg.conductorDesk);
+    return true;
+  }
+  if (pair === "conductorLamp+matches") {
+    take("conductorLamp"); take("matches"); give("litLamp");
+    S.flags.lampLit = true; sfx("pickup"); toast(t().msg.lampLit, 5800);
+    return true;
+  }
+  if (pair === "compassNeedle+stationClock") {
+    take("compassNeedle"); take("stationClock"); give("stationClockReady");
+    S.flags.needleFit = true; sfx("unlock"); toast(t().msg.needleFit, 6000);
+    return true;
+  }
+  if (pair === "blankTicket+pen") {
+    if (!S.flags.brakeReleased) { toast(t().msg.penEarly, 5600); return true; }
+    take("blankTicket"); give("homeTicket"); S.flags.ticketWritten = true;
+    sfx("pickup"); detail("🏠", t().items.homeTicket, t().msg.penWrite);
+    return true;
+  }
   return false;
 }
 function installHand() {
@@ -715,16 +1280,281 @@ function installHand() {
 }
 function stampSecret(id) {
   if (findSecret(id)) {
-    give("stamp"); addJournal("stamps"); sfx("pickup");
-    toast("📮 " + t().msg.stampFound + " (" +
-      S.secretsFound.filter(function (x) { return x.indexOf("stamp") === 0; }).length + "/3)", 5200);
+    give("stamp");
+    var ep2 = S.episode === "ep2";
+    addJournal(ep2 ? "stationStamps" : "stamps"); sfx("pickup");
+    var found = S.secretsFound.filter(function (x) {
+      return ep2 ? ["stampDining", "stampLuggage", "stampEngine"].indexOf(x) >= 0
+                 : x.indexOf("stamp") === 0;
+    }).length;
+    toast("📮 " + (ep2 ? t().msg.stampStationFound : t().msg.stampFound) +
+      " (" + found + "/3)", 5200);
     afterChange(); return true;
   }
   return false;
 }
 
+/* ================= episode 2 puzzle logic ================= */
+function readTicket() {
+  var f = S.flags;
+  if (!f.ticketRead) { f.ticketRead = true; addJournal("ticketSeat"); }
+  detail("🎫", t().items.blankTicket, t().msg.ticketRead);
+}
+function seeStation(n) {
+  var f = S.flags, L = t();
+  if (!f.seatSat) { toast(L.msg.windowBlurred, 5400); return; }
+  var names = ["stationHome", "stationSchool", "stationMarket", "stationSeaside", "stationObservatory"];
+  var icons = ["🏠", "🎒", "🧺", "🌊", "🔭"];
+  if (!f["stationSeen" + n]) {
+    f["stationSeen" + n] = true; addJournal("station" + n);
+    sfx("station", STATION_FREQ[STATION_ORDER[n - 1]]);
+  }
+  detail(icons[n - 1], L.hs[["carriageWindow", "platformSign", "diningWindow",
+    "luggageWindow", "engineWindow"][n - 1]], L.msg[names[n - 1]]);
+}
+function stationTap(id) {
+  var f = S.flags, L = t();
+  if (!f.conductorOpen) { toast(L.msg.stationEarly, 5200); return; }
+  if (f.stationsDone) { sfx("station", STATION_FREQ[id]); toast(L.msg.stationsDone, 5200); return; }
+  sfx("station", STATION_FREQ[id]);
+  if (STATION_ORDER[S.stationProgress] === id) {
+    S.stationProgress++;
+    if (S.stationProgress >= STATION_ORDER.length) {
+      f.stationsDone = true; S.stationProgress = 0;
+      addJournal("stationsOrder"); sfx("unlock");
+      setTimeout(function () { sfx("clack"); }, 300);
+      toast(L.msg.stationsDone, 6400);
+    } else toast(L.msg.stationProgress + " (" + S.stationProgress + "/5)", 4800);
+  } else {
+    S.stationProgress = (id === STATION_ORDER[0]) ? 1 : 0;
+    sfx("wrong"); toast(L.msg.stationWrong, 5800);
+  }
+  afterChange();
+}
+function momentOfTruthEp2() {
+  S.flags.conductorAwake = true; take("homeTicket");
+  give("seal2"); addJournal("conductorAwake"); addJournal("observatoryHook");
+  sfx("punch"); setTimeout(function () { sfx("bell"); }, 350);
+  setTimeout(function () { sfx("warm"); }, 800);
+  toast(t().msg.momentTruth, 6200);
+  setTimeout(function () {
+    showDialogue(t().ep2.conductorTalk, function () { afterChange(); });
+  }, 900);
+  afterChange();
+}
+function useItemOnEp2(item, hs) {
+  var f = S.flags, L = t();
+  if (item === "magnifier" && hs === "bags" && has("blankTicket")) {
+    readTicket(); afterChange(); return true;
+  }
+  if (item === "magnifier" && hs === "routeMap") {
+    if (!f.conductorOpen) { toast(L.msg.conductorDoorLocked); return true; }
+    if (findSecret("routeHidden")) addJournal("routeHidden");
+    detail("🗺️", L.hs.routeMap, L.msg.routeHidden); afterChange(); return true;
+  }
+  if (item === "magnifier" && hs === "agePhotos") {
+    addJournal("suitcaseCode"); detail("🖼️", L.hs.agePhotos, L.msg.agePhotos);
+    afterChange(); return true;
+  }
+  if (item === "litLamp" && hs === "conductorDoor") {
+    if (!f.handprints) {
+      f.handprints = true; addJournal("handprints"); sfx("bell");
+      toast(L.msg.handprints, 6400);
+    } else toast(L.msg.conductorDoorNeedKey, 5200);
+    afterChange(); return true;
+  }
+  if (item === "litLamp" && hs === "passengerWoman") {
+    if (findSecret("humPassenger")) {
+      addJournal("hum"); sfx("hum");
+      detail("🎵", L.hs.passengerWoman, L.msg.humSecret);
+    } else toast(L.msg.passengerWoman, 5200);
+    afterChange(); return true;
+  }
+  if (item === "triangleKey" && hs === "conductorDoor") {
+    if (f.conductorOpen) { toast(L.msg.already); return true; }
+    if (!f.handprints) { toast(L.msg.conductorDoorLocked, 5600); return true; }
+    f.conductorOpen = true; sfx("unlock");
+    setTimeout(function () { sfx("drawer"); }, 180);
+    toast(L.msg.conductorOpen, 6200); afterChange(); return true;
+  }
+  if (item === "scissors" && hs === "crate") {
+    if (!f.stationsDone) { toast(L.msg.crateLocked, 5600); return true; }
+    if (f.clockTaken) { toast(L.msg.crateEmpty); return true; }
+    f.crateCut = true; f.clockTaken = true; give("stationClock");
+    sfx("drawer"); toast(L.msg.crateCut, 6400); afterChange(); return true;
+  }
+  if (item === "stationClockReady" && hs === "clockMount") {
+    f.clockPlaced = true; take("stationClockReady");
+    toast(L.msg.clockPlaced, 5600); openClock("station");
+    afterChange(); return true;
+  }
+  if (item === "stationClock" && hs === "clockMount") {
+    toast(L.msg.clockNoNeedle, 5600); return true;
+  }
+  if ((item === "homeTicket" || item === "blankTicket") &&
+      (hs === "conductorHand" || hs === "conductorFigure")) {
+    if (f.conductorAwake) { toast(L.msg.sealGiven, 5600); return true; }
+    if (item === "blankTicket" || !f.brakeReleased) {
+      toast(f.brakeReleased ? L.msg.conductorHandEarly : L.msg.momentEarly, 5800);
+      return true;
+    }
+    momentOfTruthEp2(); return true;
+  }
+  if (item === "seal2" && hs === "archiveDoorTrain") {
+    if (!f.conductorAwake) { toast(L.msg.doorTrainLocked); return true; }
+    finishEpisode(); return true;
+  }
+  toast(L.msg.wrong); sfx("wrong"); return false;
+}
+function activateEp2(hs) {
+  var f = S.flags, L = t();
+  switch (hs) {
+    case "platformSign": zoomTo(255, 165, 1.5); seeStation(2); break;
+    case "platformClock": sfx("tick"); toast(L.msg.platformClock, 5800); break;
+    case "bench": zoomTo(290, 545, 1.5); toast(L.msg.bench, 6000); break;
+    case "conductorFigure":
+      zoomTo(815, 345, 1.35);
+      toast(f.conductorAwake ? L.msg.sealGiven : L.msg.conductorFrozen, 6000); break;
+    case "conductorHand":
+      if (f.conductorAwake) toast(L.msg.sealGiven, 5600);
+      else if (has("homeTicket") && f.brakeReleased) toast(L.msg.momentTruth, 4000);
+      else toast(has("blankTicket") ? L.msg.momentEarly : L.msg.conductorHandEarly, 5800);
+      break;
+    case "archiveDoorTrain":
+      zoomTo(1160, 310, 1.3);
+      if (S.completed) toast(L.msg.completeText, 6200);
+      else if (has("seal2")) toast(L.msg.doorTrainReady, 5600);
+      else toast(L.msg.doorTrainLocked, 5600);
+      break;
+    case "bags":
+      zoomTo(1000, 200, 1.55);
+      if (!f.blankTicket) {
+        f.blankTicket = true; give("blankTicket"); sfx("pickup");
+        detail("🎫", L.items.blankTicket, L.msg.bagsSearch + " " + L.msg.ticketBlank);
+      } else toast(L.msg.bagsAgain, 5200);
+      break;
+    case "carriageWindow": zoomTo(250, 200, 1.55); seeStation(1); break;
+    case "agePhotos":
+      zoomTo(615, 160, 1.6); addJournal("suitcaseCode");
+      detail("🖼️", L.hs.agePhotos, L.msg.agePhotos); break;
+    case "passengerBoy": toast(L.msg.passengerBoy, 5400); break;
+    case "passengerWoman": toast(L.msg.passengerWoman, 5400); break;
+    case "passengerOld": toast(L.msg.passengerOld, 5400); break;
+    case "seat7":
+      zoomTo(920, 510, 1.5);
+      if (!f.ticketRead) toast(L.msg.seatEarly, 5600);
+      else if (!f.seatSat) {
+        f.seatSat = true; sfx("station", STATION_FREQ.home);
+        setTimeout(function () { sfx("clack"); }, 400);
+        seeStation(1);
+      } else seeStation(1);
+      break;
+    case "otherSeats": toast(L.msg.otherSeats, 5200); break;
+    case "conductorDoor":
+      zoomTo(240, 325, 1.45);
+      if (f.conductorOpen) toast(L.msg.conductorOpen, 5200);
+      else if (f.handprints) toast(L.msg.conductorDoorNeedKey + " " + L.useOn, 5800);
+      else if (has("litLamp")) toast(L.msg.conductorDoorLocked + " " + L.useOn, 5800);
+      else toast(L.msg.conductorDoorLocked, 5600);
+      break;
+    case "stationBoard":
+      if (!f.conductorOpen) toast(L.msg.stationEarly, 5200);
+      else toast(f.stationsDone ? L.msg.stationsDone : L.msg.routeMap, 5800);
+      break;
+    case "stationBtnHome": stationTap("home"); break;
+    case "stationBtnSchool": stationTap("school"); break;
+    case "stationBtnMarket": stationTap("market"); break;
+    case "stationBtnSeaside": stationTap("seaside"); break;
+    case "stationBtnObservatory": stationTap("observatory"); break;
+    case "routeMap":
+      if (!f.conductorOpen) toast(L.msg.conductorDoorLocked, 5200);
+      else detail("🗺️", L.hs.routeMap,
+        S.secretsFound.indexOf("routeHidden") >= 0 ? L.msg.routeHidden : L.msg.routeMap);
+      break;
+    case "conductorDesk":
+      zoomTo(990, 560, 1.55);
+      if (!f.conductorOpen) toast(L.msg.conductorDoorLocked, 5200);
+      else if (!f.deskChecked) {
+        f.deskChecked = true; give("scissors"); give("pen"); give("grandfatherTicket");
+        addJournal("metaTicket"); sfx("pickup");
+        detail("🎟️", L.items.grandfatherTicket, L.msg.conductorDesk);
+      } else toast(L.msg.conductorDeskAgain, 5200);
+      break;
+    case "conductorBell": sfx("bell"); toast(L.msg.bell, 5200); break;
+    case "luggageWindow": zoomTo(240, 180, 1.55); seeStation(4); break;
+    case "suitcase":
+      zoomTo(610, 440, 1.55);
+      if (!f.suitcaseOpen) { toast(L.msg.suitcaseLocked, 5200); openCode("suitcase"); }
+      else if (!f.suitcaseLooted) {
+        f.suitcaseLooted = true;
+        give("conductorLamp"); give("triangleKey"); give("compassNeedle");
+        sfx("pickup"); detail("🏮", L.items.conductorLamp, L.msg.suitcaseLoot);
+      } else toast(L.msg.suitcaseEmpty, 5200);
+      break;
+    case "crate":
+      zoomTo(1020, 440, 1.5);
+      if (!f.stationsDone) toast(L.msg.crateLocked, 5800);
+      else if (!f.clockTaken) toast(L.msg.crateRopes + " " + L.useOn, 5800);
+      else toast(L.msg.crateEmpty, 5200);
+      break;
+    case "luggageTags":
+      if (!stampSecret("stampLuggage")) toast(L.msg.luggageTags, 5400);
+      break;
+    case "parcels": toast(L.msg.parcels, 6000); break;
+    case "diningWindow": zoomTo(280, 205, 1.55); seeStation(3); break;
+    case "roundWindow":
+      zoomTo(655, 175, 1.6);
+      if (!f.seatSat) toast(L.msg.windowBlurred, 5400);
+      else if (findSecret("noamWindow")) {
+        addJournal("noam"); sfx("whistle");
+        detail("🐘", L.hs.roundWindow, L.msg.noamWindow);
+      } else toast(L.msg.roundWindow, 5400);
+      break;
+    case "menuStand":
+      if (!stampSecret("stampDining")) toast(L.msg.menuStand, 5800);
+      break;
+    case "diningTable": sfx("steam"); toast(L.msg.diningTable, 5600); break;
+    case "matchesBox":
+      if (!has("matches") && !f.lampLit) {
+        give("matches"); sfx("pickup"); toast(L.msg.matches, 5200);
+      } else toast(L.msg.already, 4800);
+      break;
+    case "engineWindow": zoomTo(260, 190, 1.55); seeStation(5); break;
+    case "gauges": toast(L.msg.gauges, 5200); break;
+    case "brakeLever":
+      zoomTo(1030, 370, 1.5);
+      if (f.brakeReleased) toast(L.msg.brakeAgain, 5200);
+      else if (!f.clockSet) { sfx("wrong"); toast(L.msg.brakeEarly, 5600); }
+      else {
+        f.brakeReleased = true; sfx("brakes");
+        setTimeout(function () { sfx("whistle"); }, 700);
+        toast(L.msg.brakePulled, 6400);
+      }
+      break;
+    case "clockMount":
+      zoomTo(660, 490, 1.55);
+      if (f.clockSet) toast(L.msg.clockSet, 5600);
+      else if (f.clockPlaced) openClock("station");
+      else if (has("stationClockReady")) toast(L.msg.clockPlaced + " " + L.useOn, 5600);
+      else toast(L.msg.clockMountEarly, 5600);
+      break;
+    case "coalScuttle":
+      if (!stampSecret("stampEngine")) {
+        if (S.settings.difficulty === "challenge" && findSecret("goldenPunch")) {
+          give("goldenPunch"); sfx("pickup");
+          detail("✨", L.items.goldenPunch, L.msg.goldenPunch);
+        } else toast(L.msg.coalScuttle, 5200);
+      }
+      break;
+    case "cat": sfx("cat"); catLead(); hint(true); break;
+    default: toast(L.msg.wrong); break;
+  }
+  afterChange();
+}
+
 /* ================= puzzle logic ================= */
 function useItemOn(item, hs) {
+  if (S.episode === "ep2") return useItemOnEp2(item, hs);
   var f = S.flags, L = t();
   if (item === "magnifier" && hs === "pocketWatch") {
     if (!f.engraving) { f.engraving = true; addJournal("engraving"); }
@@ -779,6 +1609,28 @@ function fmtTime(sec) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 function finishEpisode() {
+  if (S.episode === "ep2") {
+    S.flags.seal2Placed = true; S.completed = true;
+    addJournal("observatoryHook");
+    var best2 = S.playSeconds;
+    try {
+      best2 = window.ArchiveSave.recordBest("ep2", Math.max(1, S.playSeconds));
+      window.ArchiveSave.unlock("ep3");
+      if (window.ArchiveSync)
+        window.ArchiveSync.submitBest("ep2", best2, S.secretsFound.length);
+    } catch (e) {}
+    sfx("chime");
+    setTimeout(function () { sfx("whistle"); }, 1400);
+    showDialogue(t().ep2.ending, function () {
+      $("completeTitle").textContent = t().ep2.completeTitle;
+      $("completeText").textContent = t().msg.completeText;
+      $("completeStats").textContent = t().stats(fmtTime(S.playSeconds),
+        fmtTime(best2), S.hintsUsed, S.secretsFound.length, secretTotal());
+      openPanel("completeScreen");
+    });
+    afterChange();
+    return;
+  }
   S.flags.sealPlaced = true; S.completed = true;
   give("ticket"); addJournal("trainNote");
   var best = S.playSeconds;
@@ -834,10 +1686,12 @@ var flashClock = null, flashUntil = 0;
 var clockUI = { mode: null, hour: 0, min: 7 };
 function openClock(mode) {
   clockUI.mode = mode;
-  clockUI.hour = mode === "watch" ? 0 : 12;
-  clockUI.min = 7;
-  $("clockTitle").textContent = mode === "watch" ? t().clockTitleWatch : t().clockTitleMelody;
-  $("clockText").textContent = mode === "watch" ? t().clockTextWatch : t().clockTextMelody;
+  if (mode === "station") { clockUI.hour = 11; clockUI.min = 52; }
+  else { clockUI.hour = mode === "watch" ? 0 : 12; clockUI.min = 7; }
+  $("clockTitle").textContent = mode === "station" ? t().ep2.clockTitle :
+    mode === "watch" ? t().clockTitleWatch : t().clockTitleMelody;
+  $("clockText").textContent = mode === "station" ? t().ep2.clockText :
+    mode === "watch" ? t().clockTextWatch : t().clockTextMelody;
   renderClock(); openPanel("clockPanel");
 }
 function renderClock() {
@@ -851,8 +1705,15 @@ function adjustClock(dh, dm) {
 }
 function confirmClock() {
   var is707 = (clockUI.hour === 7 && clockUI.min === 7);
+  var is007 = (clockUI.hour === 0 && clockUI.min === 7);
   $("clockPanel").classList.add("hidden");
-  if (clockUI.mode === "watch") {
+  if (clockUI.mode === "station") {
+    if (is007) {
+      S.flags.clockSet = true;
+      sfx("whistle"); setTimeout(function () { sfx("clack"); }, 900);
+      detail("🕛", t().items.stationClockReady, t().msg.clockSet);
+    } else { sfx("brakes"); toast(t().msg.clockWrongTrain, 5600); }
+  } else if (clockUI.mode === "watch") {
     if (is707) {
       S.flags.watchFixed = true; give("pocketWatch");
       sfx("tick"); setTimeout(function () { sfx("tick"); }, 500);
@@ -867,16 +1728,31 @@ function confirmClock() {
   }
   clockUI.mode = null; afterChange();
 }
-/* tea code UI */
-function openCode() {
+/* code UI: tea symbols (ep1) + suitcase digits (ep2), keyboard/gamepad ready */
+var codeMode = "tea";
+function openCode(mode) {
+  codeMode = mode === "suitcase" ? "suitcase" : "tea";
   S.codeProgress = []; renderCode(); openPanel("codePanel");
 }
 function renderCode() {
   var shapes = { red: "●", blue: "▲", green: "■", gold: "★" };
-  var parts = [];
-  for (var i = 0; i < 4; i++) parts.push(S.codeProgress[i] ? shapes[S.codeProgress[i]] : "·");
+  var parts = [], len = codeMode === "suitcase" ? 3 : 4;
+  for (var i = 0; i < len; i++)
+    parts.push(S.codeProgress[i] ? (codeMode === "suitcase" ? S.codeProgress[i] : shapes[S.codeProgress[i]]) : "·");
   $("codeDisplay").textContent = parts.join(" ");
+  $("codeTitle").textContent = codeMode === "suitcase" ? t().ep2.codeTitle : t().codeTitle;
+  $("codeText").textContent = codeMode === "suitcase" ? t().ep2.codeText : t().codeText;
   var box = $("codeBtns"); box.innerHTML = "";
+  if (codeMode === "suitcase") {
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].forEach(function (d) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "codeBtn digitBtn";
+      b.textContent = d;
+      b.addEventListener("click", function () { codeTap(d); });
+      box.appendChild(b);
+    });
+    return;
+  }
   TEA_CUPS.forEach(function (cup) {
     var b = document.createElement("button");
     b.type = "button"; b.className = "codeBtn";
@@ -887,6 +1763,21 @@ function renderCode() {
 }
 function codeTap(id) {
   audio();
+  if (codeMode === "suitcase") {
+    sfx("note", 300 + Number(id) * 40);
+    S.codeProgress.push(String(id)); renderCode();
+    if (S.codeProgress.length < 3) return;
+    var okS = SUITCASE_CODE.every(function (c, i) { return S.codeProgress[i] === c; });
+    S.codeProgress = [];
+    if (okS) {
+      S.flags.suitcaseOpen = true; addJournal("suitcaseCode");
+      $("codePanel").classList.add("hidden");
+      sfx("suitcase"); toast(t().msg.suitcaseOpen, 6400);
+    } else {
+      sfx("wrong"); toast(t().msg.suitcaseWrong, 5600); renderCode();
+    }
+    afterChange(); return;
+  }
   var shapes = { red: 330, blue: 392, green: 440, gold: 523 };
   sfx("note", shapes[id]);
   S.codeProgress.push(id); renderCode();
@@ -912,6 +1803,7 @@ function activate(hs) {
     if (ok) { S.selected = null; refreshUI(); }
     return;
   }
+  if (S.episode === "ep2") { activateEp2(hs); return; }
   switch (hs) {
     case "wallClock":
       sfx("tick"); zoomTo(270, 210, 1.55);
@@ -1040,7 +1932,8 @@ function activate(hs) {
 }
 function hint(fromCat) {
   S.hintsUsed++;
-  var tiers = t().hints[puzzle()] || t().hints[11];
+  var hintTable = S.episode === "ep2" ? t().ep2.hints : t().hints;
+  var tiers = hintTable[puzzle()] || hintTable[11];
   var tier = Math.min(S.hintTier, 2);
   toast("💡 " + tiers[tier], 6800);
   if (S.hintTier < 2) S.hintTier++;
@@ -1048,22 +1941,39 @@ function hint(fromCat) {
 }
 
 /* ================= UI ================= */
+function startEpisodeId() {
+  return window.__archiveDefaultEpisode === "ep2" ? "ep2" : S.episode;
+}
+function episodeTitle(id) {
+  var ep = EPISODES.filter(function (e) { return e.id === id; })[0];
+  return ep ? ep.title[S.settings.lang] : t().title;
+}
 function refreshUI() {
   var L = t();
+  var ep2 = S.episode === "ep2";
   document.documentElement.lang = S.settings.lang;
   document.documentElement.dir = L.dir;
-  if (document.body && document.body.classList)
+  if (document.body && document.body.classList) {
     document.body.classList[S.settings.textLarge ? "add" : "remove"]("textLarge");
+    document.body.classList[S.episode === "ep2" ? "add" : "remove"]("ep2");
+  }
   $("gameTitle").textContent = L.title;
-  $("roomName").textContent = L.room + " · " + L.zones[S.zone];
+  $("roomName").textContent = episodeTitle(S.episode) + " · " + (L.zones[S.zone] || S.zone);
   $("objectiveLabel").textContent = L.objective;
-  $("objectiveText").textContent = S.started ? objective() : L.startText;
+  $("objectiveText").textContent = S.started ? objective() :
+    (startEpisodeId() === "ep2" ? L.ep2.startText : L.startText);
   $("btnInventory").textContent = L.inv; $("btnJournal").textContent = L.journal;
   $("btnHint").textContent = L.hint; $("btnMap").textContent = L.map;
   $("btnSettings").textContent = L.settings; $("btnRestart").textContent = L.restart;
   $("btnBack").textContent = L.back;
-  $("startTitle").textContent = L.startTitle; $("startText").textContent = L.startText;
-  $("btnStart").textContent = L.start; $("btnContinue").textContent = L.cont;
+  $("startTitle").textContent = L.startTitle;
+  $("startText").textContent = startEpisodeId() === "ep2" ? L.ep2.startText : L.startText;
+  $("btnStart").textContent = startEpisodeId() === "ep2" ? L.ep2.start : L.start;
+  $("btnContinue").textContent = L.cont;
+  var contSnap = S.progress && S.progress[startEpisodeId()];
+  if (hadSave || S.started || (contSnap && contSnap.started))
+    $("btnContinue").classList.remove("hidden");
+  else $("btnContinue").classList.add("hidden");
   $("btnEpisodes").textContent = L.episodes; $("controlsNote").textContent = L.controls;
   $("settingsControls").textContent = L.controls;
   $("episodesTitle").textContent = L.episodesTitle;
@@ -1086,14 +1996,16 @@ function refreshUI() {
   $("btnSync").disabled = !(window.ArchiveSync && window.ArchiveSync.isConfigured());
   $("syncStatus").textContent = window.ArchiveSync
     ? window.ArchiveSync.statusLabel(S.settings.lang) : "";
-  $("codeTitle").textContent = L.codeTitle; $("codeText").textContent = L.codeText;
+  $("codeTitle").textContent = codeMode === "suitcase" ? L.ep2.codeTitle : L.codeTitle;
+  $("codeText").textContent = codeMode === "suitcase" ? L.ep2.codeText : L.codeText;
   $("btnCodeClear").textContent = L.codeClear;
   $("btnHourMinus").textContent = L.hourMinus; $("btnHourPlus").textContent = L.hourPlus;
   $("btnMinMinus").textContent = L.minMinus; $("btnMinPlus").textContent = L.minPlus;
   $("btnClockConfirm").textContent = L.clockConfirm; $("btnClockCancel").textContent = L.clockCancel;
-  $("completeTitle").textContent = L.completeTitle;
+  if ($("completeScreen").classList.contains("hidden"))
+    $("completeTitle").textContent = ep2 ? L.ep2.completeTitle : L.completeTitle;
   $("btnFreeRoam").textContent = L.freeRoam; $("btnPlayAgain").textContent = L.again;
-  $("btnNextEpisode").textContent = L.nextEp;
+  $("btnNextEpisode").textContent = ep2 ? L.ep2.nextEp : L.nextEp;
   document.querySelectorAll(".closePanel").forEach(function (b) { b.textContent = L.close; });
   /* zone tabs */
   var zb = $("zoneBar"); zb.innerHTML = "";
@@ -1101,12 +2013,12 @@ function refreshUI() {
   prev.type = "button"; prev.className = "navBtn"; prev.textContent = L.dir === "rtl" ? "▶" : "◀";
   prev.addEventListener("click", function () { stepZone(-1); });
   zb.appendChild(prev);
-  ZONE_ORDER.forEach(function (z) {
+  zoneOrder().forEach(function (z) {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "zoneBtn" + (z === S.zone ? " active" : "");
     var badge = "";
-    if (S.settings.difficulty === "assist" && S.started && OBJECTIVE_HOTSPOT[puzzle()][0] === z) badge = " 🐱";
+    if (S.settings.difficulty === "assist" && S.started && objectiveHotspot()[0] === z) badge = " 🐱";
     b.textContent = L.zones[z] + badge;
     b.addEventListener("click", function () { goZone(z); });
     zb.appendChild(b);
@@ -1117,7 +2029,7 @@ function refreshUI() {
   zb.appendChild(next);
   /* map */
   var mz = $("mapZones"); mz.innerHTML = "";
-  ZONE_ORDER.forEach(function (z) {
+  zoneOrder().forEach(function (z) {
     var b = document.createElement("button");
     b.type = "button"; b.className = "zoneBtn secondary";
     b.textContent = "🗺️ " + L.zones[z] + (z === S.zone ? " ●" : "");
@@ -1133,16 +2045,21 @@ function refreshUI() {
     var info = document.createElement("div");
     var title = document.createElement("b"); title.textContent = ep.title[S.settings.lang];
     var blurb = document.createElement("small");
-    var isUnlocked = unlockedList.indexOf(ep.id) >= 0;
+    var snap = S.progress && S.progress[ep.id];
+    var doneEp = !!(snap && snap.completed) ||
+      (S.episode === ep.id && S.completed);
     blurb.textContent = ep.blurb[S.settings.lang] +
       (best[ep.id] ? " · " + L.bestTime + fmtTime(best[ep.id]) : "") +
-      (!isUnlocked ? " · 🔒 " + L.locked : (!ep.implemented ? " · " + L.comingSoon : ""));
+      (doneEp ? " · " + L.completedMark : "") +
+      (!ep.implemented ? " · 🔒 " + L.locked + " · " + L.comingSoon :
+        (ep.directStart ? " · " + L.directStart : ""));
     info.appendChild(title); info.appendChild(blurb); row.appendChild(info);
     var btn = document.createElement("button");
     btn.type = "button"; btn.textContent = ep.implemented ? L.playEp : "🔒";
     btn.disabled = !ep.implemented;
     btn.addEventListener("click", function () {
-      $("episodesPanel").classList.add("hidden"); begin(false);
+      $("episodesPanel").classList.add("hidden");
+      beginEpisode(ep.id);
     });
     row.appendChild(btn); el.appendChild(row);
   });
@@ -1153,7 +2070,9 @@ function refreshUI() {
     try { info = window.ArchiveSave.slotInfo(n); } catch (e) {}
     var b = document.createElement("button");
     b.type = "button";
-    b.textContent = L.slot + n + (info ? " (" + fmtTime(info.playSeconds) + ")" : " (" + L.slotEmpty + ")");
+    b.textContent = L.slot + n + (info ?
+      " (" + L.epShort + String(info.episode || "ep1").replace("ep", "") +
+      " · " + fmtTime(info.playSeconds) + ")" : " (" + L.slotEmpty + ")");
     b.addEventListener("click", function () { loadSlot(n); });
     sb.appendChild(b);
   });
@@ -1167,20 +2086,21 @@ function refreshUI() {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "invItem" + (S.selected === item ? " selected" : "") +
-      (item === "magnifier" ? " carry" : "");
-    b.innerHTML = '<span class="ico">' + ICONS[item] + '</span><span class="nm">' + L.items[item] + "</span>";
-    b.title = L.items[item];
+      (["magnifier", "litLamp", "conductorLamp"].indexOf(item) >= 0 ? " carry" : "");
+    b.innerHTML = '<span class="ico">' + (ICONS[item] || "✦") + '</span><span class="nm">' + (L.items[item] || item) + "</span>";
+    b.title = L.items[item] || item;
     b.addEventListener("click", function () { selectItem(item); });
     bar.appendChild(b);
   });
   $("selectedInfo").textContent = S.selected ?
-    (L.selected + L.items[S.selected] + " · " + L.useOn) : "";
+    (L.selected + (L.items[S.selected] || S.selected) + " · " + L.useOn) : "";
   /* journal */
   var je = $("journalEntries"); je.innerHTML = "";
   S.journal.forEach(function (id) {
     var j = L.journalData[id]; if (!j) return;
     var d = document.createElement("div");
-    d.className = "journalEntry" + (id === "metaPhoto" ? " meta" : "");
+    d.className = "journalEntry" +
+      (["metaPhoto", "metaTicket"].indexOf(id) >= 0 ? " meta" : "");
     d.innerHTML = "<b>" + j[0] + "</b><br>" + j[1];
     je.appendChild(d);
   });
@@ -1193,11 +2113,7 @@ function loadSlot(n) {
   var r = window.ArchiveSave.load(n);
   slot = n;
   if (r.state) {
-    var settings = S.settings;
-    S = Object.assign(freshState(), r.state);
-    S.settings = Object.assign(freshState().settings, r.state.settings || settings);
-    S.flags = r.state.flags || {}; S.inventory = r.state.inventory || [];
-    S.journal = r.state.journal || ["start"]; S.secretsFound = r.state.secretsFound || [];
+    S = normalizeState(r.state, S.progress);
     lastPuzzle = puzzle();
     $("settingsPanel").classList.add("hidden");
     $("startScreen").classList.add("hidden");
@@ -1207,13 +2123,14 @@ function loadSlot(n) {
   }
 }
 function goZone(z) {
-  if (ZONE_ORDER.indexOf(z) < 0) return;
-  S.zone = z; focusIdx = -1; hideLabel(); zoomOut(); catLead();
+  if (zoneOrder().indexOf(z) < 0) return;
+  S.zone = z; S.selected = null; focusIdx = -1; hideLabel(); zoomOut(); catLead();
   save(); refreshUI();
 }
 function stepZone(d) {
-  var i = ZONE_ORDER.indexOf(S.zone);
-  goZone(ZONE_ORDER[((i + d) % ZONE_ORDER.length + ZONE_ORDER.length) % ZONE_ORDER.length]);
+  var order = zoneOrder();
+  var i = order.indexOf(S.zone);
+  goZone(order[((i + d) % order.length + order.length) % order.length]);
 }
 var PANELS = ["journalPanel", "settingsPanel", "detailPanel", "completeScreen",
   "startScreen", "episodesPanel", "dialoguePanel", "mapPanel", "clockPanel", "codePanel"];
@@ -1230,8 +2147,11 @@ function anyPanelOpen() {
   return PANELS.some(function (id) { return !$(id).classList.contains("hidden"); });
 }
 function restart() {
-  var settings = S.settings;
-  S = freshState(); S.settings = settings; S.started = true; S.introSeen = true;
+  /* replay current episode only; the other episode snapshot survives */
+  var settings = S.settings, progress = S.progress || {}, episode = S.episode;
+  S = freshState(episode); S.settings = settings; S.progress = progress;
+  S.started = true; S.introSeen = true;
+  stashProgress();
   lastPuzzle = 1; focusIdx = -1;
   view.target = { scale: 1, cx: 640, cy: 360 };
   closePanels();
@@ -1240,21 +2160,34 @@ function restart() {
   $("dialoguePanel").classList.add("hidden"); dialogue = null;
   catLead(); save(); refreshUI(); toast(objective(), 5200);
 }
-function begin(cont) {
+function beginEpisode(episode, fresh) {
   audio(); startPad();
-  if (!cont) {
-    var settings = S.settings;
-    S = freshState(); S.settings = settings;
-    lastPuzzle = 1;
+  episode = episode === "ep2" ? "ep2" : "ep1";
+  stashProgress();
+  var settings = S.settings, progress = S.progress || {};
+  var snap = progress[episode];
+  if (fresh || !snap || !snap.started) {
+    S = freshState(episode); S.settings = settings; S.progress = progress;
+  } else {
+    S = applySnapshot(episode, snap, settings, progress);
   }
+  lastPuzzle = puzzle();
   S.started = true;
   $("startScreen").classList.add("hidden");
+  $("completeScreen").classList.add("hidden");
   if (!S.introSeen) {
-    showDialogue(t().intro, function () {
+    var lines = episode === "ep2" ? t().ep2.intro : t().intro;
+    showDialogue(lines, function () {
       S.introSeen = true; catLead(); save(); refreshUI(); toast(objective(), 5600);
     }, t().dialogueLast);
   } else { catLead(); toast(objective(), 5200); }
+  if (episode === "ep2") setTimeout(function () { sfx("clack"); }, 600);
   save(); refreshUI();
+}
+function begin(cont) {
+  if (cont && S.started) { beginEpisode(S.episode); return; }
+  if (cont && hadSave) { beginEpisode(S.episode); return; }
+  beginEpisode(startEpisodeId(), !cont);
 }
 
 /* ================= view / hotspots / cat ================= */
@@ -1279,6 +2212,8 @@ function zoneHotspots() {
   return list.filter(function (h) {
     if (h.id === "magnifier" && has("magnifier")) return false;
     if (h.id === "oil" && (has("oil") || S.flags.gearOiled)) return false;
+    if (S.episode === "ep2" && S.zone === "conductor" && !S.flags.conductorOpen &&
+        h.id !== "conductorDoor" && h.id !== "cat") return false;
     return true;
   });
 }
@@ -1309,7 +2244,7 @@ function showLabel(id, h) {
 function hideLabel() { $("hoverLabel").classList.add("hidden"); }
 var catPos = { x: 820, y: 640 }, catTarget = { x: 820, y: 640 };
 function catLead() {
-  var obj = OBJECTIVE_HOTSPOT[puzzle()];
+  var obj = objectiveHotspot();
   if (S.settings.difficulty === "challenge") {
     catTarget = { x: 180 + Math.random() * 900, y: 640 };
     return;
@@ -1330,7 +2265,8 @@ function drawFallbackScene() {
   try {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     var g = ctx.createLinearGradient(0, 0, 0, 720);
-    g.addColorStop(0, "#4a3220"); g.addColorStop(1, "#241708");
+    if (S.episode === "ep2") { g.addColorStop(0, "#16294d"); g.addColorStop(1, "#0a1428"); }
+    else { g.addColorStop(0, "#4a3220"); g.addColorStop(1, "#241708"); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 42px Georgia"; ctx.textAlign = "center";
     ctx.fillText("הארכיון השביעי", 640, 330);
@@ -1358,7 +2294,11 @@ function wood(x, y, w, h, base) {
     ctx.stroke();
   }
 }
-function warm() { return S.flags.teacherAwake ? 1 : (S.flags.pendulumOn ? 0.45 : 0); }
+function warm() {
+  if (S.episode === "ep2")
+    return S.flags.conductorAwake ? 1 : (S.flags.clockSet ? 0.55 : (S.flags.seatSat ? 0.3 : 0.12));
+  return S.flags.teacherAwake ? 1 : (S.flags.pendulumOn ? 0.45 : 0);
+}
 function roomBase(now, wallTop, wallBot) {
   ctx.fillStyle = grad(0, 0, 0, 720, [[0, wallTop], [0.55, wallBot], [1, "#241708"]]);
   ctx.fillRect(-300, -300, 1880, 1020);
@@ -2160,13 +3100,780 @@ function sceneTeacher(now) {
     ctx.fillText("♫", 720, 200 + Math.cos(now / 800) * 8);
   }
 }
+/* ================= episode 2 scenes: night blue / gold ================= */
+var NIGHT = { deep: "#0b1830", mid: "#16294d", panel: "#1d3358", teal: "#1f4a52",
+  gold: "#e9c46a", goldDim: "#c9962e", cream: "#f6e8c8", velvet: "#5d2a3a",
+  velvet2: "#7a3550", woodDark: "#3a2a1c" };
+function swayAngle(now) { return S.settings.motion ? 0 : Math.sin(now / 1600) * 0.006; }
+function nightWindow(x, y, w, h, now, variant) {
+  ctx.save();
+  rr(x, y, w, h, 26); ctx.clip();
+  ctx.fillStyle = grad(x, y, x, y + h, [[0, "#081226"], [0.55, "#12264a"], [1, "#1d3358"]]);
+  ctx.fillRect(x, y, w, h);
+  /* stars */
+  for (var i = 0; i < 46; i++) {
+    var sx = x + ((i * 137) % Math.max(1, w - 8)) + 4;
+    var sy = y + ((i * 89) % Math.max(1, Math.floor(h * 0.62))) + 4;
+    var tw = S.settings.motion ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(now / 700 + i * 1.7));
+    ctx.fillStyle = "rgba(255,243,214," + (0.35 + tw * 0.6) + ")";
+    ctx.beginPath(); ctx.arc(sx, sy, i % 7 === 0 ? 2.4 : 1.4, 0, 7); ctx.fill();
+  }
+  /* moon */
+  var mx = x + w * 0.8, my = y + h * 0.22;
+  var mg = ctx.createRadialGradient(mx, my, 4, mx, my, 64);
+  mg.addColorStop(0, "rgba(255,243,200,.95)"); mg.addColorStop(0.35, "rgba(255,233,176,.5)");
+  mg.addColorStop(1, "rgba(255,233,176,0)");
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 64, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff3d6"; ctx.beginPath(); ctx.arc(mx, my, 21, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(190,170,130,.55)";
+  ctx.beginPath(); ctx.arc(mx - 7, my - 4, 4.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx + 8, my + 7, 3.4, 0, 7); ctx.fill();
+  /* memory silhouettes per station variant, once the seat woke them */
+  if (S.flags.seatSat && variant) {
+    ctx.fillStyle = "rgba(6,12,28,.88)";
+    var base = y + h * 0.86;
+    if (variant === "home" || variant === "school") {
+      ctx.fillRect(x + w * 0.18, base - h * 0.34, w * 0.34, h * 0.34);
+      ctx.beginPath(); ctx.moveTo(x + w * 0.13, base - h * 0.34);
+      ctx.lineTo(x + w * 0.35, base - h * 0.52); ctx.lineTo(x + w * 0.57, base - h * 0.34);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffd166";
+      ctx.fillRect(x + w * 0.26, base - h * 0.24, 17, 21);
+      ctx.fillRect(x + w * 0.4, base - h * 0.24, 17, 21);
+      if (variant === "school") { ctx.fillStyle = "#ffd166"; ctx.fillRect(x + w * 0.33, base - h * 0.62, 4, h * 0.12); }
+    } else if (variant === "market") {
+      for (var st = 0; st < 3; st++) {
+        var stx = x + w * (0.12 + st * 0.27);
+        ctx.fillStyle = "rgba(6,12,28,.9)"; ctx.fillRect(stx, base - h * 0.26, w * 0.2, h * 0.26);
+        ctx.fillStyle = ["#a83a3a", "#c9962e", "#2c6e6a"][st];
+        ctx.beginPath(); ctx.moveTo(stx - 8, base - h * 0.26);
+        ctx.lineTo(stx + w * 0.1, base - h * 0.44); ctx.lineTo(stx + w * 0.2 + 8, base - h * 0.26);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (variant === "seaside") {
+      ctx.strokeStyle = "rgba(143,240,228,.75)"; ctx.lineWidth = 3;
+      for (var wv = 0; wv < 4; wv++) {
+        ctx.beginPath();
+        for (var px = 0; px <= w; px += 16)
+          ctx.lineTo(x + px, base - wv * 15 + Math.sin(px / 34 + wv + (S.settings.motion ? 0 : now / 500)) * 4);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#ffd166"; ctx.beginPath();
+      ctx.arc(x + w * 0.24, base - h * 0.4, 15, 0, 7); ctx.fill();
+    } else if (variant === "observatory") {
+      ctx.beginPath(); ctx.moveTo(x, base);
+      ctx.quadraticCurveTo(x + w * 0.45, base - h * 0.42, x + w, base);
+      ctx.closePath(); ctx.fill();
+      ctx.fillRect(x + w * 0.4, base - h * 0.52, w * 0.18, h * 0.2);
+      ctx.beginPath(); ctx.arc(x + w * 0.49, base - h * 0.52, w * 0.1, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x + w * 0.5, base - h * 0.56);
+      ctx.lineTo(x + w * 0.68, base - h * 0.78); ctx.stroke();
+      ctx.fillStyle = "#fff3d6";
+      ctx.beginPath(); ctx.arc(x + w * 0.74, base - h * 0.82, 5, 0, 7); ctx.fill();
+    }
+  }
+  /* passing station lights (moving streaks) */
+  var speed = S.settings.motion ? 0 : now / 9;
+  for (var li = 0; li < 5; li++) {
+    var lx = x + w - ((speed + li * 211) % (w + 240)) + 60;
+    var ly = y + h * (0.58 + (li % 3) * 0.11);
+    var lg = ctx.createLinearGradient(lx - 70, ly, lx + 14, ly);
+    lg.addColorStop(0, "rgba(255,209,102,0)"); lg.addColorStop(1, "rgba(255,209,102,.85)");
+    ctx.fillStyle = lg; ctx.fillRect(lx - 70, ly - 2.5, 84, 5);
+    ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.arc(lx + 12, ly, 4.5, 0, 7); ctx.fill();
+  }
+  /* rain on glass */
+  ctx.strokeStyle = "rgba(190,220,255,.4)"; ctx.lineWidth = 1.6;
+  for (var ri = 0; ri < 22; ri++) {
+    var rx = x + ((ri * 173) % Math.max(1, w - 10)) + 5;
+    var ry = y + ((ri * 67 + (S.settings.motion ? 0 : now / 14)) % Math.max(1, h - 30));
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 17); ctx.stroke();
+  }
+  ctx.restore();
+  /* frame + mullions + sill */
+  ctx.strokeStyle = NIGHT.goldDim; ctx.lineWidth = 7; rr(x, y, w, h, 26); ctx.stroke();
+  ctx.strokeStyle = "rgba(201,150,46,.75)"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x + w / 2, y + 4); ctx.lineTo(x + w / 2, y + h - 4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 4, y + h * 0.52); ctx.lineTo(x + w - 4, y + h * 0.52); ctx.stroke();
+  wood(x - 10, y + h + 2, w + 20, 18, "#4a3421");
+}
+function trainBase(now, top, bot) {
+  ctx.fillStyle = grad(0, 0, 0, 720, [[0, top], [0.58, bot], [1, "#0a1428"]]);
+  ctx.fillRect(-300, -300, 1880, 1020);
+  ctx.fillStyle = "rgba(233,196,106,.06)";
+  for (var wx = 0; wx < 1280; wx += 92) ctx.fillRect(wx, 0, 3, 540);
+  ctx.fillStyle = "rgba(233,196,106,.16)"; ctx.fillRect(-60, 118, 1400, 4);
+  wood(-60, 532, 1400, 24, "#4a3421");
+  ctx.fillStyle = grad(0, 556, 0, 760, [[0, "#22355c"], [1, "#0c1830"]]);
+  ctx.fillRect(-300, 556, 1880, 240);
+  ctx.strokeStyle = "rgba(233,196,106,.22)"; ctx.lineWidth = 2;
+  for (var fx = -80; fx < 1400; fx += 104) {
+    ctx.beginPath(); ctx.moveTo(fx, 556); ctx.lineTo(fx - 52, 760); ctx.stroke();
+  }
+  /* carpet runner */
+  ctx.save(); ctx.translate(640, 668); ctx.scale(1, 0.3);
+  var rug = ctx.createRadialGradient(0, 0, 40, 0, 0, 430);
+  rug.addColorStop(0, "#274b73"); rug.addColorStop(0.72, "#1d3358");
+  rug.addColorStop(0.9, "#c9962e"); rug.addColorStop(1, "#12264a");
+  ctx.fillStyle = rug; ctx.beginPath(); ctx.arc(0, 0, 430, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(233,196,106,.6)"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, 0, 330, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 210, 0, 7); ctx.stroke();
+  ctx.restore();
+  /* hanging straps + lamps swinging with the train */
+  var swing = S.settings.motion ? 0.03 : Math.sin(now / 980) * 0.14;
+  [210, 520, 830, 1120].forEach(function (hx, i) {
+    var a = swing * (i % 2 ? -1 : 1);
+    ctx.save(); ctx.translate(hx, 0); ctx.rotate(a);
+    ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 74); ctx.stroke();
+    ctx.strokeStyle = "#5d2a3a"; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.ellipse(0, 104, 24, 34, 0, 0, 7); ctx.stroke();
+    ctx.restore();
+  });
+  [365, 675, 975].forEach(function (hx, i) {
+    var a = swing * (i % 2 ? 1 : -1) * 0.8;
+    ctx.save(); ctx.translate(hx, 0); ctx.rotate(a);
+    ctx.strokeStyle = "#33200e"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 52); ctx.stroke();
+    var lg = ctx.createRadialGradient(0, 78, 4, 0, 78, 92);
+    lg.addColorStop(0, "rgba(255,222,150,.75)"); lg.addColorStop(1, "rgba(255,222,150,0)");
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 78, 92, 0, 7); ctx.fill();
+    ctx.fillStyle = grad(-34, 48, 34, 88, [[0, "#2c6e6a"], [1, "#173f42"]]);
+    ctx.beginPath(); ctx.moveTo(-36, 86); ctx.lineTo(-16, 50); ctx.lineTo(16, 50);
+    ctx.lineTo(36, 86); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffe9b0";
+    ctx.beginPath(); ctx.ellipse(0, 86, 34, 8, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  });
+}
+function drawSeat(x, y, num, highlight) {
+  ctx.fillStyle = "rgba(0,0,0,.4)";
+  ctx.beginPath(); ctx.ellipse(x + 80, y + 238, 92, 16, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = grad(x, y, x, y + 240, [[0, highlight ? "#8a3d5c" : NIGHT.velvet2],
+    [1, NIGHT.velvet]]);
+  rr(x, y, 160, 190, 34); ctx.fill();
+  ctx.strokeStyle = highlight ? "#ffd166" : "rgba(233,196,106,.55)";
+  ctx.lineWidth = highlight ? 4 : 2.5; rr(x, y, 160, 190, 34); ctx.stroke();
+  ctx.fillStyle = "rgba(255,233,176,.14)";
+  for (var i = 0; i < 3; i++) { rr(x + 18, y + 26 + i * 52, 124, 34, 14); ctx.fill(); }
+  ctx.fillStyle = grad(x, y + 168, x, y + 226, [[0, "#7a3550"], [1, "#4a2030"]]);
+  rr(x - 8, y + 168, 176, 58, 20); ctx.fill();
+  ctx.fillStyle = "#ffd166"; ctx.font = "bold 30px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(String(num), x + 80, y + 40);
+  wood(x + 12, y + 224, 16, 30, "#3a2a1c"); wood(x + 132, y + 224, 16, 30, "#3a2a1c");
+}
+function drawPassenger(x, y, now, kind) {
+  var breathe = S.settings.motion ? 0 : Math.sin(now / 2400 + x) * 1.4;
+  ctx.save(); ctx.translate(x, y + breathe);
+  var coat = kind === "boy" ? "#2c6e6a" : kind === "woman" ? "#7a3550" : "#33526e";
+  ctx.fillStyle = grad(-56, -40, 56, 120, [[0, coat], [1, "#16294d"]]);
+  ctx.beginPath(); ctx.ellipse(0, 62, 58, 74, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f0dcb2"; rr(-16, 8, 32, 54, 8); ctx.fill();
+  var skin = ctx.createRadialGradient(-8, -62, 6, 0, -48, 52);
+  skin.addColorStop(0, "#f6d9b8"); skin.addColorStop(1, "#d9a878");
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -48, 40, 0, 7); ctx.fill();
+  ctx.fillStyle = kind === "old" ? "#e8e2d4" : kind === "woman" ? "#4a2c14" : "#33200e";
+  ctx.beginPath(); ctx.arc(0, -66, 41, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+  if (kind === "woman") { ctx.beginPath(); ctx.ellipse(38, -34, 15, 34, 0.25, 0, 7); ctx.fill(); }
+  if (kind === "old") {
+    ctx.fillStyle = "#e8e2d4";
+    ctx.beginPath(); ctx.ellipse(0, -16, 26, 30, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-15, -50, 11, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(15, -50, 11, 0, 7); ctx.stroke();
+  }
+  ctx.strokeStyle = "#5a3d16"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  if (kind === "boy") {
+    [-14, 14].forEach(function (ex) {
+      ctx.beginPath(); ctx.arc(ex, -50, 6, 0.15, Math.PI - 0.15); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(0, -32, 15, 0.25, Math.PI - 0.25); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.fillRect(-8, -27, 7, 8);
+  } else {
+    [-14, 14].forEach(function (ex) {
+      ctx.beginPath(); ctx.moveTo(ex - 7, -50);
+      ctx.quadraticCurveTo(ex, -44, ex + 7, -50); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(0, -30, 11, 0.3, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(217,122,138,.55)";
+  ctx.beginPath(); ctx.arc(-26, -34, 8, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(26, -34, 8, 0, 7); ctx.fill();
+  if (kind === "woman") {
+    ctx.fillStyle = "#f6e8c8"; rr(-42, 74, 84, 52, 5); ctx.fill();
+    ctx.strokeStyle = "rgba(90,61,22,.6)"; ctx.lineWidth = 1.6;
+    for (var i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(-32, 88 + i * 10); ctx.lineTo(32, 88 + i * 10); ctx.stroke();
+    }
+    if (S.secretsFound.indexOf("humPassenger") >= 0) {
+      ctx.fillStyle = "#ffd166"; ctx.font = "22px Georgia"; ctx.textAlign = "center";
+      ctx.fillText("♪", 58, -84 + (S.settings.motion ? 0 : Math.sin(now / 500) * 5));
+    }
+  }
+  if (kind === "old") {
+    ctx.strokeStyle = "#6b4423"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(56, 20); ctx.lineTo(66, 132); ctx.stroke();
+    ctx.beginPath(); ctx.arc(50, 14, 13, Math.PI, 0); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawConductorFigure(x, y, now) {
+  var awake = S.flags.conductorAwake;
+  var breathe = S.settings.motion ? 0 : Math.sin(now / (awake ? 1200 : 2600)) * (awake ? 2 : 1);
+  ctx.save(); ctx.translate(x, y + breathe);
+  ctx.fillStyle = "rgba(0,0,0,.42)";
+  ctx.beginPath(); ctx.ellipse(0, 252, 104, 18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = grad(-78, -60, 78, 250, [[0, "#274b73"], [0.6, "#1d3358"], [1, "#0f2142"]]);
+  ctx.beginPath(); ctx.moveTo(-66, 250); ctx.quadraticCurveTo(-82, 40, -48, -38);
+  ctx.lineTo(48, -38); ctx.quadraticCurveTo(82, 40, 66, 250); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(0, 240); ctx.stroke();
+  [-70, 0, 70, 140].forEach(function (by) {
+    ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(-22, by + 40, 6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(22, by + 40, 6, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#f6e8c8"; rr(-20, -44, 40, 62, 8); ctx.fill();
+  ctx.fillStyle = "#7a2e2e";
+  ctx.beginPath(); ctx.moveTo(-9, -40); ctx.lineTo(9, -40); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
+  /* outstretched hand toward the player */
+  ctx.strokeStyle = "#1d3358"; ctx.lineWidth = 34; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(52, 6); ctx.quadraticCurveTo(128, 30, 168, 74); ctx.stroke();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(150, 58); ctx.lineTo(166, 72); ctx.stroke();
+  var skin = ctx.createRadialGradient(176, 82, 4, 182, 88, 34);
+  skin.addColorStop(0, "#f6d9b8"); skin.addColorStop(1, "#d9a878");
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(184, 90, 30, 17, 0.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#d9a878"; ctx.lineWidth = 7;
+  [0, 1, 2].forEach(function (i) {
+    ctx.beginPath(); ctx.moveTo(198, 82 + i * 9); ctx.lineTo(220, 78 + i * 10); ctx.stroke();
+  });
+  if (awake) {
+    ctx.save(); ctx.translate(196, 66); ctx.rotate(-0.14);
+    ctx.fillStyle = "#f6e8c8"; rr(-44, -22, 88, 44, 6); ctx.fill();
+    ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 2.5; rr(-44, -22, 88, 44, 6); ctx.stroke();
+    ctx.fillStyle = "#7a2e2e"; ctx.font = "bold 15px Arial"; ctx.textAlign = "center";
+    ctx.fillText(S.settings.lang === "he" ? "הביתה" : "HOME", 0, 5);
+    ctx.restore();
+  }
+  /* head + cap */
+  var hg = ctx.createRadialGradient(-12, -108, 8, 0, -92, 62);
+  hg.addColorStop(0, "#f6d9b8"); hg.addColorStop(1, "#d9a878");
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -92, 48, 0, 7); ctx.fill();
+  ctx.fillStyle = "#e8e2d4";
+  ctx.beginPath(); ctx.ellipse(0, -58, 30, 24, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#1d3358";
+  ctx.beginPath(); ctx.arc(0, -122, 50, Math.PI, 0); ctx.fill();
+  rr(-58, -128, 116, 18, 8); ctx.fill();
+  ctx.fillStyle = "#0f2142"; rr(-66, -114, 132, 12, 6); ctx.fill();
+  ctx.fillStyle = "#ffd166"; ctx.font = "bold 19px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("00:07", 0, -128);
+  ctx.strokeStyle = "#5a3d16"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+  if (awake) {
+    [-17, 17].forEach(function (ex) {
+      ctx.fillStyle = "#33200e"; ctx.beginPath(); ctx.arc(ex, -94, 4.6, 0, 7); ctx.fill();
+    });
+    ctx.beginPath(); ctx.arc(0, -76, 18, 0.25, Math.PI - 0.25); ctx.stroke();
+  } else {
+    [-17, 17].forEach(function (ex) {
+      ctx.beginPath(); ctx.moveTo(ex - 8, -94);
+      ctx.quadraticCurveTo(ex, -87, ex + 8, -94); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(0, -74, 13, 0.3, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(217,122,138,.5)";
+  ctx.beginPath(); ctx.arc(-31, -78, 9, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(31, -78, 9, 0, 7); ctx.fill();
+  /* lantern in other hand once lit */
+  if (has("litLamp") || awake) {
+    var lg2 = ctx.createRadialGradient(-96, 96, 4, -96, 96, 86);
+    lg2.addColorStop(0, "rgba(255,222,150,.8)"); lg2.addColorStop(1, "rgba(255,222,150,0)");
+    ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(-96, 96, 86, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawLantern(x, y, now, lit) {
+  ctx.save(); ctx.translate(x, y);
+  if (lit) {
+    var flick = S.settings.motion ? 1 : 0.9 + Math.sin(now / 130) * 0.1;
+    var g = ctx.createRadialGradient(0, 0, 4, 0, 0, 120 * flick);
+    g.addColorStop(0, "rgba(255,222,150,.85)"); g.addColorStop(1, "rgba(255,222,150,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 120 * flick, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, -44, 17, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = grad(-26, -34, 26, 40, [[0, "#c9962e"], [1, "#7a5a1e"]]);
+  rr(-27, -34, 54, 72, 10); ctx.fill();
+  ctx.fillStyle = lit ? "#ffe9b0" : "#33526e";
+  rr(-18, -24, 36, 50, 8); ctx.fill();
+  if (lit) {
+    ctx.fillStyle = "#fff8e6";
+    ctx.beginPath(); ctx.ellipse(0, 2, 9, 16, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e08a2e";
+    ctx.beginPath(); ctx.ellipse(0, 8, 5, 9, 0, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = "#5a3d16"; ctx.lineWidth = 3; rr(-27, -34, 54, 72, 10); ctx.stroke();
+  ctx.restore();
+}
+function scenePlatform(now) {
+  trainBase(now, "#10203f", "#16294d");
+  nightWindow(90, 60, 330, 210, now, "school");
+  ctx.fillStyle = "#0f2142"; rr(120, 282, 270, 52, 12); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3; rr(120, 282, 270, 52, 12); ctx.stroke();
+  ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 25px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(S.settings.lang === "he" ? "תחנת חצות · 00:07" : "MIDNIGHT · 00:07", 255, 316);
+  drawClockFace(565, 150, 74, 0, 7, false, now);
+  ctx.fillStyle = "#ffd166"; ctx.font = "bold 20px Georgia";
+  ctx.fillText("00:07", 565, 66);
+  /* bench + newspaper */
+  wood(130, 540, 320, 26, "#54371c"); wood(130, 492, 320, 22, "#6b4423");
+  wood(152, 566, 22, 58, "#3a2a1c"); wood(406, 566, 22, 58, "#3a2a1c");
+  ctx.save(); ctx.translate(300, 528); ctx.rotate(-0.07);
+  ctx.fillStyle = "#f0dcb2"; rr(-62, -20, 124, 38, 4); ctx.fill();
+  ctx.strokeStyle = "rgba(90,61,22,.7)"; ctx.lineWidth = 2;
+  for (var i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(-48, -8 + i * 11); ctx.lineTo(48, -8 + i * 11); ctx.stroke();
+  }
+  ctx.restore();
+  drawConductorFigure(800, 330, now);
+  if (has("litLamp")) drawLantern(688, 470, now, true);
+  /* archive door with two sockets */
+  wood(1060, 60, 200, 500, "#2c3a5c");
+  ctx.fillStyle = grad(1076, 76, 1244, 544, [[0, "#274b73"], [1, "#0f2142"]]);
+  rr(1076, 76, 168, 468, 16); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3.5; rr(1076, 76, 168, 468, 16); ctx.stroke();
+  ctx.fillStyle = "#ffd166"; ctx.font = "bold 30px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("VII", 1160, 140);
+  [0, 1].forEach(function (i) {
+    var cy = 230 + i * 130;
+    var filled = i === 0 || S.flags.seal2Placed;
+    ctx.fillStyle = filled ? "#ffd166" : "#0a1428";
+    ctx.beginPath(); ctx.arc(1160, cy, 42, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = filled ? "#7a2e2e" : "rgba(233,196,106,.5)";
+    ctx.font = "bold 34px Georgia"; ctx.fillText("✦", 1160, cy + 12);
+  });
+  if (S.flags.conductorAwake && !S.completed) {
+    var dg = ctx.createRadialGradient(1160, 360, 8, 1160, 360, 190);
+    dg.addColorStop(0, "rgba(255,222,150,.5)"); dg.addColorStop(1, "rgba(255,222,150,0)");
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(1160, 360, 190, 0, 7); ctx.fill();
+  }
+}
+function sceneCarriage(now) {
+  trainBase(now, "#14264a", "#1d3358");
+  nightWindow(80, 60, 340, 280, now, "home");
+  /* age photos */
+  wood(450, 60, 330, 200, "#3a2a1c");
+  ctx.fillStyle = "#0f2142"; rr(464, 74, 302, 172, 10); ctx.fill();
+  [["8 · 4", "#2c6e6a"], ["31 · 9", "#7a3550"], ["78 · 6", "#33526e"]].forEach(function (ph, i) {
+    var px = 492 + i * 102;
+    ctx.fillStyle = grad(px, 88, px + 84, 196, [[0, "#d9c9a8"], [1, "#a98d5f"]]);
+    rr(px, 88, 84, 108, 6); ctx.fill();
+    ctx.fillStyle = ph[1];
+    ctx.beginPath(); ctx.arc(px + 42, 128, 21, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(px + 42, 182, 30, 24, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 21px Georgia"; ctx.textAlign = "center";
+    ctx.fillText(ph[0], px + 42, 228);
+  });
+  /* luggage rack + bags */
+  wood(820, 286, 360, 20, "#54371c");
+  [[856, "#7a3550"], [968, "#2c6e6a"], [1080, "#8a6420"]].forEach(function (bag, i) {
+    ctx.fillStyle = grad(bag[0], 150, bag[0] + 96, 286, [[0, bag[1]], [1, "#16294d"]]);
+    rr(bag[0], 168 + (i % 2) * 14, 96, 118 - (i % 2) * 14, 18); ctx.fill();
+    ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(bag[0] + 48, 168 + (i % 2) * 14, 24, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = "#ffd166"; ctx.fillRect(bag[0] + 38, 214, 20, 16);
+  });
+  if (!S.flags.blankTicket) {
+    ctx.save(); ctx.translate(1016, 150); ctx.rotate(-0.12);
+    ctx.fillStyle = "#f6e8c8"; rr(-46, -26, 92, 52, 6); ctx.fill();
+    ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 3; rr(-46, -26, 92, 52, 6); ctx.stroke();
+    ctx.fillStyle = "#7a2e2e"; ctx.font = "bold 22px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("🎫 ?", 0, 8); ctx.restore();
+  }
+  drawSeat(105, 400, 4, false); drawPassenger(185, 478, now, "boy");
+  drawSeat(345, 400, 9, false); drawPassenger(425, 478, now, "woman");
+  drawSeat(585, 400, 6, false); drawPassenger(665, 478, now, "old");
+  drawSeat(835, 400, 7, true);
+  if (S.flags.seatSat) {
+    ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 19px Arial"; ctx.textAlign = "center";
+    ctx.fillText(S.settings.lang === "he" ? "המושב שלכם ✓" : "Your seat ✓", 915, 392);
+  }
+  drawSeat(1055, 400, 11, false);
+}
+function sceneConductor(now) {
+  trainBase(now, "#10203f", "#1a2f52");
+  /* door */
+  wood(90, 90, 300, 470, "#3a2a1c");
+  ctx.fillStyle = grad(108, 108, 372, 542, [[0, "#274b73"], [1, "#0f2142"]]);
+  rr(108, 108, 264, 434, 14); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3; rr(108, 108, 264, 434, 14); ctx.stroke();
+  if (!S.flags.conductorOpen) {
+    nightWindow(150, 140, 180, 170, now, null);
+    if (S.flags.handprints) {
+      ctx.fillStyle = "rgba(255,222,150,.9)";
+      [[196, 380], [262, 420], [222, 472]].forEach(function (hp) {
+        ctx.beginPath(); ctx.ellipse(hp[0], hp[1], 21, 27, 0.3, 0, 7); ctx.fill();
+        for (var fi = 0; fi < 4; fi++) {
+          ctx.beginPath();
+          ctx.ellipse(hp[0] - 16 + fi * 11, hp[1] - 34, 5.5, 13, (fi - 1.5) * 0.22, 0, 7);
+          ctx.fill();
+        }
+      });
+    }
+    /* triangle lock */
+    ctx.fillStyle = "#0a1428";
+    ctx.beginPath(); ctx.moveTo(240, 330); ctx.lineTo(282, 402); ctx.lineTo(198, 402);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 24px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("🔺", 240, 386);
+  } else {
+    ctx.fillStyle = "rgba(255,222,150,.16)"; rr(108, 108, 264, 434, 14); ctx.fill();
+    drawLantern(240, 300, now, true);
+    ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 21px Arial"; ctx.textAlign = "center";
+    ctx.fillText(S.settings.lang === "he" ? "תא הכרטיסן פתוח ✓" : "Cabin open ✓", 240, 470);
+  }
+  /* station board */
+  wood(430, 70, 520, 190, "#3a2a1c");
+  ctx.fillStyle = "#0a1428"; rr(446, 86, 488, 158, 12); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3; rr(446, 86, 488, 158, 12); ctx.stroke();
+  ctx.fillStyle = "#ffd166"; ctx.font = "bold 26px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(S.settings.lang === "he" ? "לוח התחנות · 00:07" : "STATIONS · 00:07", 690, 128);
+  STATION_ORDER.forEach(function (st, i) {
+    var cx = 515 + i * 88, lit = S.flags.stationsDone || S.stationProgress > i;
+    var g = ctx.createRadialGradient(cx, 182, 3, cx, 182, 42);
+    g.addColorStop(0, lit ? "rgba(255,222,150,.95)" : "rgba(120,140,180,.25)");
+    g.addColorStop(1, "rgba(255,222,150,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, 182, 42, 0, 7); ctx.fill();
+    ctx.fillStyle = lit ? "#ffd166" : "#33526e";
+    ctx.beginPath(); ctx.arc(cx, 182, 17, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.font = "24px Arial"; ctx.fillText(["🏠", "🎒", "🧺", "🌊", "🔭"][i], cx, 226);
+  });
+  /* five station buttons */
+  var btns = [["home", "🏠"], ["school", "🎒"], ["market", "🧺"],
+              ["seaside", "🌊"], ["observatory", "🔭"]];
+  btns.forEach(function (b, i) {
+    var bx = 452 + i * 160, by = 292;
+    var lit = S.flags.stationsDone || STATION_ORDER[S.stationProgress] === b[0];
+    ctx.fillStyle = grad(bx, by, bx, by + 126, [[0, lit ? "#8a6420" : "#274b73"],
+      [1, lit ? "#5d4312" : "#12264a"]]);
+    rr(bx, by, 126, 126, 22); ctx.fill();
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 3.5; rr(bx, by, 126, 126, 22); ctx.stroke();
+    ctx.font = "54px Arial"; ctx.textAlign = "center";
+    ctx.fillText(b[1], bx + 63, by + 82);
+  });
+  /* route map */
+  wood(430, 460, 330, 200, "#3a2a1c");
+  ctx.fillStyle = grad(446, 476, 744, 644, [[0, "#e8dcc0"], [1, "#c9b48a"]]);
+  rr(446, 476, 298, 168, 8); ctx.fill();
+  ctx.strokeStyle = "#7a2e2e"; ctx.lineWidth = 4; ctx.setLineDash([9, 7]);
+  ctx.beginPath(); ctx.moveTo(478, 596);
+  ctx.bezierCurveTo(540, 520, 620, 620, 712, 516); ctx.stroke(); ctx.setLineDash([]);
+  if (S.secretsFound.indexOf("routeHidden") >= 0) {
+    ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(478, 620);
+    ctx.bezierCurveTo(560, 560, 640, 640, 712, 560); ctx.stroke();
+  }
+  ["🏠", "🎒", "🧺", "🌊", "🔭"].forEach(function (ic, i) {
+    ctx.font = "25px Arial"; ctx.textAlign = "center";
+    ctx.fillText(ic, 492 + i * 54, 540 + (i % 2) * 62);
+  });
+  /* desk */
+  wood(800, 540, 380, 34, "#54371c");
+  wood(824, 574, 30, 92, "#3a2a1c"); wood(1126, 574, 30, 92, "#3a2a1c");
+  wood(880, 584, 220, 72, "#4a3421");
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 2; rr(894, 596, 192, 48, 8); ctx.stroke();
+  if (!S.flags.deskChecked && S.flags.conductorOpen) {
+    ctx.save(); ctx.translate(920, 516); ctx.rotate(-0.1);
+    ctx.fillStyle = "#f6e8c8"; rr(-58, -30, 116, 58, 6); ctx.fill();
+    ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 3; rr(-58, -30, 116, 58, 6); ctx.stroke();
+    ctx.fillStyle = "#7a2e2e"; ctx.font = "bold 19px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("00:07", 0, 6); ctx.restore();
+    ctx.font = "34px Arial"; ctx.fillText("✂️", 1046, 526);
+    ctx.fillText("🖊️", 1116, 526);
+  }
+  /* bell */
+  var bellSwing = S.settings.motion ? 0 : Math.sin(now / 700) * 0.08;
+  ctx.save(); ctx.translate(1140, 92); ctx.rotate(bellSwing);
+  ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 42); ctx.stroke();
+  var bg = ctx.createRadialGradient(-14, 62, 4, 0, 78, 58);
+  bg.addColorStop(0, "#fff3c4"); bg.addColorStop(1, "#b98a2e");
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.moveTo(-42, 112); ctx.quadraticCurveTo(-38, 52, 0, 44);
+  ctx.quadraticCurveTo(38, 52, 42, 112); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#7a5a1e"; ctx.beginPath(); ctx.arc(0, 122, 11, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function sceneLuggage(now) {
+  trainBase(now, "#0f2142", "#1a2f52");
+  nightWindow(90, 60, 300, 240, now, "seaside");
+  /* parcels */
+  [[462, 116, "#8a6420"], [586, 100, "#7a3550"], [700, 124, "#2c6e6a"]].forEach(function (pc) {
+    ctx.fillStyle = grad(pc[0], pc[1], pc[0] + 104, pc[1] + 130, [[0, pc[2]], [1, "#16294d"]]);
+    rr(pc[0], pc[1], 104, 130, 10); ctx.fill();
+    ctx.strokeStyle = "rgba(246,232,200,.75)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(pc[0] + 52, pc[1]); ctx.lineTo(pc[0] + 52, pc[1] + 130); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pc[0], pc[1] + 65); ctx.lineTo(pc[0] + 104, pc[1] + 65); ctx.stroke();
+    ctx.fillStyle = "#f6e8c8"; rr(pc[0] + 24, pc[1] + 44, 56, 34, 4); ctx.fill();
+  });
+  wood(440, 252, 340, 20, "#54371c");
+  /* suitcase */
+  ctx.fillStyle = "rgba(0,0,0,.42)";
+  ctx.beginPath(); ctx.ellipse(610, 596, 190, 22, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = grad(460, 330, 760, 580, [[0, "#7a4a2e"], [0.55, "#5d3a1c"], [1, "#3a2410"]]);
+  rr(460, 330, 300, 250, 30); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 4; rr(460, 330, 300, 250, 30); ctx.stroke();
+  ctx.strokeStyle = "rgba(246,232,200,.5)"; ctx.lineWidth = 8;
+  [520, 700].forEach(function (sx) {
+    ctx.beginPath(); ctx.moveTo(sx, 330); ctx.lineTo(sx, 580); ctx.stroke();
+  });
+  ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.arc(610, 330, 52, Math.PI, 0); ctx.stroke();
+  if (S.flags.suitcaseOpen) {
+    ctx.fillStyle = "#180e05"; rr(484, 356, 252, 150, 20); ctx.fill();
+    if (!S.flags.suitcaseLooted) {
+      drawLantern(560, 448, now, false);
+      ctx.font = "44px Arial"; ctx.textAlign = "center";
+      ctx.fillText("🔺", 656, 466); ctx.fillText("🧭", 716, 466);
+    }
+  } else {
+    ctx.fillStyle = "#0a1428"; rr(548, 420, 124, 74, 14); ctx.fill();
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 3.5; rr(548, 420, 124, 74, 14); ctx.stroke();
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 40px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("· · ·", 610, 472);
+  }
+  ["🏠", "🌊", "🔭"].forEach(function (ic, i) {
+    ctx.font = "26px Arial"; ctx.textAlign = "center";
+    ctx.fillText(ic, 506 + i * 104, 552);
+  });
+  /* crate */
+  ctx.fillStyle = "rgba(0,0,0,.42)";
+  ctx.beginPath(); ctx.ellipse(1020, 618, 186, 22, 0, 0, 7); ctx.fill();
+  wood(860, 320, 320, 286, "#6b4c22");
+  ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(860, 320); ctx.lineTo(1180, 606); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1180, 320); ctx.lineTo(860, 606); ctx.stroke();
+  if (!S.flags.crateCut) {
+    ctx.strokeStyle = "#d9c9a8"; ctx.lineWidth = 11; ctx.lineCap = "round";
+    [386, 463, 540].forEach(function (ry) {
+      ctx.beginPath(); ctx.moveTo(852, ry);
+      ctx.bezierCurveTo(950, ry + 16, 1090, ry - 16, 1188, ry); ctx.stroke();
+    });
+    ctx.fillStyle = S.flags.stationsDone ? "#ffd166" : "#33526e";
+    ctx.beginPath(); ctx.arc(1020, 463, 30, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.font = "30px Arial"; ctx.textAlign = "center";
+    ctx.fillText(S.flags.stationsDone ? "✂️" : "🔒", 1020, 474);
+  } else if (!S.flags.clockTaken) {
+    drawClockFace(1020, 463, 62, 11, 52, false, now);
+  } else {
+    ctx.fillStyle = "#e8dcc0";
+    for (var si = 0; si < 14; si++) {
+      ctx.save(); ctx.translate(900 + (si * 53) % 240, 430 + (si * 37) % 130);
+      ctx.rotate(si * 0.7); ctx.fillRect(-26, -3, 52, 6); ctx.restore();
+    }
+  }
+  /* tags */
+  wood(110, 380, 280, 220, "#3a2a1c");
+  ctx.fillStyle = "#0f2142"; rr(124, 394, 252, 192, 10); ctx.fill();
+  ["🏠", "🎒", "🧺", "🌊", "🔭", "🎫"].forEach(function (ic, i) {
+    var tx = 158 + (i % 3) * 82, ty = 428 + Math.floor(i / 3) * 88;
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate((i % 3 - 1) * 0.09);
+    ctx.fillStyle = "#f0dcb2"; rr(-32, -26, 64, 52, 6); ctx.fill();
+    ctx.strokeStyle = "#c9962e"; ctx.setLineDash([4, 3]); ctx.lineWidth = 2;
+    rr(-27, -21, 54, 42, 5); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = "26px Arial"; ctx.textAlign = "center"; ctx.fillText(ic, 0, 10);
+    ctx.restore();
+  });
+  if (S.secretsFound.indexOf("stampLuggage") < 0) drawStamp(352, 416, false);
+}
+function sceneDining(now) {
+  trainBase(now, "#16294d", "#1f3358");
+  nightWindow(90, 60, 380, 290, now, "market");
+  /* round window */
+  ctx.save();
+  ctx.beginPath(); ctx.arc(655, 175, 108, 0, 7); ctx.clip();
+  ctx.fillStyle = grad(547, 67, 763, 283, [[0, "#081226"], [1, "#1d3358"]]);
+  ctx.fillRect(547, 67, 216, 216);
+  for (var i = 0; i < 30; i++) {
+    ctx.fillStyle = "rgba(255,243,214,.85)";
+    ctx.beginPath();
+    ctx.arc(560 + (i * 61) % 190, 82 + (i * 43) % 150, i % 6 === 0 ? 2.3 : 1.3, 0, 7);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#fff3d6"; ctx.beginPath(); ctx.arc(716, 116, 19, 0, 7); ctx.fill();
+  if (S.flags.seatSat) {
+    /* Noam the elephant on a floating island, passing by */
+    var ex = S.settings.motion ? 640 : 560 + ((now / 26) % 240);
+    ctx.fillStyle = "#2c6e6a";
+    ctx.beginPath(); ctx.ellipse(ex, 238, 58, 17, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ex - 34, 248); ctx.lineTo(ex, 282); ctx.lineTo(ex + 34, 248);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#8a93a8";
+    ctx.beginPath(); ctx.ellipse(ex, 206, 34, 26, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + 34, 196, 20, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + 22, 196, 13, 17, 0.3, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#8a93a8"; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ex + 50, 204);
+    ctx.quadraticCurveTo(ex + 72, 196, ex + 70, 172); ctx.stroke();
+    ctx.strokeStyle = "#14121c"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(ex + 30, 192, 8, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex + 47, 192, 8, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#8a93a8";
+    ctx.fillRect(ex - 24, 222, 12, 20); ctx.fillRect(ex + 12, 222, 12, 20);
+  }
+  ctx.restore();
+  ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(655, 175, 108, 0, 7); ctx.stroke();
+  /* menu */
+  wood(860, 110, 240, 300, "#3a2a1c");
+  ctx.fillStyle = grad(876, 126, 1084, 394, [[0, "#f6e8c8"], [1, "#e0cda2"]]);
+  rr(876, 126, 208, 268, 8); ctx.fill();
+  ctx.fillStyle = "#7a2e2e"; ctx.font = "bold 27px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(S.settings.lang === "he" ? "תפריט הלילה" : "NIGHT MENU", 980, 172);
+  ctx.font = "34px Arial";
+  ctx.fillText("🍲  🍵  🍰", 980, 236);
+  ctx.strokeStyle = "rgba(90,61,22,.65)"; ctx.lineWidth = 2;
+  for (var mi = 0; mi < 4; mi++) {
+    ctx.beginPath(); ctx.moveTo(908, 272 + mi * 30); ctx.lineTo(1052, 272 + mi * 30); ctx.stroke();
+  }
+  if (S.secretsFound.indexOf("stampDining") < 0) drawStamp(1096, 132, false);
+  /* table */
+  ctx.fillStyle = "rgba(0,0,0,.42)";
+  ctx.beginPath(); ctx.ellipse(460, 648, 300, 24, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = grad(200, 500, 720, 620, [[0, "#f6e8c8"], [1, "#d9c9a8"]]);
+  ctx.beginPath(); ctx.ellipse(460, 548, 282, 66, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#c9962e"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(460, 548, 282, 66, 0, 0, 7); ctx.stroke();
+  wood(438, 596, 44, 58, "#3a2a1c");
+  /* teapot + steam + cups */
+  ctx.save(); ctx.translate(392, 500);
+  var tg = ctx.createRadialGradient(-18, -26, 8, 0, 0, 76);
+  tg.addColorStop(0, "#bfe3ff"); tg.addColorStop(0.55, "#3a6ea8"); tg.addColorStop(1, "#1d3358");
+  ctx.fillStyle = tg;
+  ctx.beginPath(); ctx.ellipse(0, 8, 62, 48, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(52, -6); ctx.lineTo(96, -34); ctx.lineTo(104, -22);
+  ctx.lineTo(62, 14); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#1d3358"; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.arc(-62, 2, 26, Math.PI * 0.55, Math.PI * 1.5); ctx.stroke();
+  ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(0, -44, 11, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  for (var st2 = 0; st2 < 3; st2++) {
+    var wob = S.settings.motion ? 0 : Math.sin(now / 620 + st2 * 2) * 7;
+    ctx.beginPath(); ctx.moveTo(88 + st2 * 9, -52);
+    ctx.quadraticCurveTo(96 + wob, -82, 86 + st2 * 9 - wob, -108); ctx.stroke();
+  }
+  ctx.restore();
+  [[540, "#a83a3a"], [624, "#2c6e6a"]].forEach(function (cup) {
+    ctx.fillStyle = cup[1]; rr(cup[0], 506, 54, 40, 9); ctx.fill();
+    ctx.strokeStyle = cup[1]; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cup[0] + 62, 526, 15, -1.2, 1.2); ctx.stroke();
+    ctx.fillStyle = "#6b4423";
+    ctx.beginPath(); ctx.ellipse(cup[0] + 27, 510, 24, 7, 0, 0, 7); ctx.fill();
+  });
+  /* matchbox */
+  ctx.save(); ctx.translate(980, 520); ctx.rotate(-0.06);
+  ctx.fillStyle = grad(-110, -58, 110, 58, [[0, "#a83a3a"], [1, "#6e2222"]]);
+  rr(-112, -60, 224, 120, 14); ctx.fill();
+  ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4; rr(-112, -60, 224, 120, 14); ctx.stroke();
+  ctx.font = "52px Arial"; ctx.textAlign = "center"; ctx.fillText("🚂", 0, 2);
+  ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 24px Georgia";
+  ctx.fillText(S.settings.lang === "he" ? "גפרורים" : "MATCHES", 0, 42);
+  if (!has("matches") && !S.flags.lampLit) {
+    ctx.strokeStyle = "#d9c9a8"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    [-30, 0, 30].forEach(function (mo) {
+      ctx.beginPath(); ctx.moveTo(mo, -62); ctx.lineTo(mo + 8, -104); ctx.stroke();
+      ctx.fillStyle = "#e08a2e";
+      ctx.beginPath(); ctx.arc(mo + 8, -108, 7, 0, 7); ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+function sceneEngine(now) {
+  trainBase(now, "#0c1a36", "#16294d");
+  nightWindow(90, 60, 340, 260, now, "observatory");
+  /* gauges */
+  wood(480, 80, 360, 220, "#3a2a1c");
+  ctx.fillStyle = "#0a1428"; rr(496, 96, 328, 188, 12); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3; rr(496, 96, 328, 188, 12); ctx.stroke();
+  [566, 660, 754].forEach(function (gx, i) {
+    drawClockFace(gx, 178, 44, i === 1 ? 0 : 11, i === 1 ? 7 : 52, false, now);
+  });
+  ctx.fillStyle = "#ffd166"; ctx.font = "bold 21px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("00:07", 660, 262);
+  /* clock mount */
+  wood(500, 380, 320, 240, "#4a3421");
+  ctx.fillStyle = "#0f2142"; rr(518, 398, 284, 204, 14); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3; rr(518, 398, 284, 204, 14); ctx.stroke();
+  if (S.flags.clockPlaced || S.flags.clockSet) {
+    drawClockFace(660, 492, 76, S.flags.clockSet ? 0 : 11, S.flags.clockSet ? 7 : 52, false, now);
+    ctx.strokeStyle = "#3a6ea8"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    var na = S.flags.clockSet ? 7 * Math.PI / 30 : 52 * Math.PI / 30;
+    ctx.beginPath(); ctx.moveTo(660, 492);
+    ctx.lineTo(660 + Math.sin(na) * 58, 492 - Math.cos(na) * 58); ctx.stroke();
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 24px Georgia"; ctx.textAlign = "center";
+    ctx.fillText(S.flags.clockSet ? "00:07 ✓" : "🧭", 660, 592);
+  } else {
+    ctx.strokeStyle = "rgba(233,196,106,.6)"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.arc(660, 492, 72, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,233,176,.8)"; ctx.font = "bold 44px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("?", 660, 508);
+  }
+  /* brake lever */
+  wood(930, 520, 200, 110, "#3a2a1c");
+  var leverA = S.flags.brakeReleased ? 0.62 : -0.5;
+  ctx.save(); ctx.translate(1030, 540); ctx.rotate(leverA);
+  ctx.strokeStyle = "#c9ccd4"; ctx.lineWidth = 17; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -300); ctx.stroke();
+  var hg2 = ctx.createRadialGradient(-10, -322, 4, 0, -312, 40);
+  hg2.addColorStop(0, "#e88a8a"); hg2.addColorStop(1, "#7a2e2e");
+  ctx.fillStyle = hg2; ctx.beginPath(); ctx.arc(0, -312, 34, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#5d2222"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(1030, 540, 24, 0, 7); ctx.fill();
+  ctx.fillStyle = "#0a1428"; ctx.font = "bold 19px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(S.flags.brakeReleased ? "✓" : "!", 1030, 547);
+  ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 21px Arial";
+  ctx.fillText(S.settings.lang === "he" ? "בלם" : "BRAKE", 1030, 668);
+  /* coal scuttle + firebox glow */
+  var fg = ctx.createRadialGradient(260, 540, 8, 260, 540, 170);
+  fg.addColorStop(0, "rgba(255,150,60,.55)"); fg.addColorStop(1, "rgba(255,150,60,0)");
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(260, 540, 170, 0, 7); ctx.fill();
+  ctx.fillStyle = grad(150, 470, 370, 640, [[0, "#33526e"], [1, "#101c30"]]);
+  ctx.beginPath(); ctx.moveTo(160, 486); ctx.lineTo(360, 486);
+  ctx.lineTo(332, 636); ctx.lineTo(188, 636); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.fillStyle = "#14121c";
+  for (var ci = 0; ci < 12; ci++) {
+    ctx.beginPath();
+    ctx.arc(196 + (ci * 47) % 140, 478 + (ci * 23) % 26, 17 + (ci % 3) * 5, 0, 7);
+    ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255,180,90,.85)";
+  for (var ei = 0; ei < 6; ei++) {
+    var ey = 470 - ((S.settings.motion ? 30 : (now / 22 + ei * 37) % 110));
+    ctx.beginPath(); ctx.arc(216 + ei * 22, ey, 3.2, 0, 7); ctx.fill();
+  }
+  if (S.secretsFound.indexOf("stampEngine") < 0) drawStamp(392, 470, false);
+}
+
 var SCENES = { workbench: sceneWorkbench, clocks: sceneClocks, desk: sceneDesk,
-  tea: sceneTea, window: sceneWindow, teacher: sceneTeacher };
+  tea: sceneTea, window: sceneWindow, teacher: sceneTeacher,
+  platform: scenePlatform, carriage: sceneCarriage, conductor: sceneConductor,
+  luggage: sceneLuggage, dining: sceneDining, engine: sceneEngine };
 
 function drawScene(now) {
   ctx.clearRect(0, 0, 1280, 720);
   ctx.save();
   ctx.translate(640, 360); ctx.scale(view.scale, view.scale);
+  if (S.episode === "ep2") {
+    ctx.rotate(swayAngle(now));
+    ctx.translate(0, S.settings.motion ? 0 : Math.sin(now / 1100) * 3);
+  }
   ctx.translate(-view.cx, -view.cy);
   (SCENES[S.zone] || sceneWorkbench)(now);
   /* cat (in grandfather clock when its secret is found and we are there) */
@@ -2191,7 +3898,7 @@ function drawScene(now) {
   var showSparkles = S.started && !anyPanelOpen() &&
     (diff === "assist" || (diff === "normal" && S.settings.sparkles));
   if (showSparkles) {
-    var obj = OBJECTIVE_HOTSPOT[puzzle()];
+    var obj = objectiveHotspot();
     zoneHotspots().forEach(function (h, i) {
       var isObj = diff === "assist" && obj[0] === S.zone && h.id === obj[1];
       if (diff === "assist" && !isObj && h.id !== "cat") return;
@@ -2324,7 +4031,8 @@ $("btnFreeRoam").addEventListener("click", function () {
 });
 $("btnPlayAgain").addEventListener("click", restart);
 $("btnNextEpisode").addEventListener("click", function () {
-  toast(t().msg.nextLocked, 6400); openPanel("episodesPanel");
+  if (S.episode === "ep1") { beginEpisode("ep2"); return; }
+  toast(t().msg.nextLockedEp3, 6400); openPanel("episodesPanel");
 });
 $("btnHourMinus").addEventListener("click", function () { adjustClock(-1, 0); });
 $("btnHourPlus").addEventListener("click", function () { adjustClock(1, 0); });
@@ -2374,7 +4082,16 @@ document.addEventListener("keydown", function (ev) {
     else if (k === "Enter") { ev.preventDefault(); confirmClock(); }
     return;
   }
+  if (!$("codePanel").classList.contains("hidden") && codeMode === "suitcase" &&
+      /^[0-9]$/.test(k)) {
+    ev.preventDefault(); codeTap(k); return;
+  }
   if (anyPanelOpen()) {
+    if (k === "Enter" && document.activeElement &&
+        document.activeElement.tagName === "BUTTON" &&
+        $("dialoguePanel").classList.contains("hidden")) {
+      ev.preventDefault(); document.activeElement.click(); return;
+    }
     if (k === "Tab" || k === "ArrowDown" || k === "ArrowRight") {
       if (k !== "Tab") { ev.preventDefault(); movePanelFocus(1); }
     } else if (k === "ArrowUp" || k === "ArrowLeft") {
@@ -2477,7 +4194,7 @@ function frame(now) {
     if (lastTickSecond) S.playSeconds++;
     lastTickSecond = now;
   }
-  pollPad(now);
+  pollPad(now); trainClack(now);
   try { drawScene(now); drawErrors = 0; }
   catch (e) {
     drawErrors++;
@@ -2496,14 +4213,11 @@ try {
         return r.state;
       },
       applyCloud: function (n, cloud) {
-        var merged = Object.assign(freshState(), cloud);
-        merged.settings = Object.assign(freshState().settings, cloud.settings || {});
-        merged.flags = cloud.flags || {};
-        merged.inventory = cloud.inventory || [];
-        merged.journal = cloud.journal || ["start"];
-        merged.secretsFound = cloud.secretsFound || [];
-        merged.selected = null; merged.soundProgress = 0; merged.codeProgress = [];
+        var merged = normalizeState(cloud, S.progress);
+        merged.selected = null; merged.soundProgress = 0;
+        merged.codeProgress = []; merged.stationProgress = 0;
         merged.started = true; merged.introSeen = true;
+        stashInto(merged);
         if (n === slot) {
           var lang = S.settings.lang;
           S = merged; S.settings.lang = lang;
@@ -2541,7 +4255,11 @@ window.__archive = {
   openClock: openClock, adjustClock: adjustClock, confirmClock: confirmClock,
   codeTap: codeTap, openCode: openCode, soundClockTap: soundClockTap,
   demoSoundOrder: demoSoundOrder, loadSlot: loadSlot, EPISODES: EPISODES,
+  beginEpisode: beginEpisode, stationTap: stationTap,
   SOUND_ORDER: SOUND_ORDER, TEA_CODE: TEA_CODE, SECRET_IDS: SECRET_IDS,
+  SECRET_IDS_EP2: SECRET_IDS_EP2, SUITCASE_CODE: SUITCASE_CODE,
+  STATION_ORDER: STATION_ORDER, secretTotal: secretTotal,
+  codeMode: function () { return codeMode; },
   loadSource: function () { return loadSource; },
   drawScene: drawScene, canvasSize: function () { return [cv.width, cv.height]; },
   setDifficulty: function (d) { S.settings.difficulty = d; catLead(); save(); refreshUI(); }

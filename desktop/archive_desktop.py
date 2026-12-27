@@ -32,7 +32,7 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
                   "sync.js", "firebase-config.js", "manifest.webmanifest"]

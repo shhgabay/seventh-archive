@@ -139,3 +139,11 @@ button:disabled,button[disabled]{background:#4a3826;color:var(--ink-soft)!import
 body.textLarge #objectiveBox,body.textLarge .panel p,body.textLarge #toast,body.textLarge .journalEntry{font-size:20px}
 body.textLarge #dialogueText{font-size:23px}
 #syncStatus{color:var(--muted)!important;-webkit-text-fill-color:var(--muted);font-size:14px}
+
+/* ---------- episode 2 additions (night blue/gold, same readable tokens) ---------- */
+#versionStamp{color:var(--muted)!important;-webkit-text-fill-color:var(--muted);font-weight:700;font-size:14px}
+.codeBtn.digitBtn{min-width:64px;min-height:64px;font-size:24px;font-family:Georgia,serif}
+.episodeRow button{min-width:96px;min-height:52px}
+body.ep2 #stageWrap{background:linear-gradient(#16294d,#0a1428)}
+body.ep2 #scene{background:linear-gradient(#16294d,#0a1428)}
+@media(max-width:700px){.codeBtn.digitBtn{min-width:56px;min-height:56px}}

@@ -5,8 +5,8 @@
 הארכיון השביעי בנוי כסדרה, לא כמשחק יחיד. הוספת פרק חדש היא **נתונים + סצנה**,
 בלי לשכתב את המנוע:
 
-1. **רישום פרק** — ב־`game.js`, במערך `EPISODES`, כבר קיימות רשומות לפרקים 2–5
-   (נעולות, `implemented:false`). כל רשומה כוללת: `id`, כותרת בעברית ובאנגלית,
+1. **רישום פרק** — ב־`game.js`, במערך `EPISODES` קיימות רשומות לכל הפרקים; פרקים 1–2
+   בנויים (`implemented:true`), פרקים 3–5 נעולים (`implemented:false`). כל רשומה כוללת: `id`, כותרת בעברית ובאנגלית,
    `zones`, `puzzles`, `carryItem` (חפץ עובר), `metaClue` (רמז על סבא),
    `unlock` (איזה פרק פותח אותו) ותקציר. כדי להפעיל פרק: למלא את הנתונים
    ולסמן `implemented:true`.
@@ -22,9 +22,11 @@
 5. **חפץ עובר** — החפץ מפרק קודם (בפרק 1: זכוכית המגדלת, מסומנת בסרט
    זהב/טורקיז בתיק) נשמר בשמירה ועובר הלאה. אם חסר חפץ מפרק קודם,
    הוא מחכה על שולחן הארכיון בכניסה — אי אפשר להיתקע.
-6. **שמירה** — `save.js` ממוספר (v2), שלושה מקומות, זמנים מיטביים ורשימת
-   פרקים פתוחים. פרק חדש לא משנה את פורמט השמירה; שדה `episode` מבדיל.
-7. **ענן** — `sync.js` + `firebase-config.js` (כרגע `null`, מקומי בלבד) +
+6. **שמירה** — `save.js` ממוספר (v3, התקדמות נפרדת לכל פרק ב־`progress`),
+   שלושה מקומות, זמנים מיטביים ורשימת פרקים פתוחים, מיגרציה מ־v2.
+   ה־payload לענן נשאר בדיוק בשדות `firestore.rules` שפורסמו (גרסה 2
+   ב־payload, שדה `episode` מבדיל בין פרקים).
+7. **ענן** — `sync.js` + `firebase-config.js` (מחובר ל־`seventh-archive-40218`) +
    `firestore.rules` לפי התקן: אימות חובה, כל משתמש רק בעץ `users/{uid}`
    שלו, ברירת מחדל אסור, ולידציה וגבולות גודל. פרסום כללים ויצירת פרויקט
    Firebase רק באישור נפרד של שחר.
@@ -44,8 +46,8 @@
 The Seventh Archive is built as a series, not a single game. Adding an
 episode is **data + scene**, with no engine rewrite:
 
-1. **Episode registry** — `EPISODES` in `game.js` already holds locked
-   entries for episodes 2–5 (`implemented:false`): `id`, Hebrew/English
+1. **Episode registry** — `EPISODES` in `game.js` holds entries for all episodes;
+   1-2 are built (`implemented:true`), 3-5 locked (`implemented:false`): `id`, Hebrew/English
    title, `zones`, `puzzles`, `carryItem`, `metaClue`, `unlock`, blurb.
    To ship one, fill in its data and set `implemented:true`.
 2. **Zones & hotspots** — add a hotspot map like episode 1's `HOTSPOTS`
@@ -61,10 +63,12 @@ episode is **data + scene**, with no engine rewrite:
 5. **Carry item** — the previous episode's item (episode 1: the
    magnifying glass) persists in the save. A missing carry item waits
    on the archive table at the entrance, so nobody gets stuck.
-6. **Save** — versioned v2 in `save.js`: three slots, best times,
-   unlocked episodes. New episodes do not change the save format.
-7. **Cloud** — `sync.js` + `firebase-config.js` (currently `null`,
-   local-only) + `firestore.rules` to the standing standard: auth
+6. **Save** — versioned v3 in `save.js` (per-episode `progress` snapshots):
+   three slots, best times, unlocked episodes, v2 migration. The cloud
+   payload stays exactly on the published `firestore.rules` fields
+   (payload version 2, `episode` distinguishes chapters).
+7. **Cloud** — `sync.js` + `firebase-config.js` (wired to
+   `seventh-archive-40218`) + `firestore.rules` to the standing standard: auth
    required, own `users/{uid}` tree only, default deny, validation and
    size bounds. Deploying rules / creating a Firebase project needs
    Shahar's separate approval.

@@ -92,7 +92,10 @@
   function writeQueue(q) { store().set(QUEUE_KEY, JSON.stringify(q)); }
   function pendingCount() { return Object.keys(readQueue()).length; }
 
-  /* Payload exactly matching published firestore.rules validSave(). */
+  /* Payload exactly matching published firestore.rules validSave():
+     same field set, version pinned to 2 (the published rules require
+     version == 2; the local save is v3 and is never sent as-is).
+     The episode field ("ep1"/"ep2") distinguishes chapters. */
   function payload(state) {
     state = state || {};
     function strList(v, max) {
@@ -310,19 +313,35 @@
     });
   }
 
+  function readBestPending() {
+    var raw = readJSON(BEST_KEY, null);
+    if (!raw) return {};
+    if (raw.episode) { var m = {}; m[raw.episode] = raw; return m; } /* legacy single */
+    return (typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+  }
   function flushBest() {
-    var best = readJSON(BEST_KEY, null);
-    if (!best || !user || !db) return Promise.resolve(false);
-    return db.collection("leaderboard").doc(best.episode)
-      .collection("entries").doc(user.uid).set({
-        name: String(best.name || "שומר הארכיון").slice(0, 24),
-        seconds: Math.max(1, Math.min(10000000, Math.floor(best.seconds || 1))),
-        secrets: Math.max(0, Math.min(32, Math.floor(best.secrets || 0))),
-        updatedAt: Math.floor(best.updatedAt || Date.now())
-      }).then(function () {
-        store().set(BEST_KEY, "null");
-        return true;
-      }).catch(function () { return false; });
+    var pending = readBestPending();
+    var eps = Object.keys(pending);
+    if (!eps.length || !user || !db) return Promise.resolve(false);
+    var chain = Promise.resolve(true);
+    eps.forEach(function (ep) {
+      var best = pending[ep];
+      chain = chain.then(function () {
+        return db.collection("leaderboard").doc(best.episode)
+          .collection("entries").doc(user.uid).set({
+            name: String(best.name || "שומר הארכיון").slice(0, 24),
+            seconds: Math.max(1, Math.min(10000000, Math.floor(best.seconds || 1))),
+            secrets: Math.max(0, Math.min(32, Math.floor(best.secrets || 0))),
+            updatedAt: Math.floor(best.updatedAt || Date.now())
+          }).then(function () {
+            var cur = readBestPending();
+            delete cur[ep];
+            store().set(BEST_KEY, JSON.stringify(cur));
+            return true;
+          });
+      });
+    });
+    return chain.catch(function () { return false; });
   }
 
   function flush() { return syncNow(); }
@@ -357,7 +376,7 @@
   function submitBest(episode, seconds, secrets) {
     if (!config) return Promise.resolve({ ok: false, status: status, source: "local" });
     var name = (user && user.displayName) || "שומר הארכיון";
-    var prev = readJSON(BEST_KEY, null);
+    var pending = readBestPending();
     var entry = {
       episode: String(episode || "ep1").slice(0, 16),
       seconds: Math.max(1, Math.floor(seconds || 1)),
@@ -365,8 +384,10 @@
       name: String(name).slice(0, 24),
       updatedAt: Date.now()
     };
+    var prev = pending[entry.episode];
     if (!prev || entry.seconds < prev.seconds) {
-      store().set(BEST_KEY, JSON.stringify(entry));
+      pending[entry.episode] = entry;
+      store().set(BEST_KEY, JSON.stringify(pending));
     }
     if (!user) return Promise.resolve({ ok: false, status: status, source: "queued" });
     return flushBest().then(function (sent) {
@@ -408,7 +429,7 @@
     enqueueSave: enqueueSave, flush: flush, syncNow: syncNow,
     submitBest: submitBest,
     pending: pendingCount,
-    _payload: payload
+    _payload: payload, _bestPending: readBestPending
   };
 
   /* Auto-init only on a real hosted page (returning from Google

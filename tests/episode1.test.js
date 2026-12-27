@@ -67,8 +67,11 @@ ok((w.els.scene._paintCalls||0) > 20, 'first frame actually paints scene (paint 
 ok(w.els.zoneBar.children.length === 8, 'zone bar built (refreshUI completed, no missing-id throw)');
 ok(w.els.btnCodeClear.textContent.length > 0, 'code clear button labelled via correct id');
 ok(A.EPISODES.length === 5 && A.EPISODES[0].implemented, 'registry: ep1 implemented');
-ok(A.EPISODES.slice(1).every(e => !e.implemented && e.unlock && e.carryItem !== undefined && e.metaClue),
-  'registry: ep2-5 locked stubs with unlock/carry/meta');
+ok(A.EPISODES[1].implemented && A.EPISODES[1].zones.length === 6 &&
+   A.EPISODES[1].puzzles.length === 11,
+  'registry: ep2 implemented, 6 zones, 10 puzzles + seal door');
+ok(A.EPISODES.slice(2).every(e => !e.implemented && e.unlock && e.carryItem !== undefined && e.metaClue),
+  'registry: ep3-5 locked stubs with unlock/carry/meta');
 ok(A.EPISODES[0].zones.length === 6 && A.EPISODES[0].puzzles.length === 10,
   'registry: ep1 has 6 zones, 10 puzzles');
 ok(w.sandbox.window.ArchiveFirebaseConfig &&
@@ -275,7 +278,7 @@ ok(w3.A.loadSource() === 'corrupt-json', 'corrupt save detected');
 ok(w3.store._d['seventh-archive:v2:slot1'] === '{not json!!', 'corrupt original not deleted');
 ok(Object.keys(w3.store._d).some(k => k.includes('corrupt:slot1')),
   'corrupt save backed up to separate key');
-ok(w3.A.getState().version === 2, 'corrupt save falls back to fresh v2 state');
+ok(w3.A.getState().version === 3, 'corrupt save falls back to fresh v3 state');
 
 /* ---------- readability + bundle ---------- */
 const css = fs.readFileSync(__dirname + '/../styles.css', 'utf8');
@@ -292,10 +295,12 @@ for (const m of css.matchAll(/--([\w-]+):(#[0-9a-f]{6})/gi)) tok[m[1]] = m[2];
   ok(r >= min, 'contrast ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ' >= ' + min);
 });
 ok(/-webkit-text-fill-color/.test(css), 'text-fill-color pinned against host shell');
-/* bundle is a chat artifact, not in the repo: build it on the fly */
-require('child_process').execFileSync('python3', [__dirname + '/../tools/build_chat_bundle.py']);
-const bundle = fs.readFileSync(__dirname + '/../play-in-chat.html', 'utf8');
-fs.unlinkSync(__dirname + '/../play-in-chat.html');
+/* ep2 chat bundle lives outside the repo tree and defaults to ep2 */
+require('child_process').execFileSync('python3',
+  [__dirname + '/../tools/build_chat_bundle.py', '--episode', 'ep2',
+   '--out', __dirname + '/../../episode2/play-in-chat.html']);
+const bundle = fs.readFileSync(__dirname + '/../../episode2/play-in-chat.html', 'utf8');
+ok(bundle.includes("__archiveDefaultEpisode='ep2'"), 'bundle: defaults to ep2 start');
 ok(!bundle.includes('localStorage'), 'bundle: no localStorage string');
 ok(bundle.length < 1024 * 1024, 'bundle under 1MB: ' + bundle.length);
 ok(bundle.includes('shaharworlds.win'), 'bundle: shaharworlds link');
