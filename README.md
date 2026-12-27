@@ -7,7 +7,7 @@
 עומדים על 00:07, פותרים עשר חידות מחוברות, משלימים את הרגע הקפוא של
 המורה, ומוצאים את החותם הראשון ואת התצלום שסבא השאיר.
 
-**איך משחקים:** באתר החי (הקישור יתמלא אחרי הפרסום), או פותחים את
+**איך משחקים:** באתר החי https://seventh-archive.vercel.app , או פותחים את
 `index.html` בדפדפן. גרסת EXE לדסקטופ: `desktop/build_exe.bat`
 (ראו `desktop/README.md`). גרסה 1.0.0. שישה אזורים: שולחן עבודה, קיר שעונים, שולחן סבא,
 פינת תה, חלון ועציץ, המורה והדלת — לשוניות למעלה, חצים, מפה (M) או
@@ -24,8 +24,9 @@
 - **סודות:** שלושה בולי דואר, שעונית ישנה בשעון הגדול, שעון מנגינה,
   כתב סמוי על התצלום (ועוד בורג זהב באתגר).
 - **שמירה:** שלושה מקומות, גרסה 2, מיגרציה מאב־הטיפוס, גיבוי לשמירה
-  פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מוכן
-  כתשתית (`sync.js`, `firestore.rules`) ומחכה לאישור נפרד.
+  פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
+  (Firebase `seventh-archive-40218`, התחברות Google בהגדרות, כללים
+  פורסמו) — אימות התחברות אמיתית של שחר עדיין ממתין.
 - **סדרה:** רישום פרקים (`EPISODES`) עם פרקים 2–5 נעולים כשלד; הוספת
   פרק היא נתונים + סצנה. ראו `docs/EXPANSION.md`.
 
@@ -45,7 +46,7 @@ of Grandfather Eliyahu's teacher, where every clock stands at 00:07,
 solve ten connected puzzles, complete the teacher's frozen moment, and
 find the first seal and the photograph Grandfather left behind.
 
-**How to play:** on the live site (link filled in after publication),
+**How to play:** on the live site https://seventh-archive.vercel.app ,
 or open `index.html` in a browser. Desktop EXE: `desktop/build_exe.bat`
 (see `desktop/README.md`). Version 1.0.0. Six zones — workbench, clock wall,
 Grandfather's desk, tea corner, window & plant, teacher & door — via
@@ -65,9 +66,10 @@ tabs, arrows, the map (M), or touch swipe.
   the melody clock, hidden writing on the photograph (plus a golden
   screw on challenge).
 - **Saving:** three slots, version 2, migration from the prototype,
-  corrupt-save backup with no deletion. Fully offline, no account;
-  cloud sync is ready as infrastructure (`sync.js`, `firestore.rules`)
-  and awaits separate approval.
+  corrupt-save backup with no deletion. Fully offline with no account;
+  cloud sync is wired (Firebase `seventh-archive-40218`, Google sign-in
+  in Settings, rules published) — Shahar's real sign-in verification
+  is still pending.
 - **Series:** an episode registry (`EPISODES`) with episodes 2–5 as
   locked stubs; adding an episode is data + scene. See
   `docs/EXPANSION.md`.

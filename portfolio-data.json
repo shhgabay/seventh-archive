@@ -1,1 +1,16 @@
-{"category":"games","cloudSync":"prepared-not-live","description":"סדרת חדרי בריחה לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, ושעונית החתולה. פרק 1, חדר השען, זמין; פרקים 2–5 בדרך.","descriptionEn":"An escape-room series for kids and adults: an archive of rooms lost from time, seven seals, and Shaonit the cat. Episode 1, The Clockmaker's Room, is out; episodes 2-5 are coming.","episode":1,"notes":"Fill projectUrl with the live Vercel URL and projectUrl2 with the GitHub repo after publication. Add to ShaharWorlds portfolio only with Shahar's approval.","projectUrl":null,"projectUrl2":null,"projectUrl3":"https://shaharworlds.win/","status":"pending-publication","title":"הארכיון השביעי","titleEn":"The Seventh Archive","version":"1.0.0","videoUrl":null}
+{
+  "category": "games",
+  "cloudSync": "enabled-pending-signin-verification",
+  "description": "סדרת חדרי בריחה לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, ושעונית החתולה. פרק 1, חדר השען, זמין; פרקים 2–5 בדרך.",
+  "descriptionEn": "An escape-room series for kids and adults: an archive of rooms lost from time, seven seals, and Shaonit the cat. Episode 1, The Clockmaker's Room, is out; episodes 2-5 are coming.",
+  "episode": 1,
+  "notes": "Episode 1 live. Firebase seventh-archive-40218 wired (Google Auth, Firestore rules published); real sign-in verification by Shahar pending. Add to ShaharWorlds portfolio only with Shahar's approval.",
+  "projectUrl": "https://seventh-archive.vercel.app",
+  "projectUrl2": "https://github.com/shhgabay/seventh-archive",
+  "projectUrl3": "https://shaharworlds.win/",
+  "status": "published",
+  "title": "הארכיון השביעי",
+  "titleEn": "The Seventh Archive",
+  "version": "1.0.0",
+  "videoUrl": null
+}

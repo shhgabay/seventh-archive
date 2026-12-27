@@ -43,16 +43,32 @@ ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
 
 const vercel = JSON.parse(read("vercel.json"));
 ok(vercel.buildCommand.includes("make_icons.py"), "vercel builds icons");
-ok(JSON.stringify(vercel.rewrites).includes("seventh-archive.firebaseapp.com"),
-   "auth rewrite placeholder seventh-archive");
+ok(JSON.stringify(vercel.rewrites).includes("seventh-archive-40218.firebaseapp.com"),
+   "auth rewrite to seventh-archive-40218");
 
 const portfolio = JSON.parse(read("portfolio-data.json"));
-ok(portfolio.projectUrl === null && portfolio.status === "pending-publication",
-   "portfolio links honest pending");
+ok(portfolio.projectUrl === "https://seventh-archive.vercel.app" &&
+   portfolio.projectUrl2 === "https://github.com/shhgabay/seventh-archive" &&
+   portfolio.status === "published" &&
+   portfolio.cloudSync === "enabled-pending-signin-verification",
+   "portfolio real links, cloud pending sign-in verification");
 ok(portfolio.projectUrl3 === "https://shaharworlds.win/", "portfolio worlds link");
 
-ok(read("firebase-config.js").includes("ArchiveFirebaseConfig = null"),
-   "firebase config null ready");
+const fbConfig = read("firebase-config.js");
+ok(fbConfig.includes('projectId: "seventh-archive-40218"') &&
+   fbConfig.includes("seventh-archive-40218.firebaseapp.com"),
+   "firebase config wired");
+const sync = read("sync.js");
+ok(sync.includes("signInWithRedirect") && sync.includes("leaderboard") &&
+   sync.includes("conflict-backup") && sync.includes("enqueueSave"),
+   "sync real: redirect sign-in, queue, conflict backup, leaderboard");
+ok(game.includes("המחוג החסר נמצא בכספת") &&
+   game.includes("the missing hand is in the safe") &&
+   !game.includes("מחוג חסר מהמגירה הנעולה"),
+   "objective puzzle 8: hand in safe he/en");
+ok(index.includes('id="btnSync"'), "sign-in button in settings");
+ok(read("README.md").includes("seventh-archive.vercel.app"),
+   "README live link");
 const rules = read("firestore.rules");
 ok(/users\/\{uid\}/.test(rules) || rules.includes("request.auth"), "rules auth scoped");
 

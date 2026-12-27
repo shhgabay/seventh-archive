@@ -1,8 +1,12 @@
 # פרסום הארכיון השביעי / Publishing
 
-מצב: פרק 1, גרסה 1.0.0, מוכן לפרסום באישור שחר (27 בדצמבר 2026).
-הקישורים החיים עדיין ריקים ב־`portfolio-data.json` בכוונה, עד שהפרסום
-באמת קורה.
+מצב: פרק 1, גרסה 1.0.0, פורסם באישור שחר (27 בדצמבר 2026):
+מאגר https://github.com/shhgabay/seventh-archive , אתר חי
+https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
+(Google Auth, Firestore me-west1 production, כללים פורסמו, דומיינים
+מורשים ו־redirect URIs הוגדרו). חיווט הענן בקוד הושלם; אימות
+התחברות Google אמיתית של שחר עדיין ממתין — עד אז לא מכריזים
+שהסנכרון אומת. EXE: שחר בונה ובודק במחשבו.
 
 ## צעדים
 
@@ -13,19 +17,19 @@
    בלי framework. פקודת הבנייה ב־`vercel.json` מייצרת אייקונים
    (`tools/make_icons.py`). מוודאים שהאתר הציבורי נטען, החדר מצטייר
    (לא שחור), הטקסט קריא, וקישור ShaharWorlds נראה.
-3. **Firebase** — פרויקט `seventh-archive` (אם השם תפוס, סיומת).
+3. **Firebase** — פרויקט `seventh-archive-40218` (השם הבסיסי היה תפוס).
    Authentication עם Google, Firestore במצב production, פרסום
    `firestore.rules` כמו שהוא. דומיינים מורשים: דומיין Vercel הציבורי
    וגם דומייני התצוגה המקדימה. **קריטי, לקח מנעם:** ב־Google Cloud
    Console, בלקוח OAuth של Web, מוסיפים מראש Authorized redirect
    URIs לכל דומיין: `https://<domain>/__/auth/handler` — אחרת מקבלים
    `redirect_uri_mismatch`. ה־rewrite ב־`vercel.json` כבר מפנה
-   `/__/auth/` ל־`seventh-archive.firebaseapp.com`; אם שם הפרויקט
-   שונה, מעדכנים אותו.
-4. **חיווט ענן** — ממלאים `firebase-config.js` בקונפיג הציבורי,
-   משלימים את מימוש ההעלאה ב־`sync.js` (כרגע שלד שקט מקומי־בלבד),
-   בודקים התחברות Google אמיתית וסנכרון, ורק אז מכריזים שהענן חי.
-   עד אז המשחק שלם אופליין ובלי חשבון.
+   `/__/auth/` ל־`seventh-archive-40218.firebaseapp.com`.
+4. **חיווט ענן** — הושלם: `firebase-config.js` מלא, `sync.js` מממש
+   העלאה/הורדה offline-first עם תור, קונפליקט לפי `updatedAt` וגיבוי
+   מקומי, כפתור התחברות בהגדרות ולוח זמנים מיטבי. נותר: שחר מתחבר
+   באתר החי ומוודא סנכרון; רק אז מכריזים שהענן אומת. המשחק שלם
+   אופליין ובלי חשבון בכל מקרה.
 5. **EXE** — שחר בונה במחשבו עם `desktop/build_exe.bat` ובודק פתיחה
    ואופליין. לא מכריזים מוכן לפני הבדיקה שלו.
 6. **פורטפוליו** — מעדכנים `portfolio-data.json` בקישורים האמיתיים;
@@ -38,13 +42,11 @@
 - אחרי פרסום פרק 1 עוצרים, ופרק 2 נבנה באישור נפרד.
 - כל שחרור שמשנה את מעטפת האתר מעלה `CACHE_VERSION` ב־`sw.js`.
 
-Status: episode 1, v1.0.0, approved for publication by Shahar
-(27 Dec 2026). Live links stay empty in `portfolio-data.json` until
-publication actually happens. Steps: GitHub repo
-`shhgabay/seventh-archive`, Vercel project (icons built by
-`tools/make_icons.py`), Firebase project + Google auth + published
-`firestore.rules`, authorized domains AND OAuth redirect URIs
-(`https://<domain>/__/auth/handler`, the Noam lesson), wire
-`firebase-config.js` + finish `sync.js` upload, verify real sign-in,
-Shahar builds/tests the EXE, then portfolio data. Nothing is deleted
-without explicit approval; ShaharWorlds link stays visible everywhere.
+Status: episode 1, v1.0.0, published with Shahar's approval
+(27 Dec 2026): repo `shhgabay/seventh-archive`, live site
+https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
+(Google auth, Firestore me-west1, rules published, authorized domains
+AND OAuth redirect URIs set). Cloud wiring in code is complete;
+Shahar's real Google sign-in verification is still pending, as is his
+EXE build/test. Nothing is deleted without explicit approval;
+ShaharWorlds link stays visible everywhere.

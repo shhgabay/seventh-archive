@@ -71,9 +71,30 @@ ok(A.EPISODES.slice(1).every(e => !e.implemented && e.unlock && e.carryItem !== 
   'registry: ep2-5 locked stubs with unlock/carry/meta');
 ok(A.EPISODES[0].zones.length === 6 && A.EPISODES[0].puzzles.length === 10,
   'registry: ep1 has 6 zones, 10 puzzles');
-ok(w.sandbox.window.ArchiveFirebaseConfig === null, 'firebase config null (no project)');
-ok(w.sandbox.window.ArchiveSync.isLocalOnly() &&
-   w.sandbox.window.ArchiveSync.status() === 'local-only', 'sync guarded local-only');
+ok(w.sandbox.window.ArchiveFirebaseConfig &&
+   w.sandbox.window.ArchiveFirebaseConfig.projectId === 'seventh-archive-40218',
+   'firebase config wired to seventh-archive-40218');
+ok(w.sandbox.window.ArchiveSync.isConfigured() &&
+   !w.sandbox.window.ArchiveSync.isLocalOnly() &&
+   w.sandbox.window.ArchiveSync.status() === 'configured-not-signed-in',
+   'sync configured, guarded until sign-in (no SDK in test host)');
+ok(w.els.btnSync.textContent.includes('Google') && !w.els.btnSync.disabled,
+   'sign-in button visible in settings');
+ok(w.els.syncStatus.textContent.length > 10, 'sync status label he shown');
+ok(w.sandbox.window.ArchiveSync.statusLabel('en').includes('Google'),
+   'sync status label en');
+const _pay = w.sandbox.window.ArchiveSync._payload(
+  {version:2, episode:'ep1', zone:'desk', inventory:['hand'], flags:{a:true},
+   journal:['start'], hintsUsed:1, secretsFound:[], playSeconds:10,
+   completed:false, settings:{lang:'he'}, updatedAt:123, started:true, selected:'hand'});
+ok(Object.keys(_pay).sort().join(',') ===
+   'completed,episode,flags,hintsUsed,inventory,journal,playSeconds,secretsFound,settings,updatedAt,version,zone',
+   'sync payload exactly matches firestore.rules fields');
+ok(w.sandbox.window.ArchiveSync.enqueueSave(1,
+   {episode:'ep1', zone:'desk', inventory:[], flags:{}, journal:[],
+    settings:{}, updatedAt:999}).queued &&
+   w.sandbox.window.ArchiveSync.pending() === 1,
+   'offline-first queue holds save before sign-in');
 ok(w.sandbox.window.ArchiveSave.persistent === true, 'save backend persistent in test');
 
 /* ---------- intro + puzzle 1 ---------- */

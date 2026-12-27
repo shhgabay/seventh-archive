@@ -1,1 +1,58 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"python3 tools/make_icons.py || python tools/make_icons.py || echo 'WARNING: icon generation failed - SVG favicon fallback still works, check the build log'","framework":null,"headers":[{"headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"},{"key":"Service-Worker-Allowed","value":"/"}],"source":"/sw.js"},{"headers":[{"key":"Content-Type","value":"application/manifest+json; charset=utf-8"},{"key":"Cache-Control","value":"public, max-age=3600"}],"source":"/manifest.webmanifest"},{"headers":[{"key":"Cache-Control","value":"public, max-age=86400"}],"source":"/icons/(.*)"},{"headers":[{"key":"Cache-Control","value":"no-cache"}],"source":"/(.*).html"}],"outputDirectory":".","rewrites":[{"destination":"https://seventh-archive.firebaseapp.com/__/auth/:path*","source":"/__/auth/:path*"}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python3 tools/make_icons.py || python tools/make_icons.py || echo 'WARNING: icon generation failed - SVG favicon fallback still works, check the build log'",
+  "framework": null,
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ],
+      "source": "/sw.js"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ],
+      "source": "/manifest.webmanifest"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ],
+      "source": "/icons/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ],
+      "source": "/(.*).html"
+    }
+  ],
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "destination": "https://seventh-archive-40218.firebaseapp.com/__/auth/:path*",
+      "source": "/__/auth/:path*"
+    }
+  ]
+}

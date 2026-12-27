@@ -15,7 +15,7 @@
  */
 "use strict";
 
-const CACHE_VERSION = "seventh-archive-v1.0.0-1";
+const CACHE_VERSION = "seventh-archive-v1.0.0-2";
 const SHELL = [
   "./",
   "./index.html",

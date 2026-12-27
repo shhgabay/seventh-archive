@@ -133,8 +133,8 @@ he: { dir: "rtl", title: "הארכיון השביעי", room: "פרק 1 · חד�
   diffNames: { assist: "עזרה לילדים 🐱", normal: "רגיל", challenge: "אתגר" },
   textNames: ["רגיל", "גדול"], slots: "מקומות שמירה (לחיצה = טעינה)",
   slot: "מקום ", slotEmpty: "ריק", slotLoaded: "השמירה נטענה. ברוכים השבים לארכיון.",
-  syncLocal: "שמירה: במכשיר הזה בלבד (אין עדיין פרויקט ענן). המשחק שלם בלי חשבון ובלי רשת.",
-  syncCloud: "שמירה: במכשיר, וסנכרון ענן כשמחוברים.",
+  syncLabel: "סנכרון ענן", signIn: "התחברות לחשבון Google", signOut: "התנתקות",
+  syncDownloaded: "ההתקדמות מהענן נטענה. ברוכים השבים לארכיון.",
   completeTitle: "החותם הראשון במקומו!",
   freeRoam: "להמשיך לחקור את החדר", again: "לשחק שוב מהתחלה", nextEp: "הפרק הבא: הרכבת של חצות",
   selected: "ביד: ", useOn: "עכשיו לחצו על המקום להשתמש בו",
@@ -156,7 +156,7 @@ he: { dir: "rtl", title: "הארכיון השביעי", room: "פרק 1 · חד�
     "קראו את הפתק שנפל, והקישו על ארבעת שעוני הצליל מהנמוך לגבוה",
     "פתחו את קופסת התה בקוד הצבעים של הכוסות, מהקטנה לגדולה",
     "קחו מקופסת התה את מפתח הברזל ואת הפתק של סבא",
-    "תקנו את שעון הכיס: מחוג חסר מהמגירה הנעולה, וכיוון לשעת החריטה",
+    "תקנו את שעון הכיס: המחוג החסר נמצא בכספת, ואחר כך כוונו לשעת החריטה",
     "רגע האמת: הניחו את שעון הכיס המתקתק ביד המורה הקפואה",
     "פתחו את המגירה הנסתרת מתחת לשולחן סבא",
     "הכניסו את החותם לשקע בדלת הארכיון"],
@@ -333,8 +333,8 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
   diffNames: { assist: "Kids' assist 🐱", normal: "Normal", challenge: "Challenge" },
   textNames: ["Normal", "Large"], slots: "Save slots (tap to load)",
   slot: "Slot ", slotEmpty: "empty", slotLoaded: "Save loaded. Welcome back to the archive.",
-  syncLocal: "Saving: on this device only (no cloud project yet). The game is complete without an account or network.",
-  syncCloud: "Saving: on this device, with cloud sync when signed in.",
+  syncLabel: "Cloud sync", signIn: "Sign in with Google", signOut: "Sign out",
+  syncDownloaded: "Cloud progress loaded. Welcome back to the archive.",
   completeTitle: "The first seal is in place!",
   freeRoam: "Keep exploring the room", again: "Play again from the start", nextEp: "Next episode: The Midnight Train",
   selected: "Holding: ", useOn: "Now tap where to use it",
@@ -356,7 +356,7 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
     "Read the fallen note, then tap the four sound-clocks from low to high",
     "Open the tea box with the cups' color code, smallest to largest",
     "Take the iron key and Grandfather's note from the tea box",
-    "Repair the pocket watch: missing hand from the locked drawer, set to the engraved time",
+    "Repair the pocket watch: the missing hand is in the safe, then set it to the engraved time",
     "The moment of truth: place the ticking pocket watch in the frozen teacher's hand",
     "Open the hidden drawer under Grandfather's desk",
     "Place the seal into the archive door socket"],
@@ -523,7 +523,7 @@ function freshState() {
   return { version: 2, episode: "ep1", started: false, introSeen: false,
     zone: "workbench", inventory: [], selected: null, flags: {},
     journal: ["start"], hintsUsed: 0, hintTier: 0, secretsFound: [],
-    playSeconds: 0, completed: false, soundProgress: 0, codeProgress: [],
+    playSeconds: 0, completed: false, soundProgress: 0, codeProgress: [], updatedAt: 0,
     settings: { lang: "he", sound: true, sparkles: true, motion: false,
                 difficulty: "normal", textLarge: false } };
 }
@@ -547,8 +547,9 @@ function t() { return T[S.settings.lang]; }
 function $(id) { return document.getElementById(id); }
 function save() {
   S.version = 2;
+  S.updatedAt = Date.now();
   try { window.ArchiveSave.save(slot, S); } catch (e) {}
-  try { window.ArchiveSync.enqueueSave(S); } catch (e) {}
+  try { window.ArchiveSync.enqueueSave(slot, S); } catch (e) {}
 }
 function has(item) { return S.inventory.indexOf(item) >= 0; }
 function give(item) { if (!has(item)) S.inventory.push(item); }
@@ -784,6 +785,7 @@ function finishEpisode() {
   try {
     best = window.ArchiveSave.recordBest("ep1", Math.max(1, S.playSeconds));
     window.ArchiveSave.unlock("ep2");
+    if (window.ArchiveSync) window.ArchiveSync.submitBest("ep1", best, S.secretsFound.length);
   } catch (e) {}
   sfx("chime");
   setTimeout(function () { sfx("train"); }, 1600);
@@ -1078,8 +1080,12 @@ function refreshUI() {
   $("chkSound").checked = S.settings.sound;
   $("chkAssist").checked = S.settings.sparkles;
   $("chkMotion").checked = S.settings.motion;
-  $("syncStatus").textContent =
-    (window.ArchiveSync && window.ArchiveSync.isLocalOnly()) ? L.syncLocal : L.syncCloud;
+  $("lblSync").textContent = L.syncLabel;
+  $("btnSync").textContent = (window.ArchiveSync && window.ArchiveSync.isSignedIn())
+    ? L.signOut : L.signIn;
+  $("btnSync").disabled = !(window.ArchiveSync && window.ArchiveSync.isConfigured());
+  $("syncStatus").textContent = window.ArchiveSync
+    ? window.ArchiveSync.statusLabel(S.settings.lang) : "";
   $("codeTitle").textContent = L.codeTitle; $("codeText").textContent = L.codeText;
   $("btnCodeClear").textContent = L.codeClear;
   $("btnHourMinus").textContent = L.hourMinus; $("btnHourPlus").textContent = L.hourPlus;
@@ -2480,6 +2486,47 @@ function frame(now) {
     if (se && drawErrors > 2) se.classList.remove("hidden");
   }
 }
+/* ================= cloud sync wiring ================= */
+try {
+  if (window.ArchiveSync) {
+    window.ArchiveSync.setHooks({
+      getLocal: function (n) {
+        if (n === slot) return S;
+        var r = window.ArchiveSave.load(n);
+        return r.state;
+      },
+      applyCloud: function (n, cloud) {
+        var merged = Object.assign(freshState(), cloud);
+        merged.settings = Object.assign(freshState().settings, cloud.settings || {});
+        merged.flags = cloud.flags || {};
+        merged.inventory = cloud.inventory || [];
+        merged.journal = cloud.journal || ["start"];
+        merged.secretsFound = cloud.secretsFound || [];
+        merged.selected = null; merged.soundProgress = 0; merged.codeProgress = [];
+        merged.started = true; merged.introSeen = true;
+        if (n === slot) {
+          var lang = S.settings.lang;
+          S = merged; S.settings.lang = lang;
+          lastPuzzle = puzzle();
+          try { window.ArchiveSave.save(slot, S); } catch (e) {}
+          catLead(); refreshUI(); toast(t().syncDownloaded, 5600);
+        } else {
+          try { window.ArchiveSave.save(n, merged); } catch (e) {}
+        }
+      }
+    });
+    window.ArchiveSync.onStatus(function () {
+      try { refreshUI(); } catch (e) {}
+    });
+  }
+} catch (e) {}
+$("btnSync").addEventListener("click", function () {
+  if (!window.ArchiveSync) return;
+  var p = window.ArchiveSync.isSignedIn()
+    ? window.ArchiveSync.signOut() : window.ArchiveSync.signIn();
+  if (p && p.then) p.then(function () { refreshUI(); });
+});
+
 /* ================= init ================= */
 if (hadSave) $("btnContinue").classList.remove("hidden");
 catLead(); catPos = { x: catTarget.x, y: catTarget.y };
