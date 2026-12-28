@@ -15,23 +15,28 @@ set PY=
 py -3 --version >nul 2>nul && set PY=py -3
 if not defined PY python --version >nul 2>nul && set PY=python
 if not defined PY goto nopython
-echo [1/4] Python found:
+echo [1/5] Python found:
 %PY% --version
 echo.
 
-echo [2/4] Installing build tools (pyinstaller, pywebview)...
+echo [2/5] Installing build tools (pyinstaller, pywebview)...
 %PY% -m pip install --upgrade pyinstaller pywebview
 if errorlevel 1 goto failed
 echo.
 
-echo [3/4] Generating icons...
+echo [3/5] Generating icons...
 %PY% "..\tools\make_icons.py"
 if errorlevel 1 goto failed
 echo.
 
-echo [4/4] Building the EXE (one file, no console window)...
+echo [4/5] Generating Windows Version Info (2.0.0, ShaharWorlds)...
+%PY% -c "import archive_desktop; archive_desktop.write_version_file('version_info.txt')"
+if errorlevel 1 goto failed
+echo.
+echo [5/5] Building the EXE (one file, no console window)...
 %PY% -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --name SeventhArchive ^
+  --version-file version_info.txt ^
   --icon "..\icons\archive.ico" ^
   --add-data "..\index.html;." ^
   --add-data "..\styles.css;." ^

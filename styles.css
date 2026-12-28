@@ -167,3 +167,19 @@ body.ep4 .panel{background:linear-gradient(#5d3a54,#33202e)}
 body.ep4 .episodeRow{background:#33202e}
 body.ep4 .journalEntry{background:#33202e}
 body.ep4 .journalEntry.meta{background:#14302a}
+
+/* ---------- episode 5 finale (cold mirror workshop warming to gold) ---------- */
+body.ep5 #stageWrap{background:linear-gradient(#26324a,#101623)}
+body.ep5 #scene{background:linear-gradient(#26324a,#101623)}
+body.ep5 #topbar{background:linear-gradient(#2e3a52,#171e2e)}
+body.ep5 #zoneBar{background:linear-gradient(#171e2e,#101623)}
+body.ep5 .panel{background:linear-gradient(#33415e,#1a2236)}
+body.ep5 .episodeRow{background:#1a2236}
+body.ep5 .journalEntry{background:#1a2236}
+body.ep5 .journalEntry.meta{background:#14302a}
+#episodesSummary,#completeSeriesTotals{color:var(--ink-soft)!important;-webkit-text-fill-color:var(--ink-soft);font-weight:700;line-height:1.65}
+#choicePanel .panel{max-width:620px}
+#choicePanel button{display:block;margin:12px auto;width:min(430px,94%);min-height:60px}
+#creditsText,#completeCredits{white-space:pre-line;text-align:start;line-height:1.8}
+#creditsPanel .closePanel{display:block;margin:16px auto 0;width:min(300px,90%)}
+#startSeriesLine{font-weight:700}

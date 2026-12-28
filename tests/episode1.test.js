@@ -72,8 +72,8 @@ ok(A.EPISODES[1].implemented && A.EPISODES[1].zones.length === 6 &&
   'registry: ep2 implemented, 6 zones, 10 puzzles + seal door');
 ok(A.EPISODES[2].implemented && A.EPISODES[2].zones.length === 6 &&
    A.EPISODES[3].implemented && A.EPISODES[3].zones.length === 6 &&
-   !A.EPISODES[4].implemented && A.EPISODES[4].unlock && A.EPISODES[4].metaClue,
-  'registry: ep3+ep4 implemented, ep5 locked stub with unlock/carry/meta');
+   A.EPISODES[4].implemented && A.EPISODES[4].directStart && A.EPISODES[4].unlock && A.EPISODES[4].metaClue,
+  'registry: ep3+ep4 implemented, ep5 finale implemented with unlock/carry/meta');
 ok(A.EPISODES[0].zones.length === 6 && A.EPISODES[0].puzzles.length === 10,
   'registry: ep1 has 6 zones, 10 puzzles');
 ok(w.sandbox.window.ArchiveFirebaseConfig &&
@@ -280,7 +280,7 @@ ok(w3.A.loadSource() === 'corrupt-json', 'corrupt save detected');
 ok(w3.store._d['seventh-archive:v2:slot1'] === '{not json!!', 'corrupt original not deleted');
 ok(Object.keys(w3.store._d).some(k => k.includes('corrupt:slot1')),
   'corrupt save backed up to separate key');
-ok(w3.A.getState().version === 5, 'corrupt save falls back to fresh v5 state');
+ok(w3.A.getState().version === 6, 'corrupt save falls back to fresh v6 state');
 
 /* ---------- readability + bundle ---------- */
 const css = fs.readFileSync(__dirname + '/../styles.css', 'utf8');

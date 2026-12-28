@@ -5,8 +5,8 @@
 הארכיון השביעי בנוי כסדרה, לא כמשחק יחיד. הוספת פרק חדש היא **נתונים + סצנה**,
 בלי לשכתב את המנוע:
 
-1. **רישום פרק** — ב־`game.js`, במערך `EPISODES` קיימות רשומות לכל הפרקים; פרקים 1–4
-   בנויים (`implemented:true`), פרק 5 נעול (`implemented:false`). כל רשומה כוללת: `id`, כותרת בעברית ובאנגלית,
+1. **רישום פרק** — ב־`game.js`, במערך `EPISODES` קיימות רשומות לכל הפרקים; כל חמשת הפרקים
+   בנויים (`implemented:true`), עם בחירת פרק לכולם והתחלה ישירה לפרקים 2–5. כל רשומה כוללת: `id`, כותרת בעברית ובאנגלית,
    `zones`, `puzzles`, `carryItem` (חפץ עובר), `metaClue` (רמז על סבא),
    `unlock` (איזה פרק פותח אותו) ותקציר. כדי להפעיל פרק: למלא את הנתונים
    ולסמן `implemented:true`.
@@ -22,8 +22,9 @@
 5. **חפץ עובר** — החפץ מפרק קודם (בפרק 1: זכוכית המגדלת, מסומנת בסרט
    זהב/טורקיז בתיק) נשמר בשמירה ועובר הלאה. אם חסר חפץ מפרק קודם,
    הוא מחכה על שולחן הארכיון בכניסה — אי אפשר להיתקע.
-6. **שמירה** — `save.js` ממוספר (v5, התקדמות נפרדת לכל פרק ב־`progress`),
-   שלושה מקומות, זמנים מיטביים ורשימת פרקים פתוחים, מיגרציה מ־v2/v3/v4.
+6. **שמירה** — `save.js` ממוספר (v6, התקדמות נפרדת לכל פרק ב־`progress`),
+   שלושה מקומות, זמנים מיטביים ורשימת פרקים פתוחים, מיגרציה מ־v2/v3/v4/v5
+   השומרת את התקדמות פרקים 1–4.
    ה־payload לענן נשאר בדיוק בשדות `firestore.rules` שפורסמו (גרסה 2
    ב־payload, שדה `episode` מבדיל בין פרקים).
 7. **ענן** — `sync.js` + `firebase-config.js` (מחובר ל־`seventh-archive-40218`) +
@@ -47,7 +48,8 @@ The Seventh Archive is built as a series, not a single game. Adding an
 episode is **data + scene**, with no engine rewrite:
 
 1. **Episode registry** — `EPISODES` in `game.js` holds entries for all episodes;
-   1-4 are built (`implemented:true`), 5 locked (`implemented:false`): `id`, Hebrew/English
+   all five are built (`implemented:true`), with chapter select for all
+   and direct start for episodes 2-5: `id`, Hebrew/English
    title, `zones`, `puzzles`, `carryItem`, `metaClue`, `unlock`, blurb.
    To ship one, fill in its data and set `implemented:true`.
 2. **Zones & hotspots** — add a hotspot map like episode 1's `HOTSPOTS`
@@ -63,8 +65,9 @@ episode is **data + scene**, with no engine rewrite:
 5. **Carry item** — the previous episode's item (episode 1: the
    magnifying glass) persists in the save. A missing carry item waits
    on the archive table at the entrance, so nobody gets stuck.
-6. **Save** — versioned v5 in `save.js` (per-episode `progress` snapshots):
-   three slots, best times, unlocked episodes, v2/v3/v4 migration. The cloud
+6. **Save** — versioned v6 in `save.js` (per-episode `progress` snapshots):
+   three slots, best times, unlocked episodes, v2/v3/v4/v5 migration
+   preserving episodes 1-4 progress. The cloud
    payload stays exactly on the published `firestore.rules` fields
    (payload version 2, `episode` distinguishes chapters).
 7. **Cloud** — `sync.js` + `firebase-config.js` (wired to
@@ -84,3 +87,14 @@ episode is **data + scene**, with no engine rewrite:
 - Shaonit in every episode; a visible https://shaharworlds.win/ link
   in every episode.
 - Stop for Shahar's approval after every episode.
+
+### עונה שנייה / Season 2 hook
+
+פרק 5 מסתיים עם שקע שמיני ומפתח כוכב קטן ששעונית מביאה. עונה שנייה
+אפשרית בלי לשכתב מנוע: רשומת פרק חדשה ב־`EPISODES`, אזורים, חידות
+וסצנה — בדיוק כמו פרקים 1–5. השאלה הפתוחה: מי בנה את הארכיון לפני סבא.
+
+Episode 5 ends with an eighth socket and a little star key from Shaonit.
+A second season needs no engine rewrite: one new `EPISODES` entry, zones,
+puzzles and a scene — exactly like episodes 1-5. The open question: who
+built the archive before Grandfather.

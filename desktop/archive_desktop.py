@@ -32,10 +32,63 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.3.0"
+VERSION = "2.0.0"
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
                   "sync.js", "firebase-config.js", "manifest.webmanifest"]
+
+# Windows Version Info (file properties / hover tooltip in Explorer).
+# build_exe.bat generates version_info.txt from this via
+# write_version_file() and passes it to PyInstaller --version-file,
+# so the EXE itself carries description/company/version/product/
+# copyright. Keep in step with VERSION above.
+VERSION_INFO = {
+    "FileDescription": "הארכיון השביעי — סדרת חדרי בריחה מלאה בחמישה פרקים",
+    "CompanyName": "ShaharWorlds",
+    "FileVersion": VERSION,
+    "ProductVersion": VERSION,
+    "ProductName": "הארכיון השביעי",
+    "LegalCopyright": "Copyright (c) 2026 ShaharWorlds",
+    "InternalName": "SeventhArchive",
+    "OriginalFilename": "SeventhArchive.exe",
+}
+
+
+def version_file_text():
+    """PyInstaller --version-file content (VSVersionInfo resource)."""
+    parts = [int(x) for x in VERSION.split(".")] + [0]
+    quad = tuple(parts[:4])
+    strings = ",\n".join(
+        "        StringStruct(u'%s', u'%s')" % (k, v.replace("'", "\\'"))
+        for k, v in VERSION_INFO.items())
+    return """VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=%r,
+    prodvers=%r,
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+      StringTable(
+        u'040904B0',
+        [%s])
+      ]),
+    VarFileInfo([VarStruct(u'Translation', [1033, 1200])])
+  ]
+)
+""" % (quad, quad, strings)
+
+
+def write_version_file(path):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(version_file_text())
+    return path
 
 
 def data_dir():
@@ -142,7 +195,9 @@ def selftest(root):
                 print("  FAIL %-24s %s" % (name, exc))
     finally:
         server.shutdown()
-    print("SELFTEST", "PASS" if ok else "FAIL", "version", VERSION)
+    print("SELFTEST", "PASS" if ok else "FAIL", "version", VERSION,
+          "company", VERSION_INFO["CompanyName"],
+          "product", VERSION_INFO["ProductName"])
     return 0 if ok else 1
 
 

@@ -94,10 +94,10 @@
 
   /* Payload exactly matching published firestore.rules validSave():
      same field set, version pinned to 2 (the published rules require
-     version == 2; the local save is v5 and is never sent as-is).
-     The episode field ("ep1".."ep4") distinguishes chapters;
+     version == 2; the local save is v6 and is never sent as-is).
+     The episode field ("ep1".."ep5") distinguishes chapters;
      leaderboard entries go to leaderboard/{episode}/entries/{uid},
-     so episode 4 needs no rules change. */
+     so episode 5 (leaderboard/ep5) needs no rules change. */
   function payload(state) {
     state = state || {};
     function strList(v, max) {

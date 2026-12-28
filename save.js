@@ -1,10 +1,11 @@
 "use strict";
-/* הארכיון השביעי — versioned save system (v5), 3 slots + best times.
-   v5 keeps a per-episode progress snapshot (progress.ep1/ep2/ep3/ep4)
-   so earlier episodes' progress, bests and secrets survive playing
-   episode 4. Migrates v4 (episodes 1-3), v3 (episodes 1-2), v2
-   episode-1 saves and the
-   stage-0 prototype save, preserving every snapshot in place.
+/* הארכיון השביעי — versioned save system (v6), 3 slots + best times.
+   v6 keeps a per-episode progress snapshot (progress.ep1..ep5) so
+   episodes 1-4 progress, bests and secrets survive the episode-5
+   finale (and replaying any chapter). Migrates v5 (episodes 1-4,
+   every snapshot preserved exactly), v4 (episodes 1-3), v3
+   (episodes 1-2), v2 episode-1 saves and the stage-0 prototype
+   save, preserving every snapshot in place.
    Safe storage: every access is guarded; if the browser blocks storage the
    game keeps playing from memory. Corrupt saves are copied to a backup key
    and never deleted. Storage keys keep the v2 prefix so existing slots
@@ -57,7 +58,7 @@
     (p.journal || []).forEach(function (j) { if (journal.indexOf(j) < 0) journal.push(j); });
     var settings = p.settings || {};
     return {
-      version: 5, episode: "ep1", migratedFrom: "prototype-v1", progress: {},
+      version: 6, episode: "ep1", migratedFrom: "prototype-v1", progress: {},
       started: !!p.started, introSeen: !!p.started, zone: "workbench",
       inventory: inv, selected: null, flags: flags, journal: journal,
       hintsUsed: p.hintsUsed || 0, hintTier: 0,
@@ -73,7 +74,7 @@
     };
   }
 
-  /* v2 (episode 1 only) -> v5: wrap current fields as the ep1 snapshot,
+  /* v2 (episode 1 only) -> v6: wrap current fields as the ep1 snapshot,
      preserving inventory, flags, journal, secrets, time and completion. */
   function snapshotOf(d) {
     return {
@@ -91,7 +92,7 @@
     if (!d || d.version !== 2) return null;
     var out = {};
     Object.keys(d).forEach(function (k) { out[k] = d[k]; });
-    out.version = 5;
+    out.version = 6;
     out.episode = d.episode || "ep1";
     out.progress = {};
     out.progress[out.episode] = snapshotOf(d);
@@ -99,21 +100,23 @@
     return out;
   }
 
-  /* v3 (episodes 1-2) / v4 (episodes 1-3) -> v5: same shape; keep
-     every per-episode snapshot exactly as stored, just stamp the
+  /* v3 (episodes 1-2) / v4 (episodes 1-3) / v5 (episodes 1-4) -> v6:
+     same shape; keep every per-episode snapshot exactly as stored
+     (ep1-ep4 progress, secrets, times, completion), just stamp the
      new version. */
   function migrateV3(d) {
-    if (!d || (d.version !== 3 && d.version !== 4)) return null;
+    if (!d || (d.version !== 3 && d.version !== 4 && d.version !== 5)) return null;
     var out = {};
     Object.keys(d).forEach(function (k) { out[k] = d[k]; });
-    out.version = 5;
+    out.version = 6;
     out.episode = d.episode || "ep1";
     out.progress = {};
     if (d.progress) Object.keys(d.progress).forEach(function (k) {
       out.progress[k] = d.progress[k];
     });
     if (!out.progress[out.episode]) out.progress[out.episode] = snapshotOf(d);
-    out.migratedFrom = d.version === 4 ? "save-v4" : "save-v3";
+    out.migratedFrom = d.version === 5 ? "save-v5" :
+      d.version === 4 ? "save-v4" : "save-v3";
     return out;
   }
 
@@ -123,7 +126,10 @@
     if (raw) {
       try {
         var d = JSON.parse(raw);
-        if (d && d.version === 5) return { state: d, source: "slot" + slot };
+        if (d && d.version === 6) return { state: d, source: "slot" + slot };
+        if (d && d.version === 5) {
+          return { state: migrateV3(d), source: "v5-migration" };
+        }
         if (d && d.version === 4) {
           return { state: migrateV3(d), source: "v4-migration" };
         }
@@ -185,18 +191,18 @@
     return b[episode];
   }
   function unlocked() {
-    /* Episodes 2-4 allow direct start with an intro recap (Shahar must
-       be able to play them immediately); finishing the previous episode
-       also unlocks them the story way. Episode 5 stays locked until
-       episode 4 records its unlock. */
+    /* Episodes 2-5 allow direct start with an intro recap (Shahar must
+       be able to play the finale immediately); finishing the previous
+       episode also unlocks them the story way. Chapter select shows
+       all five episodes playable. */
     try {
-      var u = JSON.parse(rawGet(PREFIX + "unlocked") || "[\"ep1\",\"ep2\",\"ep3\",\"ep4\"]");
-      if (u.indexOf("ep1") < 0) u.push("ep1");
-      if (u.indexOf("ep2") < 0) u.push("ep2");
-      if (u.indexOf("ep3") < 0) u.push("ep3");
-      if (u.indexOf("ep4") < 0) u.push("ep4");
+      var u = JSON.parse(rawGet(PREFIX + "unlocked") ||
+        "[\"ep1\",\"ep2\",\"ep3\",\"ep4\",\"ep5\"]");
+      ["ep1", "ep2", "ep3", "ep4", "ep5"].forEach(function (ep) {
+        if (u.indexOf(ep) < 0) u.push(ep);
+      });
       return u;
-    } catch (e) { return ["ep1", "ep2", "ep3", "ep4"]; }
+    } catch (e) { return ["ep1", "ep2", "ep3", "ep4", "ep5"]; }
   }
   function unlock(episode) {
     var u = unlocked();
@@ -209,7 +215,8 @@
     bestTimes: bestTimes, recordBest: recordBest,
     unlocked: unlocked, unlock: unlock,
     migratePrototype: migratePrototype, migrateV2: migrateV2,
-    migrateV3: migrateV3, migrateV4: migrateV3, snapshotOf: snapshotOf,
+    migrateV3: migrateV3, migrateV4: migrateV3, migrateV5: migrateV3,
+    snapshotOf: snapshotOf,
     persistent: !!backend, PREFIX: PREFIX, PROTO_KEY: PROTO_KEY,
     _rawGet: rawGet, _rawSet: rawSet
   };

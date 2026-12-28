@@ -1,15 +1,17 @@
 # פרסום הארכיון השביעי / Publishing
 
-מצב: פרקים 1–3 חיים בגרסה 1.2.0. פרק 4 נבנה מקומית בגרסה 1.3.0 וטרם
-נדחף או פורסם — דחיפה ופריסה רק באישור שחר אחרי שישחק. כללי Firestore
-שפורסמו לא השתנו; ה־payload של פרק 4 תואם אותם (אותם שדות, `episode`
-מבדיל, לוח זמנים ב־`leaderboard/ep4/entries`).
+מצב: הסדרה המלאה, פרקים 1–5, בגרסה 2.0.0 נבנתה מקומית וטרם נדחפה או
+פורסמה — דחיפה ופריסה רק באישור שחר אחרי שישחק. כללי Firestore שפורסמו
+לא השתנו; ה־payload של פרק 5 תואם אותם (אותם שדות, `episode` מבדיל,
+לוח זמנים ב־`leaderboard/ep5/entries`). שמירה מקומית גרסה 6 עם מיגרציה
+מ־v5 השומרת את התקדמות פרקים 1–4.
 מאגר https://github.com/shhgabay/seventh-archive , אתר חי
 https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 (Google Auth, Firestore me-west1 production, כללים פורסמו, דומיינים
 מורשים ו־redirect URIs הוגדרו). חיווט הענן בקוד הושלם; אימות
 התחברות Google אמיתית של שחר עדיין ממתין — עד אז לא מכריזים
-שהסנכרון אומת. EXE: שחר בונה ובודק במחשבו.
+שהסנכרון אומת. EXE: שחר בונה ובודק במחשבו; הבנייה מייצרת Windows Version Info
+(ShaharWorlds, 2.0.0, הארכיון השביעי) דרך `--version-file`.
 
 ## צעדים
 
@@ -45,11 +47,12 @@ https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 - אחרי כל פרק עוצרים לאישור שחר; הפרק הבא נבנה באישור נפרד.
 - כל שחרור שמשנה את מעטפת האתר מעלה `CACHE_VERSION` ב־`sw.js`.
 
-Status: episodes 1-3 live at v1.2.0. Episode 4 is built locally at
-v1.3.0 and not yet pushed or deployed — push/deploy only with Shahar's
-approval after playing. Published Firestore rules are unchanged; the
-ep4 payload matches them (same fields, `episode` distinguishes,
-leaderboard at `leaderboard/ep4/entries`). repo `shhgabay/seventh-archive`, live site
+Status: the complete series, episodes 1-5, at v2.0.0 is built locally
+and not yet pushed or deployed — push/deploy only with Shahar's approval
+after playing. Published Firestore rules are unchanged; the ep5 payload
+matches them (same fields, `episode` distinguishes, leaderboard at
+`leaderboard/ep5/entries`). Local save v6 migrates v5 preserving
+episodes 1-4 progress. repo `shhgabay/seventh-archive`, live site
 https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 (Google auth, Firestore me-west1, rules published, authorized domains
 AND OAuth redirect URIs set). Cloud wiring in code is complete;

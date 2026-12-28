@@ -1,4 +1,4 @@
-# הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות · פרק 3: מצפה הכוכבים · פרק 4: חדר הילדים / The Seventh Archive — Episode 1: The Clockmaker's Room · Episode 2: The Midnight Train Car · Episode 3: The Observatory · Episode 4: The Children's Room
+# הארכיון השביעי — הסדרה המלאה, פרקים 1–5, פרק 5: החדר השביעי / The Seventh Archive — the complete series, episodes 1-5, Episode 5: The Seventh Room
 
 ## עברית
 
@@ -18,16 +18,25 @@
 עיר, ציור סמוי שעדשת הכוכב מגלה, סדר חיות, מנגינה שלמה שצבעיה
 משלימים ציור משפחה, וצעצוע השעון של סבא עם מכתב: ״נכנסתי כדי לקנות
 לכם זמן. אל תבזבזו אותו על פחד״. הילד מחייך בשינה, החותם הרביעי
-והחמישי משתחררים יחד, והדלת השביעית נסדקת.
+והחמישי משתחררים יחד, והדלת השביעית נסדקת. בפרק החמישי והאחרון נכנסים
+לחדר השביעי: הסדנה המקורית של סבא, הפוכה וקרה, שעונים הולכים אחורה וסבא
+אליהו קפוא באמצע סיבוב מפתח. כל החפצים העוברים עובדים שוב — זכוכית
+המגדלת קוראת חריטה הפוכה, מנורת הכרטיסן מגלה טביעות ידיים, עדשת הכוכב
+רואה את הכוכב עומד, וגלגל הנגינה מלמד את הקצב — וביחד הם מרכיבים מפתח
+אחד עם ארבע שיניים של זיכרונות. השעון הגדול מתהפך קדימה, סבא מתעורר,
+ובחירת סיום אחת משתי דרכים טובות נותנת סוף אחר לכל דרך, עם שקע שמיני
+שמחכה לעונה שנייה.
 
-**איך משחקים:** פרקים 1–3 חיים באתר https://seventh-archive.vercel.app
-(גרסה 1.2.0). פרק 4 נבנה מקומית בגרסה 1.3.0 ו**טרם נדחף או פורסם** —
-ממתין לאישור שחר אחרי משחק. פותחים את `index.html` בדפדפן, או את חבילת
-הצ׳אט של פרק 4.
-גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`).
+**איך משחקים:** הסדרה המלאה, פרקים 1–5, בגרסה 2.0.0 נבנתה מקומית
+ו**טרם נדחפה או פורסמה** — ממתינה לאישור שחר אחרי משחק. האתר החי:
+https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן, או את
+חבילת הצ׳אט של פרק 5.
+גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`),
+עם פרטי קובץ Windows (Version Info): תיאור, חברה ShaharWorlds, גרסה
+2.0.0, שם מוצר הארכיון השביעי וזכויות.
 לכל פרק שישה אזורים — לשוניות למעלה, חצים, מפה (M) או החלקה בטאץ׳.
-בחירת פרק: פרקים 1–4 ניתנים למשחק (לפרקים 2–4 אפשר להתחיל גם ישר, עם
-תקציר והחפצים העוברים בתיק), פרק 5 נעול.
+בחירת פרק: כל חמשת הפרקים ניתנים למשחק (לפרקים 2–5 אפשר להתחיל גם ישר,
+עם תקציר והחפצים העוברים בתיק), עם סיכום סדרה: זמן כולל, סודות וחותמות.
 
 - **שליטה מלאה כולל תפריטים:** עכבר/טאץ׳, מקלדת (חצים, Tab, Enter, Esc,
   I תיק, J יומן, H רמז, M מפה), ג׳ויסטיק (D-pad/סטיק, A/B/X/Y/Start).
@@ -42,19 +51,22 @@
   העגול וקו סמוי על מפת הקו; בפרק 3 שלושה בולי כוכבים, קבוצת כוכבים
   בצורת פיל עם משקפי שמש, שעונית על הטלסקופ וחריטת סבא בבסיס הגלובוס;
   בפרק 4 שלושה בולי צעצועים, ציור פיל עם משקפי שמש, שעונית על הכרית
-  ונעם הפיל על אדן החלון (ועוד סוד אתגר בכל פרק).
-- **שמירה:** שלושה מקומות, גרסה 5 עם התקדמות נפרדת לכל פרק, מיגרציה
-  משמירות פרקים 1–3 (גרסאות 2–4) ומאב־הטיפוס, גיבוי לשמירה פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
+  ונעם הפיל על אדן החלון; בפרק 5 שלושה בולי סיום, פיל הפוך במראה,
+  גלריית החדרים ושעונית על ראש השעון הגדול (ועוד סוד אתגר בכל פרק).
+- **שמירה:** שלושה מקומות, גרסה 6 עם התקדמות נפרדת לכל פרק, מיגרציה
+  משמירות פרקים 1–4 (גרסאות 2–5) ומאב־הטיפוס תוך שמירת כל ההתקדמות,
+  גיבוי לשמירה פגומה בלי מחיקה. עובד לגמרי אופליין ובלי חשבון; סנכרון ענן מחובר
   (Firebase `seventh-archive-40218`, התחברות Google בהגדרות, כללים
   פורסמו) — אימות התחברות אמיתית של שחר עדיין ממתין.
-- **סדרה:** רישום פרקים (`EPISODES`); פרקים 1–4 בנויים, פרק 5 נעול
-  כשלד. הוספת פרק היא נתונים + סצנה. ראו `docs/EXPANSION.md`.
+- **סדרה:** רישום פרקים (`EPISODES`); כל חמשת הפרקים בנויים, עם מסך
+  סיום סדרה (זמן כולל, סודות, חותמות), קרדיטים, חופש חקירה וחזרה על
+  פרקים. הוספת פרק היא נתונים + סצנה. ראו `docs/EXPANSION.md`.
 
 **קבצים:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
 (אופליין), `tools/make_icons.py` (אייקונים), `desktop/` (EXE),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/episode5.test.js && node tests/publish.test.js`).
 
 חלק מ־[העולמות של שחר](https://shaharworlds.win/).
 
@@ -79,16 +91,26 @@ a hidden drawing the star lens reveals, an animal order, a whole melody
 whose colors complete a family drawing, and Grandfather's toy clock with
 a letter: "I went in to buy you time. Do not waste it on fear." The child
 smiles in his sleep, the fourth and fifth seals release together, and the
-seventh door cracks open.
+seventh door cracks open. In the fifth and final episode you enter the
+seventh room: Grandfather's original workshop, reversed and cold, clocks
+running backward and Grandfather Eliyahu frozen mid-turn of a key. Every
+carry item works again — the magnifying glass reads a reversed engraving,
+the conductor lantern reveals handprints, the star lens sees the star
+standing still, and the music cylinder teaches the rhythm — and together
+they assemble one key with four memory teeth. The great clock turns
+forward, Grandfather wakes, and a choice between two good ways gives each
+way a different ending, with an eighth socket waiting for a second season.
 
-**How to play:** episodes 1-3 are live at https://seventh-archive.vercel.app
-(version 1.2.0). Episode 4 is built locally at version 1.3.0 and **not yet
-pushed or deployed** — awaiting Shahar's approval after playing. Open
-`index.html` in a browser, or the episode-4 chat bundle. Desktop EXE:
-`desktop/build_exe.bat` (see `desktop/README.md`). Six zones per episode,
-via tabs, arrows, the map (M), or touch swipe. Chapter select: episodes
-1-4 playable (episodes 2-4 also by direct start, with a recap and the
-carry items in your bag), episode 5 locked.
+**How to play:** the complete series, episodes 1-5, at version 2.0.0 is
+built locally and **not yet pushed or deployed** — awaiting Shahar's
+approval after playing. Live site: https://seventh-archive.vercel.app .
+Open `index.html` in a browser, or the episode-5 chat bundle. Desktop EXE:
+`desktop/build_exe.bat` (see `desktop/README.md`), with Windows Version
+Info: description, CompanyName ShaharWorlds, version 2.0.0, ProductName
+הארכיון השביעי and LegalCopyright. Six zones per episode, via tabs,
+arrows, the map (M), or touch swipe. Chapter select: all five episodes
+playable (episodes 2-5 also by direct start, with a recap and the carry
+items in your bag), with a series summary: total time, secrets and seals.
 
 - **Full controls including menus:** mouse/touch, keyboard (arrows, Tab,
   Enter, Esc, I bag, J journal, H hint, M map), gamepad
@@ -107,21 +129,24 @@ carry items in your bag), episode 5 locked.
   constellation with sunglasses, Shaonit on the telescope and Grandfather's
   carving on the globe base; episode 4 has three toy stamps, an elephant
   wall drawing with sunglasses, Shaonit on the pillow and Noam on the
-  windowsill (plus a challenge secret each).
-- **Saving:** three slots, version 5 with per-episode progress, migration
-  from episode 1-3 saves (v2-v4) and the prototype, corrupt-save backup with
-  no deletion. Fully offline with no account;
+  windowsill; episode 5 has three finale stamps, a reversed elephant in
+  the mirror, the gallery of rooms and Shaonit on top of the great clock
+  (plus a challenge secret each).
+- **Saving:** three slots, version 6 with per-episode progress, migration
+  from episode 1-4 saves (v2-v5) and the prototype preserving all progress,
+  corrupt-save backup with no deletion. Fully offline with no account;
   cloud sync is wired (Firebase `seventh-archive-40218`, Google sign-in
   in Settings, rules published) — Shahar's real sign-in verification
   is still pending.
-- **Series:** an episode registry (`EPISODES`); episodes 1-4 built, 5 a
-  locked stub. Adding an episode is data + scene. See
+- **Series:** an episode registry (`EPISODES`); all five episodes built,
+  with a complete-series screen (total time, secrets, seals), credits,
+  free roam and chapter replay. Adding an episode is data + scene. See
   `docs/EXPANSION.md`.
 
 **Files:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
 (offline), `tools/make_icons.py` (icons), `desktop/` (EXE),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/episode5.test.js && node tests/publish.test.js`).
 
 Part of [ShaharWorlds](https://shaharworlds.win/).

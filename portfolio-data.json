@@ -1,16 +1,16 @@
 {
   "category": "games",
   "cloudSync": "enabled-pending-signin-verification",
-  "description": "סדרת חדרי בריחה לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, ושעונית החתולה. פרקים 1–3 חיים; פרק 4, חדר הילדים, נבנה מקומית וטרם נדחף או פורסם.",
-  "descriptionEn": "An escape-room series for kids and adults: an archive of rooms lost from time, seven seals, and Shaonit the cat. Episodes 1-3 are live; episode 4, The Children's Room, is built locally and not yet pushed or deployed.",
-  "episode": 4,
-  "notes": "Episodes 1-3 live at v1.2.0. Episode 4 built locally at v1.3.0, NOT yet pushed or deployed (awaiting Shahar approval after play). Firebase seventh-archive-40218 wired (Google Auth, Firestore rules published; ep4 payload within published rules, leaderboard/ep4); real sign-in verification by Shahar pending. Add to ShaharWorlds portfolio only with Shahar's approval.",
+  "description": "סדרת חדרי בריחה מלאה בחמישה פרקים לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, שעונית החתולה, ופרק סיום שבו כל החפצים העוברים מרכיבים מפתח אחד וסבא אליהו משתחרר. גרסה 2.0.0 נבנתה מקומית וטרם נדחפה או פורסמה.",
+  "descriptionEn": "The complete five-episode escape-room series for kids and adults: an archive of rooms lost from time, seven seals, Shaonit the cat, and a finale where every carry item assembles one key and Grandfather Eliyahu is freed. Version 2.0.0 is built locally and not yet pushed or deployed.",
+  "episode": 5,
+  "notes": "Complete series (episodes 1-5) built locally at v2.0.0, NOT yet pushed or deployed (awaiting Shahar approval after play). Firebase seventh-archive-40218 wired (Google Auth, Firestore rules published; ep5 payload within published rules, leaderboard/ep5); real sign-in verification by Shahar pending. EXE carries Windows Version Info 2.0.0 (ShaharWorlds). Add to ShaharWorlds portfolio only with Shahar's approval.",
   "projectUrl": "https://seventh-archive.vercel.app",
   "projectUrl2": "https://github.com/shhgabay/seventh-archive",
   "projectUrl3": "https://shaharworlds.win/",
   "status": "published",
   "title": "הארכיון השביעי",
   "titleEn": "The Seventh Archive",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "videoUrl": null
 }

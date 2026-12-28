@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות · פרק 3: מצפה הכוכבים · פרק 4: חדר הילדים</title>
-<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה לילדים ולמבוגרים. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים.">
+<title>הארכיון השביעי — הסדרה המלאה · פרק 5: החדר השביעי</title>
+<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה מלאה בחמישה פרקים לילדים ולמבוגרים, גרסה 2.0.0. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים. פרק 5: החדר השביעי — סבא, השעון הגדול שהולך אחורה, ובחירת סיום.">
 <meta name="theme-color" content="#2b1a4d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%232b1e12'/%3E%3Ccircle cx='50' cy='58' r='30' fill='%237a2e2e'/%3E%3Ctext x='50' y='70' font-size='34' text-anchor='middle' fill='%23ffd166' font-family='serif'%3EVII%3C/text%3E%3C/svg%3E">
@@ -44,6 +44,8 @@
         <button id="btnStart" type="button" class="primary"></button>
         <button id="btnContinue" type="button" class="secondary hidden"></button>
         <button id="btnEpisodes" type="button" class="secondary"></button>
+        <button id="btnCredits" type="button" class="secondary"></button>
+        <p id="startSeriesLine" class="controlsNote"></p>
         <p class="controlsNote" id="controlsNote"></p>
         <a class="worldsLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ העולמות של שחר — shaharworlds.win</a>
       </div>
@@ -52,6 +54,7 @@
     <section id="episodesPanel" class="overlay hidden">
       <div class="panel">
         <h2 id="episodesTitle"></h2>
+        <p id="episodesSummary"></p>
         <div id="episodeList"></div>
         <button class="closePanel primary" type="button" data-close="episodesPanel"></button>
       </div>
@@ -134,12 +137,34 @@
       </div>
     </section>
 
+        <section id="choicePanel" class="overlay hidden">
+      <div class="panel startPanel">
+        <div class="sealMark gold">✦</div>
+        <h2 id="choiceTitle"></h2>
+        <p id="choiceText"></p>
+        <button id="btnChoiceKeeper" type="button" class="primary"></button>
+        <button id="btnChoiceHome" type="button" class="secondary"></button>
+        <p class="controlsNote" id="choiceNote"></p>
+      </div>
+    </section>
+
+    <section id="creditsPanel" class="overlay hidden">
+      <div class="panel">
+        <h2 id="creditsTitle"></h2>
+        <p id="creditsText"></p>
+        <a class="worldsLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ העולמות של שחר — shaharworlds.win</a>
+        <button class="closePanel primary" type="button" data-close="creditsPanel"></button>
+      </div>
+    </section>
+
     <section id="completeScreen" class="overlay hidden">
       <div class="panel startPanel">
         <div class="sealMark gold">✦</div>
         <h1 id="completeTitle"></h1>
         <p id="completeText"></p>
         <p id="completeStats"></p>
+        <p id="completeSeriesTotals"></p>
+        <p id="completeCredits" class="controlsNote"></p>
         <button id="btnFreeRoam" type="button" class="primary"></button>
         <button id="btnPlayAgain" type="button" class="secondary"></button>
         <button id="btnNextEpisode" type="button" class="secondary"></button>
@@ -151,7 +176,7 @@
   <footer id="bottombar">
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
-    <span id="versionStamp">v1.3.0</span>
+    <span id="versionStamp">v2.0.0</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>

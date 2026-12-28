@@ -1,13 +1,12 @@
 "use strict";
-/* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות +
-   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים (v1.3.0).
+/* הארכיון השביעי — הסדרה המלאה (v2.0.0): פרק 1 חדר השען, פרק 2 קרון
+   הרכבת של חצות, פרק 3 מצפה הכוכבים, פרק 4 חדר הילדים, פרק 5 החדר
+   השביעי — סיום שבו כל החפצים העוברים מרכיבים מפתח אחד, סבא אליהו
+   משתחרר, ובחירת סיום אחת משתי דרכים טובות פותחת שקע שמיני.
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
-   Adding an episode = one registry entry + its zones/puzzles/scene data;
-   the engine (inventory, journal, hints, controls, save) is shared.
-   Episodes 2-4 unlock choice: playable after the previous episode AND by
+   Episodes 2-5 unlock choice: playable after the previous episode AND by
    direct start with an intro recap (the chat bundle defaults to the new
-   episode), so Shahar can play immediately. Episode 5 stays locked;
-   finishing episode 4 records its unlock. */
+   episode), so Shahar can play immediately. Chapter select: all five. */
 (function () {
 
 /* ================= episode registry ================= */
@@ -47,13 +46,16 @@ var EPISODES = [
     carryItem: "musicCylinder", metaClue: "grandfatherLetter",
     blurb: { he: "צעצוע שעון שלא מודד זמן, אלא זיכרונות.",
              en: "A toy clock that measures memories, not time." } },
-  { id: "ep5", implemented: false, unlock: "ep4",
+  { id: "ep5", implemented: true, unlock: "ep4", directStart: true,
     title: { he: "פרק 5 · החדר השביעי", en: "Episode 5 · The Seventh Room" },
-    zones: ["workshopMirror", "bigClock", "sealSockets", "windowless"],
-    puzzles: ["sealOrder", "handprints", "buildKey", "starWindow", "turnKey", "momentOfTruth"],
-    carryItem: null, metaClue: "eighthSocket",
-    blurb: { he: "סבא קפוא באמצע סיבוב מפתח. לקח לך זמן.",
-             en: "Grandfather, frozen mid-turn of a key. Took you long enough." } }
+    zones: ["mirrorWorkshop", "sealSockets", "handprintWall", "keyTable",
+            "windowless", "greatClock"],
+    puzzles: ["reverseRoom", "sealOrder", "sealSockets", "handprints",
+              "toothlessKey", "assembleKey", "starWindow", "rhythm",
+              "grandfatherAwakes", "choiceEnding", "finalTurn"],
+    carryItem: "starKey", metaClue: "eighthSocket",
+    blurb: { he: "סבא קפוא באמצע סיבוב מפתח, והשעון הגדול הולך אחורה. לקח לך זמן.",
+             en: "Grandfather, frozen mid-turn of a key, and the great clock runs backward. Took you long enough." } }
 ];
 var EP1 = EPISODES[0];
 var ZONE_ORDER = EP1.zones.slice(); /* episode-1 order; zoneOrder() is live */
@@ -76,6 +78,15 @@ var SECRET_IDS_EP3 = ["stampMaps", "stampGlobe", "stampBalcony",
   "elephantConstellation", "catTelescope", "globeInitials"];
 var SECRET_IDS_EP4 = ["stampBlocks", "stampWardrobe", "stampMoon",
   "elephantWallDrawing", "catPillow", "noamToy"];
+var SECRET_IDS_EP5 = ["stampMirror", "stampSockets", "stampWindowless",
+  "elephantReverse", "galleryStamps", "catGreatClock"];
+/* ep5: five seal sockets in the engraved order (shape + symbol, never
+   colour alone); the two empty sockets are Grandfather's and the Keeper's */
+var SEAL_ORDER_EP5 = ["socketCircle", "socketStar", "socketMoon",
+  "socketTriangle", "socketSquare"];
+/* ep5: the great key's teeth are memories of every carry item, in
+   episode order; the items themselves stay in the bag and keep working */
+var KEY_TEETH = ["magnifier", "litLamp", "starLens", "musicCylinder"];
 /* ep4: animal order from the hidden wall drawing, biggest to smallest */
 var ANIMAL_TOYS = [
   { id: "animalElephant", freq: 392 }, { id: "animalBear", freq: 494 },
@@ -110,7 +121,8 @@ var ICONS = { magnifier: "🔍", smallKey: "🗝️", gear: "⚙️", oiledGear:
   astroJournal: "📓", cloth: "🧽", seal3: "✦", starLens: "🔭",
   silverComet: "☄️", woodenKey: "🗝️", trainParts: "🚂", storyBook: "📖",
   musicCylinder: "🎵", musicBox: "🎶", memoryClock: "🕰️",
-  seal4: "✦", seal5: "✦", goldenLullaby: "🔔" };
+  seal4: "✦", seal5: "✦", goldenLullaby: "🔔",
+  toothlessKey: "🗝️", greatKey: "🔑", starKey: "⭐", goldenMinute: "⏳" };
 
 /* hotspots per zone: generous rectangles, no pixel hunting */
 var HOTSPOTS = {
@@ -316,6 +328,58 @@ var HOTSPOTS = {
     { id: "musicDoorMain", x: 425, y: 75, w: 430, h: 560 },
     { id: "archiveDoorChild", x: 910, y: 75, w: 295, h: 560 },
     { id: "musicNotesWall", x: 380, y: 640, w: 560, h: 75 }
+  ],
+  /* ---- episode 5 zones: the seventh room, cold mirror of ep1 ---- */
+  mirrorWorkshop: [
+    { id: "reversedClocks", x: 80, y: 60, w: 330, h: 260 },
+    { id: "mirrorTea", x: 440, y: 70, w: 300, h: 200 },
+    { id: "reversedBooks", x: 790, y: 60, w: 390, h: 260 },
+    { id: "reversedPlant", x: 90, y: 400, w: 250, h: 250 },
+    { id: "mirrorBench", x: 390, y: 360, w: 440, h: 280 },
+    { id: "mirrorElephant", x: 880, y: 380, w: 310, h: 260 }
+  ],
+  sealSockets: [
+    { id: "sealFrameStamp", x: 90, y: 120, w: 230, h: 300 },
+    { id: "sealDoorMain", x: 390, y: 60, w: 500, h: 580 },
+    { id: "socketCircle", x: 450, y: 150, w: 130, h: 130 },
+    { id: "socketStar", x: 610, y: 120, w: 130, h: 130 },
+    { id: "socketMoon", x: 770, y: 150, w: 130, h: 130 },
+    { id: "socketTriangle", x: 520, y: 330, w: 130, h: 130 },
+    { id: "socketSquare", x: 700, y: 330, w: 130, h: 130 },
+    { id: "socketGrandfather", x: 450, y: 500, w: 150, h: 130 },
+    { id: "socketKeeper", x: 700, y: 500, w: 150, h: 130 },
+    { id: "galleryWall", x: 960, y: 120, w: 240, h: 360 }
+  ],
+  handprintWall: [
+    { id: "wallLamp", x: 90, y: 140, w: 180, h: 260 },
+    { id: "handprintTrail", x: 300, y: 120, w: 680, h: 360 },
+    { id: "wallPhotoSeven", x: 1020, y: 110, w: 190, h: 240 },
+    { id: "floorPrints", x: 120, y: 500, w: 200, h: 160 },
+    { id: "archiveTable", x: 350, y: 520, w: 580, h: 150 }
+  ],
+  keyTable: [
+    { id: "keyTools", x: 100, y: 180, w: 280, h: 300 },
+    { id: "keyBlankStand", x: 490, y: 180, w: 300, h: 220 },
+    { id: "toothSlots", x: 860, y: 150, w: 320, h: 300 },
+    { id: "lockedDrawer", x: 390, y: 430, w: 500, h: 190 },
+    { id: "drawerShelf", x: 100, y: 520, w: 280, h: 130 },
+    { id: "memoryFrames", x: 860, y: 500, w: 320, h: 150 }
+  ],
+  windowless: [
+    { id: "starChart7", x: 90, y: 110, w: 210, h: 300 },
+    { id: "windowlessMain", x: 330, y: 50, w: 620, h: 430 },
+    { id: "approachingStar", x: 720, y: 80, w: 260, h: 240 },
+    { id: "windowSill7", x: 330, y: 480, w: 620, h: 90 },
+    { id: "curtainReverse", x: 990, y: 60, w: 200, h: 420 }
+  ],
+  greatClock: [
+    { id: "grandfatherFigure", x: 120, y: 180, w: 300, h: 430 },
+    { id: "grandfatherHand", x: 390, y: 360, w: 180, h: 170 },
+    { id: "greatClockMain", x: 430, y: 40, w: 420, h: 430 },
+    { id: "catPerch", x: 880, y: 60, w: 300, h: 140 },
+    { id: "musicMechanism", x: 880, y: 220, w: 300, h: 220 },
+    { id: "finalKeyStand", x: 470, y: 520, w: 340, h: 150 },
+    { id: "eighthSocket", x: 880, y: 460, w: 300, h: 190 }
   ]
 };
 /* where the cat sits (per zone) when leading to the objective hotspot */
@@ -340,8 +404,15 @@ var OBJECTIVE_HOTSPOT_EP4 = { 1: ["toyShelf", "musicBox"], 2: ["bed", "teddy"],
   7: ["toyShelf", "musicBox"], 8: ["drawingTable", "familyDrawing"],
   9: ["drawingTable", "familyDrawing"], 10: ["bed", "sleepingChild"],
   11: ["musicDoor", "archiveDoorChild"] };
+var OBJECTIVE_HOTSPOT_EP5 = { 1: ["mirrorWorkshop", "reversedClocks"],
+  2: ["mirrorWorkshop", "mirrorBench"], 3: ["sealSockets", "socketCircle"],
+  4: ["handprintWall", "handprintTrail"], 5: ["keyTable", "lockedDrawer"],
+  6: ["keyTable", "keyBlankStand"], 7: ["windowless", "windowlessMain"],
+  8: ["greatClock", "musicMechanism"], 9: ["greatClock", "greatClockMain"],
+  10: ["greatClock", "grandfatherFigure"], 11: ["greatClock", "finalKeyStand"] };
 function objectiveHotspot() {
-  var table = S.episode === "ep4" ? OBJECTIVE_HOTSPOT_EP4 :
+  var table = S.episode === "ep5" ? OBJECTIVE_HOTSPOT_EP5 :
+    S.episode === "ep4" ? OBJECTIVE_HOTSPOT_EP4 :
     S.episode === "ep3" ? OBJECTIVE_HOTSPOT_EP3 :
     S.episode === "ep2" ? OBJECTIVE_HOTSPOT_EP2 : OBJECTIVE_HOTSPOT;
   return table[puzzle()] || ["telescope", "astronomerHand"];
@@ -1842,23 +1913,417 @@ en: {
   dst.ep4 = src.ep4;
 });
 
+/* ================= episode 5 texts (merged into T) ================= */
+var EP5_TEXT = {
+he: {
+  zones: { mirrorWorkshop: "הסדנה ההפוכה", sealSockets: "דלת שבעת השקעים",
+    handprintWall: "קיר טביעות הידיים", keyTable: "שולחן הרכבת המפתח",
+    windowless: "החלון בלי הנוף", greatClock: "השעון הגדול וסבא" },
+  hs: { reversedClocks: "שעונים הולכים אחורה", mirrorTea: "פינת תה הפוכה",
+    reversedBooks: "ספרים הפוכים", reversedPlant: "עציץ הפוך",
+    mirrorBench: "שולחן עבודה הפוך", mirrorElephant: "מראה עם ציור פיל",
+    sealFrameStamp: "מסגרת הדלת", sealDoorMain: "דלת שבעת השקעים",
+    socketCircle: "שקע עיגול ●", socketStar: "שקע כוכב ★",
+    socketMoon: "שקע ירח ☾", socketTriangle: "שקע משולש ▲",
+    socketSquare: "שקע ריבוע ■", socketGrandfather: "השקע של סבא",
+    socketKeeper: "השקע של השומר", galleryWall: "גלריית החדרים",
+    wallLamp: "מנורת קיר כבויה", handprintTrail: "קיר טביעות הידיים",
+    wallPhotoSeven: "תצלום שבעת השקעים", floorPrints: "טביעות על הרצפה",
+    archiveTable: "שולחן הארכיון", keyTools: "כלי שען",
+    keyBlankStand: "מעמד המפתח בלי השיניים", toothSlots: "חריצי שיני המפתח",
+    lockedDrawer: "מגירה נעולה בצורת יד", drawerShelf: "מדף מתחת לשולחן",
+    memoryFrames: "מסגרות זיכרון", starChart7: "מפת שמיים ישנה",
+    windowlessMain: "חלון בלי נוף", approachingStar: "הכוכב המתקרב",
+    windowSill7: "אדן החלון השביעי", curtainReverse: "וילון קפוא",
+    grandfatherFigure: "סבא אליהו", grandfatherHand: "ידו של סבא על המפתח",
+    greatClockMain: "השעון הגדול", catPerch: "ראש השעון הגדול",
+    musicMechanism: "מנגנון קופסת הנגינה", finalKeyStand: "המפתח האחרון",
+    eighthSocket: "השקע השמיני" },
+  items: { toothlessKey: "מפתח בלי שיניים", greatKey: "המפתח הגדול",
+    starKey: "מפתח כוכב קטן", goldenMinute: "דקת הזהב" },
+  cap: { forwardTick: "[תקתוק קדימה, סוף סוף]", greatChime: "[צלצול עמוק של השעון הגדול]",
+    keyTooth: "[שן מפתח נוצרת מזיכרון]", eighthSocket: "[שקע חדש נפתח בדלת]",
+    choiceBell: "[פעמון בחירה רך]", grandfatherVoice: "[קולו של סבא, חי ומחייך]" },
+  msg: {
+    reverseSeen: "כל השעונים כאן הולכים אחורה, לאט ובטוח, כאילו הזמן עצמו הולך הביתה מהסוף להתחלה. זאת הסדנה המקורית של סבא — אותה סדנה מפרק 1, אבל הפוכה. שעונית מובילה לשולחן העבודה. היומן רשם.",
+    reverseAgain: "תק. תק. תק. אחורה. דקה אחת לפני אפס, והשעון הגדול מחזיק את הנשימה כבר שבע שנים.",
+    mirrorTea: "פינת התה הפוכה: הקנקן מוזג למעלה, והכוסות מחכות בסדר הפוך. סבא בטח היה צוחק על זה.",
+    reversedBooks: "ספרי שעונים כתובים מהסוף להתחלה. בהערות השוליים, בכתב צעיר: ״אם הגעת לכאן, לא איבדת זמן. קנית אותו״.",
+    reversedPlant: "העציץ גדל כלפי מטה, והשורשים מחפשים שמיים. מתחתיו אין מפתח הפעם — המפתח כבר אצלכם, בכל החפצים שאספתם.",
+    mirrorElephant: "במראה, ציור של פיל עם משקפי שמש — אבל הפוך, כאילו הוא הולך אחורה בזמן ומחייך. שעונית מעמידה פנים שזה רגיל. (סוד)",
+    benchNeedMag: "על שולחן העבודה חריטה הפוכה, קטנה וצפופה. צריך משהו שיגדיל אותה — משהו שעבר איתכם מהחדר הראשון.",
+    sealOrderSeen: "דרך זכוכית המגדלת החריטה מתהפכת ונקראת: ״חמישה חותמות, חמישה סמלים, בסדר הזה: עיגול ●, כוכב ★, ירח ☾, משולש ▲, ריבוע ■. שני שקעים יישארו ריקים — אחד שלי, אחד שלך״. היומן רשם את הסדר.",
+    sealOrderAgain: "החריטה: עיגול ●, כוכב ★, ירח ☾, משולש ▲, ריבוע ■. שני שקעים ריקים — של סבא ושל השומר.",
+    socketEarly: "השקע קר ומחכה. קודם צריך לדעת את הסדר — החריטה ההפוכה על שולחן העבודה יודעת.",
+    socketProgress: "השקע נדלק באור זהוב חם. עוד חותם אחד במקומו.",
+    socketWrong: "האורות מתעמעמים בעדינות ומתאפסים. לא נורא — היומן זוכר את הסדר מהחריטה.",
+    sealsPlaced: "חמשת החותמות נדלקים יחד, והדלת נושמת. שני שקעים נשארים ריקים ומוארים בשקט: אחד של סבא, אחד שלכם. על הקיר הסמוך, משהו מתחיל להיראות באור מיוחד.",
+    socketGrandfather: "השקע של סבא. הוא ריק כי סבא עצמו הוא החותם — הוא מחזיק את הרגע מבפנים.",
+    socketKeeper: "השקע של השומר. הוא ריק כי אתם כאן, בחוץ, וזה בדיוק מה שהרגע הזה צריך.",
+    sealDoorMain: "דלת עם שבעה שקעים. חמישה מחכים לסדר הנכון, שניים מחכים לאנשים הנכונים.",
+    galleryEarly: "מסגרות ריקות על הקיר, מחכות לתמונות של חדרים ששוחררו. קודם חמשת החותמות.",
+    galleryStamps: "הגלריה מתמלאת: חדר השען, הרכבת, המצפה, חדר הילדים — וכל הבולים שאספתם בדרך, מסודרים כמו כוכבים. (סוד)",
+    wallLamp: "מנורת קיר כבויה. האור שמגלה דברים סמויים כאן לא בא מהקיר — הוא בא מהתיק שלכם, מהרכבת של חצות.",
+    handprintsFaint: "על הקיר יש משהו חיוור, כמעט טביעות ידיים. באור רגיל לא רואים. מנורת הכרטיסן רואה דברים כאלה.",
+    handprintsSeen: "באור מנורת הכרטיסן, טביעות הידיים של סבא זוהרות על הקיר, אחת אחרי השנייה, מובילות ישר למגירה נעולה בשולחן הרכבת המפתח. הוא הלך כאן, יד אחרי יד, לפני שבע שנים. היומן רשם.",
+    handprintsAgain: "טביעות הידיים של סבא זוהרות ומובילות למגירה בשולחן הרכבת המפתח.",
+    floorPrints: "טביעות קטנות של שעונית, הולכות אחורה וקדימה באותו זמן. היא שייכת לארכיון כולו.",
+    wallPhotoSeven: "התצלום מהמגירה הנסתרת, כאן בגרסה גדולה: סבא צעיר ליד דלת עם שבעה שקעים. ״החותם הראשון הוא התחלה, לא סוף״. עכשיו מבינים למה.",
+    archiveTable: "על שולחן הארכיון מחכים העתקים של כל מה שאספתם: זכוכית מגדלת, מנורת כרטיסן, עדשת כוכב וגלגל נגינה. גם אם התחלתם ישר כאן, שום דבר לא חסר — אי אפשר להיתקע בגלל חפץ שלא נאסף.",
+    keyTools: "כלי שען מסודרים בשורה הפוכה: מברגים, פינצטות, וגלגל שיניים חסר שן אחד, לזכר החדר הראשון.",
+    drawerLocked7: "מגירה נעולה במנעול בצורת יד. היא תיפתח רק למי שהלך בעקבות טביעות הידיים של סבא.",
+    drawerOpen7: "היד שלכם נכנסת למנעול בצורת היד — והוא נפתח, כאילו חיכה בדיוק ליד הזאת. בפנים, על קטיפה כחולה: מפתח שעון גדול, בלי שיניים בכלל.",
+    toothlessTaken: "המפתח בלי השיניים בידכם. השיניים שלו הן לא מתכת — הן זיכרונות. כל חפץ שעבר איתכם מפרק לפרק יכול לתת לו שן אחת, בלי להיעלם מהתיק.",
+    drawerEmpty7: "המגירה ריקה, אבל הקטיפה עדיין שומרת את צורת המפתח.",
+    drawerShelf: "מדף מתחת לשולחן, עם קופסאות קטנות מתויגות בשנים. כולן ריקות, חוץ מאחת שכתוב עליה: ״לשומר הבא״.",
+    goldenMinute: "בתוך הקופסה ״לשומר הבא״: דקת זהב קטנה, קפואה ומבריקה. סבא שמר דקה אחת בצד, למקרה שיידרש. (סוד אתגר)",
+    memoryFrames: "ארבע מסגרות: שעון כיס, כרטיס רכבת, כוכב חדש וקופסת נגינה. כל החדרים ששחררתם, מחייכים מהקיר.",
+    keyStandEarly: "מעמד מפתח ריק, עם ארבעה חריצים בצורת חפצים מוכרים. קודם המפתח בלי השיניים מהמגירה.",
+    toothNeedKey: "החריצים מחכים למפתח בלי השיניים. הוא במגירה הנעולה, בעקבות טביעות הידיים.",
+    toothWrongOrder: "המפתח מהמהם בעדינות. השיניים נוצרות בסדר החדרים: קודם החפץ מהחדר הראשון, ואז מהרכבת, מהמצפה ומחדר הילדים. היומן יודע.",
+    toothMagnifier: "זכוכית המגדלת נוגעת במפתח, ושן ראשונה נוצרת מזיכרון החריטה 7:07. הזכוכית נשארת בתיק — המפתח רק זוכר אותה. (1/4)",
+    toothLantern: "מנורת הכרטיסן מאירה את המפתח, ושן שנייה נוצרת מזיכרון הכרטיס שכתוב עליו ״הביתה״. המנורה נשארת דולקת בתיק. (2/4)",
+    toothStarLens: "עדשת הכוכב שוברת קרן קטנה על המפתח, ושן שלישית נוצרת מזיכרון הכוכב החדש. העדשה נשארת שלכם. (3/4)",
+    toothCylinder: "גלגל הנגינה מסתובב פעם אחת, ושן רביעית נוצרת מזיכרון שיר הערש. הגלגל נשאר בתיק, מזמזם. (4/4)",
+    keyAssembled: "ארבע שיניים, ארבעה זיכרונות, מפתח אחד גדול וחם ביד. זה המפתח שסבא לא יכול היה להרכיב לבד — כי את החדרים האלה רק אתם שחררתם.",
+    toothSlots: "ארבעה חריצים: זכוכית מגדלת, מנורת כרטיסן, עדשת כוכב, גלגל נגינה. בסדר החדרים, כמו שסבא תכנן.",
+    windowlessFaint: "חלון בלי נוף: רק ערפל כחול וקר. משהו רחוק עומד שם ולא זז. עדשה מיוחדת מהמצפה יכולה לראות אותו.",
+    starSeen: "דרך עדשת הכוכב, הערפל נפתח: הכוכב המתקרב עומד במקום, בדיוק כמו שהחישוב של סבא אמר. הזמן עומד איתו, ומחכה לכם. עכשיו צריך את קצב המנגינה.",
+    starAgain: "הכוכב עומד במקום ומחכה. דקה אחת לפני אפס, בדיוק כמו בחישוב.",
+    starChart7: "מפת שמיים ישנה, עם כוכב אחד מוקף בעיגול בכתב ידו של סבא. לידו כתוב: ״הוא לא בא להרוס. הוא בא לפגוש״.",
+    curtainReverse: "וילון קפוא באמצע תנועה הפוכה. מאחוריו רק חלון, ערפל, וכוכב אחד שמחכה.",
+    musicMechEarly: "מנגנון קופסת נגינה גדול, שקט. חסר לו הלב — גלגל נגינה אחד שעבר איתכם מחדר הילדים.",
+    rhythmHeard: "גלגל הנגינה נכנס למנגנון, והמנגינה כולה מתעוררת: זהב ★, כחול ●, ורוד ▲, ירוק ■. זה הקצב שבו מסובבים את המפתח הגדול — עם כל צליל, ועוצרים בין הצלילים. היומן רשם.",
+    rhythmAgain: "המנגינה שוב: זהב ★, כחול ●, ורוד ▲, ירוק ■. מסובבים עם כל צליל, עוצרים בין הצלילים.",
+    clockNeedKey: "השעון הגדול מתקתק אחורה, דקה לפני אפס. חור המפתח שלו בדיוק בצורת המפתח הגדול שבידכם — אבל קודם צריך לדעת את קצב המנגינה.",
+    clockNeedRhythm: "המפתח מתאים, אבל סיבוב בלי קצב רק יעצור את הזמן שוב. קודם מנגנון קופסת הנגינה, ליד השעון.",
+    clockInsertKey: "המפתח הגדול נכנס לשעון בקליק עמוק. עכשיו לסובב נגד כיוון התקתוק, לאט, בקצב המנגינה: זהב ★, כחול ●, ורוד ▲, ירוק ■. טעות רק עוצרת, לא מענישה.",
+    rhythmWrong: "המפתח עוצר בעדינות. לא נורא — הקצב חשוב יותר מהכוח. זהב, כחול, ורוד, ירוק, כמו במנגינה.",
+    grandfatherFrozen: "סבא אליהו, קפוא באמצע סיבוב מפתח, יד אחת על השעון הגדול והשנייה מושטת קדימה — כאילו ידע שמישהו יעמוד בדיוק כאן. הוא נושם לאט מאוד, כמו ישן. הוא חי. הוא חיכה.",
+    grandfatherHandEarly: "ידו של סבא על המפתח, קפואה באמצע סיבוב. כדי להשלים את הרגע צריך מפתח עם ארבע שיניים של זיכרונות, וקצב של מנגינה.",
+    grandfatherAwake: "סבא פוקח עיניים באמצע משפט: ״...ולכן אני חייב להיכנס״. ואז הוא רואה אתכם, ומחייך חיוך של שבע שנים פחות דקה: ״לקח לך זמן״.",
+    catPerchEarly: "ראש השעון הגדול, מקום מושלם לחתולה. שעונית מסתכלת עליו בהערכה, אבל מחכה שהשעון ילך קדימה.",
+    catGreatClock: "שעונית קופצת לראש השעון הגדול, מתכרבלת עליו ומגרגרת בקצב התקתוק החדש. היא בחרה את המקום שלה. (סוד)",
+    eighthEarly: "הקיר חלק כאן. שבעה שקעים היו, שבעה שקעים יש. בינתיים.",
+    eighthSeen: "על הדלת הגדולה מופיע שקע שמיני, שלא היה שם קודם, בצורת כוכב. שעונית מביאה מפתח כוכב קטן ומניחה אותו לרגליכם, כאילו זה הדבר הכי רגיל בעולם.",
+    eighthAgain: "השקע השמיני מחכה בשקט. לא היום — היום חוגגים. אבל הוא שם, וזה אומר שהארכיון חושב אחרת ממה שסבא חשב.",
+    finalEarly: "המפתח האחרון מחכה לשתי ידיים: אחת של סבא, אחת של השומר. קודם סבא צריך להתעורר, ואז לבחור איך הסיפור ממשיך.",
+    finalReady: "סבא מניח יד על המפתח האחרון ומחכה ליד שלכם. ״ביחד״, הוא אומר. ״ככה משלימים רגע״.",
+    stampFinalFound: "בול אחרון עם ציור של שעון גדול! היומן רשם.",
+    completeTextEp5Keeper: "בחרתם להישאר שומרי הארכיון, לצד סבא. החדרים ששוחררו הפכו לתמונות בגלריה, השעון הגדול הולך קדימה, והשקע השמיני מחכה ליום שבו תהיו מוכנים. סבא מכין תה ואומר: ״עכשיו, ספר לי הכול מההתחלה״.",
+    completeTextEp5Home: "בחרתם לקחת את סבא הביתה. הארכיון נרדם בשקט מאחורי הדלת, החדרים ששוחררו הפכו לתמונות בגלריה, ומפתח הכוכב של שעונית נשאר בכיס — למקרה שהשקע השמיני יקרא. בבית, סבא מסתכל על השעון ואומר: ״שבע ושבע. בדיוק בזמן לתה״." },
+  journal: {
+    seventhStart: ["החדר השביעי", "הסדנה המקורית של סבא, הפוכה: שעונים הולכים אחורה, אור קר, וסבא קפוא באמצע סיבוב מפתח. בתיק: זכוכית מגדלת, מנורת כרטיסן, עדשת כוכב וגלגל נגינה."],
+    reverseRoom: ["החדר ההפוך", "כל השעונים הולכים אחורה. השעון הגדול סופר לאחור כבר שבע שנים, ועומד דקה אחת לפני אפס."],
+    sealOrder: ["סדר החותמות", "מהחריטה ההפוכה: עיגול ●, כוכב ★, ירח ☾, משולש ▲, ריבוע ■. שני שקעים ריקים — של סבא ושל השומר."],
+    sealsPlaced: ["חמישה חותמות במקומם", "חמשת השקעים נדלקו. שניים נשארו ריקים ומוארים: של סבא ושל השומר."],
+    handprints: ["טביעות הידיים", "מנורת הכרטיסן גילתה את טביעות הידיים של סבא על הקיר, מובילות למגירה נעולה בצורת יד."],
+    toothlessKey: ["המפתח בלי השיניים", "במגירה: מפתח שעון גדול בלי שיניים. השיניים הן זיכרונות של החפצים העוברים, בסדר החדרים."],
+    keyAssembled: ["המפתח הגדול", "ארבע שיניים: חריטת 7:07, כרטיס ״הביתה״, כוכב חדש ושיר ערש. החפצים נשארו בתיק — המפתח רק זוכר אותם."],
+    starStanding: ["הכוכב עומד", "דרך עדשת הכוכב: הכוכב המתקרב עומד במקום. הזמן עומד איתו, דקה לפני אפס, בדיוק כמו בחישוב של סבא."],
+    rhythm: ["קצב המנגינה", "זהב ★, כחול ●, ורוד ▲, ירוק ■. מסובבים את המפתח נגד התקתוק, עם כל צליל, ועוצרים בין הצלילים."],
+    grandfatherAwake: ["סבא ער", "השעון הגדול הולך קדימה. סבא התעורר באמצע משפט, מבוגר בשבע שנים פחות דקה, וחייך: ״לקח לך זמן״."],
+    metaGrandfather: ["מסתורין סבא · מי בנה את הארכיון", "סבא מספר: לא הוא בנה את הארכיון. הוא רק שומר, כמו השומר עכשיו. מי בנה אותו לפניו — זאת שאלה לעונה הבאה."],
+    metaEighth: ["השקע השמיני", "על הדלת הגדולה הופיע שקע שמיני בצורת כוכב, ושעונית הביאה מפתח כוכב קטן. הארכיון חושב אחרת."],
+    endingKeeper: ["הבחירה · שומרי הארכיון", "נשארתם שומרי הארכיון לצד סבא. הגלריה פתוחה, השעון הולך קדימה, והשקע השמיני מחכה."],
+    endingHome: ["הבחירה · הביתה", "לקחתם את סבא הביתה. הארכיון נרדם בשקט, ומפתח הכוכב נשאר בכיס למקרה שהשקע השמיני יקרא."],
+    finalStamps: ["בולי הסיום", "בולים עם ציור שעון גדול, אחד בכל פינה נסתרת של החדר השביעי."],
+    elephantReverse: ["הפיל במראה", "ציור פיל עם משקפי שמש, הפוך במראה, הולך אחורה בזמן ומחייך."],
+    galleryStamps: ["גלריית החדרים", "כל החדרים ששוחררו וכל הבולים, מסודרים על קיר הגלריה כמו כוכבים."],
+    catGreatClock: ["שעונית על השעון הגדול", "שעונית בחרה לישון על ראש השעון הגדול, מגרגרת בקצב התקתוק החדש."],
+    goldenMinute: ["דקת הזהב", "סבא שמר דקה אחת בצד, בקופסה שכתוב עליה ״לשומר הבא״."] },
+  ep5: {
+    room: "פרק 5 · החדר השביעי",
+    startText: "הדלת השביעית פתוחה. בפנים: הסדנה המקורית של סבא, הפוכה וקרה, שעונים הולכים אחורה, וסבא אליהו קפוא באמצע סיבוב מפתח. כל החפצים שעברו איתכם — זכוכית המגדלת, מנורת הכרטיסן, עדשת הכוכב וגלגל הנגינה — כבר בתיק. זה הפרק האחרון. לקח לך זמן.",
+    start: "🗝️ להיכנס לחדר השביעי",
+    completeTitle: "הסדרה הושלמה — סבא בבית!",
+    nextEp: "🚪 פרקי הסדרה",
+    codeTitle: "לסובב את המפתח הגדול",
+    codeText: "ארבעה צלילים בקצב המנגינה מחדר הילדים. מסובבים נגד כיוון התקתוק, עם כל צליל, ועוצרים בין הצלילים. היומן רשם את הסדר, והמנגנון יכול להדגים שוב.",
+    colourNames: { gold: "זהב ★", blue: "כחול ●", rose: "ורוד ▲", green: "ירוק ■" },
+    creditsLabel: "⭐ קרדיטים",
+    creditsTitle: "קרדיטים — הארכיון השביעי",
+    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.0.0.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
+    seriesLine: function (done, total) {
+      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.0.0"; },
+    totals: function (time, secrets, seals, done) {
+      return "סיכום הסדרה — זמן כולל: " + time + " · סודות: " + secrets +
+        " · חותמות: " + seals + "/7 · פרקים שהושלמו: " + done + "/5"; },
+    obj: ["", "בחנו את השעונים ההולכים אחורה בסדנה ההפוכה ולמדו מה קרה לזמן כאן",
+      "בזכוכית המגדלת קראו את החריטה ההפוכה על שולחן העבודה",
+      "הדליקו את חמשת שקעי החותמות בסדר החריטה, בדלת שבעת השקעים",
+      "במנורת הכרטיסן האירו את קיר טביעות הידיים",
+      "פתחו את המגירה הנעולה בצורת יד וקחו את המפתח בלי השיניים",
+      "הרכיבו את המפתח הגדול: שן אחת מכל חפץ עובר, בסדר החדרים",
+      "בעדשת הכוכב הביטו בחלון בלי הנוף וראו את הכוכב עומד",
+      "בגלגל הנגינה הפעילו את מנגנון קופסת הנגינה ולמדו את הקצב",
+      "הכניסו את המפתח הגדול לשעון הגדול וסובבו בקצב המנגינה",
+      "סבא ער. הקשיבו לו, ובחרו איך הסיפור ממשיך — שתי הדרכים טובות",
+      "רגע האמת: סובבו יחד עם סבא את המפתח האחרון"],
+    intro: [
+      ["תקציר", "בחדר השען שחררתם את המורה ומצאתם את החותם הראשון. ברכבת של חצות החזרתם כרטיס עם יעד אחד — הביתה. במצפה האסטרונומית התעוררה ונתנה שם לכוכב חדש. בחדר הילדים הילד חייך בשינה, ושני חותמות שוחררו יחד. הדלת השביעית נסדקה."],
+      ["החפצים העוברים", "בתיק שלכם: זכוכית המגדלת של סבא, מנורת הכרטיסן הדולקת, עדשת הכוכב וגלגל הנגינה. גם אם התחלתם ישר כאן, כולם שלכם. היום כל אחד מהם יעבוד — וביחד הם ירכיבו מפתח אחד."],
+      ["המכתב", "״נכנסתי כדי לקנות לכם זמן. אל תבזבזו אותו על פחד״. עכשיו אתם יודעים למה סבא נכנס לחדר השביעי מרצונו: לעצור את הנעילה מבפנים, ולקנות שבע שנים. השנים נגמרו. נשארה דקה אחת."],
+      ["החדר השביעי", "הסדנה המקורית של סבא, כמו החדר הראשון אבל הפוכה: אור קר, שעונים הולכים אחורה, צללים ארוכים. ככל שתתקדמו, הזהב הדהוי יתחמם. סבא קפוא כאן באמצע סיבוב מפתח, כי הוא עצמו חלק מהרגע."],
+      ["שעונית", "שעונית כבר בפנים, מובילה לשולחן העבודה. היא לא קופאת בזמן, והיא חיכתה לרגע הזה בדיוק כמוכם. קדימה — השעונים ההולכים אחורה מחכים."]],
+    grandfatherTalk: [
+      ["סבא אליהו", "״...ולכן אני חייב להיכנס״. סבא ממצמץ, רואה אתכם, והחיוך שלו מתפשט לאט כמו שמש אחרי שבע שנים: ״לקח לך זמן״."],
+      ["השומר", "השעון הגדול הולך קדימה. תק. תק. תק. סבא חי, מבוגר בשבע שנים פחות דקה, ועומד כאן ומחייך כאילו רק יצא לקנות חלב."],
+      ["סבא אליהו", "״ידעתי שתבוא. השארתי לך חריטה, טביעות ידיים, ומפתח בלי שיניים — כי את השיניים רק מי ששחרר את החדרים יכול היה ליצור. ועכשיו, לפני המפתח האחרון, יש בחירה אחת. והיא שלך״."],
+      ["מסתורין אחרון", "״אגב״, סבא אומר, ״אני לא בניתי את הארכיון. אני רק שומר, כמו שאתה עכשיו. מי בנה אותו לפניי — זאת כבר שאלה טובה לעונה הבאה״."]],
+    choiceTitle: "הבחירה של השומר",
+    choiceText: "סבא מניח יד על המפתח האחרון ומחכה. ״שתי הדרכים טובות״, הוא אומר. ״אחת נשארת כאן, עם הארכיון והגלריה והשקע השמיני. אחת הולכת הביתה, לתה ולמשפחה, והארכיון נרדם בשקט. אין תשובה לא נכונה. יש רק את הדרך שלך״.",
+    choiceKeeper: "🗝️ להישאר שומרי הארכיון, לצד סבא",
+    choiceHome: "🏠 לקחת את סבא הביתה",
+    choiceNote: "אפשר לבחור בעכבר, בטאץ׳, בחצים ו־Enter, במקשים 1/2 או בג׳ויסטיק. שתי הבחירות טובות, וכל אחת נותנת סוף אחר.",
+    choiceTalkKeeper: [
+      ["הבחירה", "״נשארים״, אתם אומרים. סבא צוחק: ״ידעתי. יש לך עיניים של שומר״."],
+      ["השקע השמיני", "על הדלת הגדולה מופיע שקע שמיני בצורת כוכב, שלא היה שם קודם. שעונית מביאה מפתח כוכב קטן ומניחה אותו לרגליכם. סבא מרים גבה: ״חשבתי שסגרנו את כל החדרים. כנראה הארכיון חושב אחרת״."],
+      ["המפתח האחרון", "״אבל קודם״, סבא אומר ומניח יד על המפתח האחרון, ״נסיים את הרגע הזה. ביחד״."]],
+    choiceTalkHome: [
+      ["הבחירה", "״הביתה״, אתם אומרים. סבא נושם עמוק, כאילו חיכה לשמוע את המילה הזאת שבע שנים: ״הביתה. איזו מילה יפה. כתבת אותה פעם על כרטיס, נכון?״"],
+      ["השקע השמיני", "על הדלת הגדולה מופיע שקע שמיני בצורת כוכב, שלא היה שם קודם. שעונית מביאה מפתח כוכב קטן ומניחה אותו לרגליכם. סבא מחייך: ״חשבתי שסגרנו את כל החדרים. כנראה הארכיון חושב אחרת. נשמור את המפתח בכיס, למקרה שיקרא״."],
+      ["המפתח האחרון", "״אבל קודם״, סבא אומר ומניח יד על המפתח האחרון, ״נסיים את הרגע הזה. ביחד, ואז הביתה״."]],
+    endingKeeper: [
+      ["רגע האמת", "שתי ידיים על מפתח אחד. סיבוב אחד, לאט, בקצב המנגינה. החדר מתחמם, הצבע חוזר, והשעון הגדול עוצר על דקה אחת לפני אפס — ואז ממשיך קדימה, רגיל, כמו שעון שסיים משמרת."],
+      ["גלריית הארכיון", "החדרים ששוחררו הופכים לתמונות בגלריה: סדנה, רכבת, מצפה, חדר ילדים, וחדר שביעי אחד מואר. שעונית ישנה על ראש השעון הגדול."],
+      ["סבא אליהו", "״עכשיו״, סבא אומר ומוזג תה לשניים, ״ספר לי הכול מההתחלה. ומחר נבדוק מה זה השקע השמיני הזה״."]],
+    endingHome: [
+      ["רגע האמת", "שתי ידיים על מפתח אחד. סיבוב אחד, לאט, בקצב המנגינה. החדר מתחמם, הצבע חוזר, והשעון הגדול עוצר על דקה אחת לפני אפס — ואז ממשיך קדימה, רגיל, כמו שעון שסיים משמרת."],
+      ["הדרך הביתה", "הדלת נפתחת לארכיון מואר, ומשם למעלה, לעיר, לבוקר. סבא עוצר בפתח, מסתכל על השמיים ואומר: ״שבע שנים. והכוכב הזה עדיין שם. טוב״."],
+      ["סבא אליהו", "בבית, סבא מסתכל על שעון הקיר: שבע ושבע. ״בדיוק בזמן לתה״, הוא אומר. ובכיס שלכם, מפתח כוכב קטן מחכה בשקט — למקרה שהשקע השמיני יקרא."]],
+    hints: {
+      1: ["שעונית מסתכלת על השעונים ההולכים אחורה.", "לחצו על השעונים בסדנה ההפוכה.", "סדנה הפוכה ← שעונים הולכים אחורה ← היומן רושם."],
+      2: ["החריטה הפוכה וקטנה. משהו מהחדר הראשון מגדיל.", "בחרו את זכוכית המגדלת מהתיק ולחצו על שולחן העבודה ההפוך.", "זכוכית מגדלת + שולחן עבודה = סדר החותמות ביומן."],
+      3: ["חמישה סמלים, בסדר החריטה. היומן זוכר.", "בדלת שבעת השקעים, לחצו על השקעים בסדר שנרשם ביומן.", "עיגול ●, כוכב ★, ירח ☾, משולש ▲, ריבוע ■."],
+      4: ["טביעות ידיים רואים באור מיוחד, מהרכבת.", "בחרו את מנורת הכרטיסן מהתיק ולחצו על קיר טביעות הידיים.", "מנורת כרטיסן + קיר = טביעות הידיים של סבא."],
+      5: ["הטביעות מובילות למגירה בצורת יד.", "לחצו על המגירה הנעולה בשולחן הרכבת המפתח.", "מגירה בצורת יד ← מפתח בלי שיניים."],
+      6: ["השיניים הן זיכרונות, בסדר החדרים.", "בחרו כל חפץ עובר מהתיק, לפי הסדר, ולחצו על מעמד המפתח.", "זכוכית מגדלת, מנורה, עדשת כוכב, גלגל נגינה — ארבע שיניים."],
+      7: ["החלון בלי נוף, אבל עדשה מהמצפה רואה רחוק.", "בחרו את עדשת הכוכב מהתיק ולחצו על החלון בלי הנוף.", "עדשת כוכב + חלון = הכוכב עומד במקום."],
+      8: ["המנגנון שקט. הלב שלו בא מחדר הילדים.", "בחרו את גלגל הנגינה מהתיק ולחצו על מנגנון קופסת הנגינה.", "גלגל נגינה + מנגנון = קצב המנגינה ביומן."],
+      9: ["הקצב חשוב יותר מהכוח.", "בחרו את המפתח הגדול מהתיק, לחצו על השעון הגדול, וסובבו בקצב.", "זהב ★, כחול ●, ורוד ▲, ירוק ■ — וסבא מתעורר."],
+      10: ["שתי הדרכים טובות. אין תשובה לא נכונה.", "הקשיבו לסבא ובחרו: להישאר שומרים, או לקחת אותו הביתה.", "בחרו את הדרך שלכם — כל בחירה נותנת סוף אחר וטוב."],
+      11: ["שתי ידיים על מפתח אחד.", "לחצו על המפתח האחרון ליד השעון הגדול, יחד עם סבא.", "מפתח אחרון + סבא + אתם = הסדרה הושלמה."] } }
+},
+en: {
+  zones: { mirrorWorkshop: "The reversed workshop", sealSockets: "Door of seven sockets",
+    handprintWall: "Handprint wall", keyTable: "Key-assembly table",
+    windowless: "The window with no view", greatClock: "The great clock & Grandfather" },
+  hs: { reversedClocks: "Clocks running backward", mirrorTea: "Reversed tea corner",
+    reversedBooks: "Reversed books", reversedPlant: "Reversed plant",
+    mirrorBench: "Reversed workbench", mirrorElephant: "Mirror with an elephant drawing",
+    sealFrameStamp: "Door frame", sealDoorMain: "Door of seven sockets",
+    socketCircle: "Circle socket ●", socketStar: "Star socket ★",
+    socketMoon: "Moon socket ☾", socketTriangle: "Triangle socket ▲",
+    socketSquare: "Square socket ■", socketGrandfather: "Grandfather's socket",
+    socketKeeper: "The Keeper's socket", galleryWall: "Gallery of rooms",
+    wallLamp: "Unlit wall lamp", handprintTrail: "Handprint wall",
+    wallPhotoSeven: "Photograph of seven sockets", floorPrints: "Prints on the floor",
+    archiveTable: "Archive table", keyTools: "Clockmaker's tools",
+    keyBlankStand: "Toothless-key stand", toothSlots: "Key-tooth slots",
+    lockedDrawer: "Hand-shaped locked drawer", drawerShelf: "Shelf under the table",
+    memoryFrames: "Memory frames", starChart7: "Old star chart",
+    windowlessMain: "Window with no view", approachingStar: "The approaching star",
+    windowSill7: "Seventh window sill", curtainReverse: "Frozen curtain",
+    grandfatherFigure: "Grandfather Eliyahu", grandfatherHand: "Grandfather's hand on the key",
+    greatClockMain: "The great clock", catPerch: "Top of the great clock",
+    musicMechanism: "Music-box mechanism", finalKeyStand: "The final key",
+    eighthSocket: "The eighth socket" },
+  items: { toothlessKey: "Toothless key", greatKey: "The great key",
+    starKey: "Little star key", goldenMinute: "The golden minute" },
+  cap: { forwardTick: "[ticking forward, at last]", greatChime: "[deep chime of the great clock]",
+    keyTooth: "[a key tooth forms from a memory]", eighthSocket: "[a new socket opens in the door]",
+    choiceBell: "[soft choice bell]", grandfatherVoice: "[Grandfather's voice, alive and smiling]" },
+  msg: {
+    reverseSeen: "Every clock here runs backward, slowly and surely, as if time itself were walking home from the end to the beginning. This is Grandfather's original workshop — the same workshop from episode 1, but reversed. Shaonit leads to the workbench. The journal recorded it.",
+    reverseAgain: "Tick. Tick. Tick. Backward. One minute before zero, and the great clock has held its breath for seven years.",
+    mirrorTea: "A reversed tea corner: the teapot pours upward, and the cups wait in reverse order. Grandfather would surely laugh at this.",
+    reversedBooks: "Clock books written from the end to the beginning. In the margins, in a young hand: \"If you reached here, you did not lose time. You bought it.\"",
+    reversedPlant: "The plant grows downward, its roots searching for sky. No key hides under it this time — the key is already yours, in every item you collected.",
+    mirrorElephant: "In the mirror, a drawing of an elephant with sunglasses — but reversed, as if walking backward through time and smiling. Shaonit pretends this is normal. (secret)",
+    benchNeedMag: "On the workbench is a reversed engraving, small and dense. You need something to enlarge it — something that travelled with you from the first room.",
+    sealOrderSeen: "Through the magnifying glass the engraving flips and reads: \"Five seals, five symbols, in this order: circle ●, star ★, moon ☾, triangle ▲, square ■. Two sockets will stay empty — one mine, one yours.\" The journal recorded the order.",
+    sealOrderAgain: "The engraving: circle ●, star ★, moon ☾, triangle ▲, square ■. Two empty sockets — Grandfather's and the Keeper's.",
+    socketEarly: "The socket is cold and waiting. First you need the order — the reversed engraving on the workbench knows it.",
+    socketProgress: "The socket lights with warm golden light. One more seal in place.",
+    socketWrong: "The lights dim gently and reset. No harm — the journal remembers the engraving's order.",
+    sealsPlaced: "The five seals light together, and the door breathes. Two sockets stay empty and quietly lit: one Grandfather's, one yours. On the nearby wall, something begins to show in a special light.",
+    socketGrandfather: "Grandfather's socket. It is empty because Grandfather himself is the seal — he holds the moment from inside.",
+    socketKeeper: "The Keeper's socket. It is empty because you are here, outside, and that is exactly what this moment needs.",
+    sealDoorMain: "A door with seven sockets. Five wait for the right order, two wait for the right people.",
+    galleryEarly: "Empty frames on the wall, waiting for pictures of released rooms. First, the five seals.",
+    galleryStamps: "The gallery fills: the clockmaker's room, the train, the observatory, the children's room — and every stamp you collected on the way, arranged like stars. (secret)",
+    wallLamp: "An unlit wall lamp. The light that reveals hidden things here does not come from the wall — it comes from your bag, from the midnight train.",
+    handprintsFaint: "On the wall is something pale, almost handprints. In ordinary light you cannot see them. The conductor lantern sees such things.",
+    handprintsSeen: "In the conductor lantern's light, Grandfather's handprints glow on the wall, one after another, leading straight to a locked drawer at the key-assembly table. He walked here, hand after hand, seven years ago. The journal recorded it.",
+    handprintsAgain: "Grandfather's handprints glow and lead to the drawer at the key-assembly table.",
+    floorPrints: "Little Shaonit prints, walking backward and forward at the same time. She belongs to the whole archive.",
+    wallPhotoSeven: "The photograph from the hidden drawer, here in a large version: young Grandfather beside a door with seven sockets. \"The first seal is a beginning, not an end.\" Now you understand why.",
+    archiveTable: "On the archive table wait copies of everything you collected: magnifying glass, conductor lantern, star lens and music cylinder. Even if you started right here, nothing is missing — nobody gets stuck over an item they did not collect.",
+    keyTools: "Clockmaker's tools in a reversed row: screwdrivers, tweezers, and one gear missing a tooth, in memory of the first room.",
+    drawerLocked7: "A drawer locked with a hand-shaped lock. It will open only for someone who followed Grandfather's handprints.",
+    drawerOpen7: "Your hand fits into the hand-shaped lock — and it opens, as if it waited for exactly this hand. Inside, on blue velvet: a great clock key, with no teeth at all.",
+    toothlessTaken: "The toothless key is yours. Its teeth are not metal — they are memories. Every item that travelled with you from episode to episode can give it one tooth, without leaving your bag.",
+    drawerEmpty7: "The drawer is empty, but the velvet still keeps the key's shape.",
+    drawerShelf: "A shelf under the table, with little boxes labelled by year. All empty, except one that says: \"For the next Keeper.\"",
+    goldenMinute: "Inside the \"For the next Keeper\" box: a little golden minute, frozen and shining. Grandfather kept one minute aside, just in case. (challenge secret)",
+    memoryFrames: "Four frames: a pocket watch, a train ticket, a new star and a music box. Every room you released, smiling from the wall.",
+    keyStandEarly: "An empty key stand, with four slots shaped like familiar items. First, the toothless key from the drawer.",
+    toothNeedKey: "The slots wait for the toothless key. It is in the locked drawer, following the handprints.",
+    toothWrongOrder: "The key hums gently. The teeth form in the order of the rooms: first the item from the first room, then the train, the observatory and the children's room. The journal knows.",
+    toothMagnifier: "The magnifying glass touches the key, and a first tooth forms from the memory of the 7:07 engraving. The glass stays in your bag — the key only remembers it. (1/4)",
+    toothLantern: "The conductor lantern lights the key, and a second tooth forms from the memory of the ticket that says \"Home.\" The lantern stays lit in your bag. (2/4)",
+    toothStarLens: "The star lens breaks a little beam across the key, and a third tooth forms from the memory of the new star. The lens stays yours. (3/4)",
+    toothCylinder: "The music cylinder turns once, and a fourth tooth forms from the memory of the lullaby. The cylinder stays in your bag, humming. (4/4)",
+    keyAssembled: "Four teeth, four memories, one great warm key in your hand. This is the key Grandfather could not assemble alone — because only you released those rooms.",
+    toothSlots: "Four slots: magnifying glass, conductor lantern, star lens, music cylinder. In the order of the rooms, as Grandfather planned.",
+    windowlessFaint: "A window with no view: only blue, cold fog. Something far away stands there and does not move. A special lens from the observatory can see it.",
+    starSeen: "Through the star lens, the fog opens: the approaching star stands still, exactly as Grandfather's calculation said. Time stands with it, waiting for you. Now you need the melody's rhythm.",
+    starAgain: "The star stands still and waits. One minute before zero, exactly as in the calculation.",
+    starChart7: "An old star chart, with one star circled in Grandfather's hand. Beside it: \"It is not coming to destroy. It is coming to meet.\"",
+    curtainReverse: "A curtain frozen mid-reverse-motion. Behind it only window, fog, and one waiting star.",
+    musicMechEarly: "A great music-box mechanism, silent. It is missing its heart — one music cylinder that travelled with you from the children's room.",
+    rhythmHeard: "The music cylinder enters the mechanism, and the whole melody wakes: gold ★, blue ●, rose ▲, green ■. That is the rhythm for turning the great key — with each note, pausing between notes. The journal recorded it.",
+    rhythmAgain: "The melody again: gold ★, blue ●, rose ▲, green ■. Turn with each note, pause between notes.",
+    clockNeedKey: "The great clock ticks backward, one minute before zero. Its keyhole is exactly your great key's shape — but first you need the melody's rhythm.",
+    clockNeedRhythm: "The key fits, but turning without rhythm would only stop time again. First, the music-box mechanism beside the clock.",
+    clockInsertKey: "The great key enters the clock with a deep click. Now turn against the ticking, slowly, in the melody's rhythm: gold ★, blue ●, rose ▲, green ■. A mistake only pauses, never punishes.",
+    rhythmWrong: "The key pauses gently. No harm — rhythm matters more than strength. Gold, blue, rose, green, as in the melody.",
+    grandfatherFrozen: "Grandfather Eliyahu, frozen mid-turn of a key, one hand on the great clock and the other reaching forward — as if he knew someone would stand exactly here. He breathes very slowly, like someone asleep. He is alive. He waited.",
+    grandfatherHandEarly: "Grandfather's hand on the key, frozen mid-turn. To complete the moment you need a key with four memory teeth, and a melody's rhythm.",
+    grandfatherAwake: "Grandfather opens his eyes mid-sentence: \"...and so I must go in.\" Then he sees you, and smiles a smile of seven years minus one minute: \"Took you long enough.\"",
+    catPerchEarly: "The top of the great clock, a perfect place for a cat. Shaonit looks at it appreciatively, but waits for the clock to run forward.",
+    catGreatClock: "Shaonit leaps to the top of the great clock, curls up on it and purrs in the rhythm of the new ticking. She has chosen her place. (secret)",
+    eighthEarly: "The wall is smooth here. Seven sockets there were, seven sockets there are. For now.",
+    eighthSeen: "On the great door appears an eighth socket, which was not there before, star-shaped. Shaonit brings a little star key and lays it at your feet, as if it were the most ordinary thing in the world.",
+    eighthAgain: "The eighth socket waits quietly. Not today — today we celebrate. But it is there, and that means the archive thinks otherwise than Grandfather thought.",
+    finalEarly: "The final key waits for two hands: one Grandfather's, one the Keeper's. First Grandfather must wake, and then you choose how the story continues.",
+    finalReady: "Grandfather lays a hand on the final key and waits for yours. \"Together,\" he says. \"That is how you complete a moment.\"",
+    stampFinalFound: "A final stamp with a great-clock drawing! The journal recorded it.",
+    completeTextEp5Keeper: "You chose to stay Keepers of the archive, beside Grandfather. The released rooms became pictures in the gallery, the great clock runs forward, and the eighth socket waits for the day you are ready. Grandfather makes tea and says: \"Now, tell me everything from the beginning.\"",
+    completeTextEp5Home: "You chose to take Grandfather home. The archive sleeps quietly behind the door, the released rooms became pictures in the gallery, and Shaonit's star key stays in your pocket — in case the eighth socket calls. At home, Grandfather looks at the clock and says: \"Seven-oh-seven. Just in time for tea.\"" },
+  journal: {
+    seventhStart: ["The seventh room", "Grandfather's original workshop, reversed: clocks running backward, cold light, and Grandfather frozen mid-turn of a key. In your bag: magnifying glass, conductor lantern, star lens and music cylinder."],
+    reverseRoom: ["The reversed room", "Every clock runs backward. The great clock has counted down for seven years, and stands one minute before zero."],
+    sealOrder: ["The seal order", "From the reversed engraving: circle ●, star ★, moon ☾, triangle ▲, square ■. Two empty sockets — Grandfather's and the Keeper's."],
+    sealsPlaced: ["Five seals in place", "The five sockets lit up. Two stayed empty and lit: Grandfather's and the Keeper's."],
+    handprints: ["The handprints", "The conductor lantern revealed Grandfather's handprints on the wall, leading to a hand-shaped locked drawer."],
+    toothlessKey: ["The toothless key", "In the drawer: a great clock key with no teeth. The teeth are memories of the carry items, in the order of the rooms."],
+    keyAssembled: ["The great key", "Four teeth: the 7:07 engraving, the \"Home\" ticket, a new star and a lullaby. The items stayed in your bag — the key only remembers them."],
+    starStanding: ["The star stands still", "Through the star lens: the approaching star stands still. Time stands with it, one minute before zero, exactly as in Grandfather's calculation."],
+    rhythm: ["The melody's rhythm", "Gold ★, blue ●, rose ▲, green ■. Turn the key against the ticking, with each note, pausing between notes."],
+    grandfatherAwake: ["Grandfather awake", "The great clock runs forward. Grandfather woke mid-sentence, older by seven years minus one minute, and smiled: \"Took you long enough.\""],
+    metaGrandfather: ["Grandfather mystery · who built the archive", "Grandfather tells: he did not build the archive. He is only a keeper, like the Keeper now. Who built it before him — a question for the next season."],
+    metaEighth: ["The eighth socket", "On the great door appeared an eighth, star-shaped socket, and Shaonit brought a little star key. The archive thinks otherwise."],
+    endingKeeper: ["The choice · Keepers of the archive", "You stayed Keepers of the archive beside Grandfather. The gallery is open, the clock runs forward, and the eighth socket waits."],
+    endingHome: ["The choice · Home", "You took Grandfather home. The archive sleeps quietly, and the star key stays in your pocket in case the eighth socket calls."],
+    finalStamps: ["Finale stamps", "Stamps with a great-clock drawing, one in each hidden corner of the seventh room."],
+    elephantReverse: ["The elephant in the mirror", "An elephant drawing with sunglasses, reversed in the mirror, walking backward through time and smiling."],
+    galleryStamps: ["Gallery of rooms", "Every released room and every stamp, arranged on the gallery wall like stars."],
+    catGreatClock: ["Shaonit on the great clock", "Shaonit chose to sleep on top of the great clock, purring in the new ticking's rhythm."],
+    goldenMinute: ["The golden minute", "Grandfather kept one minute aside, in a box that says \"For the next Keeper.\""] },
+  ep5: {
+    room: "Episode 5 · The Seventh Room",
+    startText: "The seventh door is open. Inside: Grandfather's original workshop, reversed and cold, clocks running backward, and Grandfather Eliyahu frozen mid-turn of a key. Every carry item — the magnifying glass, conductor lantern, star lens and music cylinder — is already in your bag. This is the final episode. Took you long enough.",
+    start: "🗝️ Enter the seventh room",
+    completeTitle: "The series is complete — Grandfather is home!",
+    nextEp: "🚪 Episodes",
+    codeTitle: "Turn the great key",
+    codeText: "Four notes in the children's-room melody's rhythm. Turn against the ticking, with each note, pausing between notes. The journal recorded the order, and the mechanism can demo it again.",
+    colourNames: { gold: "Gold ★", blue: "Blue ●", rose: "Rose ▲", green: "Green ■" },
+    creditsLabel: "⭐ Credits",
+    creditsTitle: "Credits — The Seventh Archive",
+    creditsText: "The Seventh Archive — the complete five-episode series, version 2.0.0.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
+    seriesLine: function (done, total) {
+      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.0.0"; },
+    totals: function (time, secrets, seals, done) {
+      return "Series totals — total time: " + time + " · secrets: " + secrets +
+        " · seals: " + seals + "/7 · episodes completed: " + done + "/5"; },
+    obj: ["", "Examine the backward-running clocks in the reversed workshop and learn what happened to time here",
+      "With the magnifying glass, read the reversed engraving on the workbench",
+      "Light the five seal sockets in the engraving's order, at the door of seven sockets",
+      "With the conductor lantern, light the handprint wall",
+      "Open the hand-shaped locked drawer and take the toothless key",
+      "Assemble the great key: one tooth from every carry item, in the order of the rooms",
+      "With the star lens, look through the window with no view and see the star standing still",
+      "With the music cylinder, play the music-box mechanism and learn the rhythm",
+      "Insert the great key into the great clock and turn in the melody's rhythm",
+      "Grandfather is awake. Listen to him, and choose how the story continues — both ways are good",
+      "The moment of truth: turn the final key together with Grandfather"],
+    intro: [
+      ["Recap", "In the clockmaker's room you released the teacher and found the first seal. On the midnight train you returned a ticket with one destination — Home. At the observatory the astronomer woke and named the new star. In the children's room the child smiled in his sleep, and two seals released together. The seventh door cracked open."],
+      ["The carry items", "In your bag: Grandfather's magnifying glass, the lit conductor lantern, the star lens and the music cylinder. Even if you started right here, all of them are yours. Today each one will work — and together they will assemble one key."],
+      ["The letter", "\"I went in to buy you time. Do not waste it on fear.\" Now you know why Grandfather entered the seventh room willingly: to stop the locking from inside, and buy seven years. The years are over. One minute remains."],
+      ["The seventh room", "Grandfather's original workshop, like the first room but reversed: cold light, clocks running backward, long shadows. As you advance, the faded gold will warm. Grandfather is frozen here mid-turn of a key, because he himself is part of the moment."],
+      ["Shaonit", "Shaonit is already inside, leading to the workbench. She does not freeze in time, and she waited for this moment exactly like you. Forward — the backward clocks are waiting."]],
+    grandfatherTalk: [
+      ["Grandfather Eliyahu", "\"...and so I must go in.\" Grandfather blinks, sees you, and his smile spreads slowly like sun after seven years: \"Took you long enough.\""],
+      ["The Keeper", "The great clock runs forward. Tick. Tick. Tick. Grandfather is alive, older by seven years minus one minute, standing here smiling as if he only went out for milk."],
+      ["Grandfather Eliyahu", "\"I knew you would come. I left you an engraving, handprints, and a toothless key — because only someone who released the rooms could create its teeth. And now, before the final key, there is one choice. And it is yours.\""],
+      ["A last mystery", "\"By the way,\" Grandfather says, \"I did not build the archive. I am only a keeper, like you are now. Who built it before me — that is a good question for the next season.\""]],
+    choiceTitle: "The Keeper's choice",
+    choiceText: "Grandfather lays a hand on the final key and waits. \"Both ways are good,\" he says. \"One stays here, with the archive and the gallery and the eighth socket. One goes home, to tea and family, and the archive sleeps quietly. There is no wrong answer. There is only your way.\"",
+    choiceKeeper: "🗝️ Stay Keepers of the archive, beside Grandfather",
+    choiceHome: "🏠 Take Grandfather home",
+    choiceNote: "Choose with mouse, touch, arrows and Enter, keys 1/2, or gamepad. Both choices are good, and each gives a different ending.",
+    choiceTalkKeeper: [
+      ["The choice", "\"We stay,\" you say. Grandfather laughs: \"I knew it. You have a keeper's eyes.\""],
+      ["The eighth socket", "On the great door appears an eighth socket, star-shaped, which was not there before. Shaonit brings a little star key and lays it at your feet. Grandfather raises an eyebrow: \"I thought we closed all the rooms. Apparently the archive thinks otherwise.\""],
+      ["The final key", "\"But first,\" Grandfather says, laying a hand on the final key, \"let us finish this moment. Together.\""]],
+    choiceTalkHome: [
+      ["The choice", "\"Home,\" you say. Grandfather breathes deeply, as if he waited seven years to hear that word: \"Home. What a beautiful word. You wrote it on a ticket once, right?\""],
+      ["The eighth socket", "On the great door appears an eighth socket, star-shaped, which was not there before. Shaonit brings a little star key and lays it at your feet. Grandfather smiles: \"I thought we closed all the rooms. Apparently the archive thinks otherwise. We will keep the key in a pocket, in case it calls.\""],
+      ["The final key", "\"But first,\" Grandfather says, laying a hand on the final key, \"let us finish this moment. Together, and then home.\""]],
+    endingKeeper: [
+      ["The moment of truth", "Two hands on one key. One turn, slowly, in the melody's rhythm. The room warms, color returns, and the great clock stops one minute before zero — then continues forward, ordinary, like a clock that finished its shift."],
+      ["The archive gallery", "The released rooms become pictures in the gallery: a workshop, a train, an observatory, a children's room, and one lit seventh room. Shaonit sleeps on top of the great clock."],
+      ["Grandfather Eliyahu", "\"Now,\" Grandfather says, pouring tea for two, \"tell me everything from the beginning. And tomorrow we will check what this eighth socket is.\""]],
+    endingHome: [
+      ["The moment of truth", "Two hands on one key. One turn, slowly, in the melody's rhythm. The room warms, color returns, and the great clock stops one minute before zero — then continues forward, ordinary, like a clock that finished its shift."],
+      ["The way home", "The door opens to a lit archive, and from there up, to the city, to morning. Grandfather pauses at the entrance, looks at the sky and says: \"Seven years. And that star is still there. Good.\""],
+      ["Grandfather Eliyahu", "At home, Grandfather looks at the wall clock: seven-oh-seven. \"Just in time for tea,\" he says. And in your pocket, a little star key waits quietly — in case the eighth socket calls."]],
+    hints: {
+      1: ["Shaonit is looking at the backward-running clocks.", "Tap the clocks in the reversed workshop.", "Reversed workshop → backward clocks → the journal records."],
+      2: ["The engraving is reversed and small. Something from the first room enlarges.", "Select the magnifying glass in your bag and tap the reversed workbench.", "Magnifying glass + workbench = the seal order in the journal."],
+      3: ["Five symbols, in the engraving's order. The journal remembers.", "At the door of seven sockets, tap the sockets in the journal's order.", "Circle ●, star ★, moon ☾, triangle ▲, square ■."],
+      4: ["Handprints are seen in a special light, from the train.", "Select the conductor lantern in your bag and tap the handprint wall.", "Conductor lantern + wall = Grandfather's handprints."],
+      5: ["The prints lead to a hand-shaped drawer.", "Tap the locked drawer at the key-assembly table.", "Hand-shaped drawer → toothless key."],
+      6: ["The teeth are memories, in the order of the rooms.", "Select each carry item in your bag, in order, and tap the key stand.", "Magnifying glass, lantern, star lens, music cylinder — four teeth."],
+      7: ["The window has no view, but a lens from the observatory sees far.", "Select the star lens in your bag and tap the window with no view.", "Star lens + window = the star standing still."],
+      8: ["The mechanism is silent. Its heart came from the children's room.", "Select the music cylinder in your bag and tap the music-box mechanism.", "Music cylinder + mechanism = the melody's rhythm in the journal."],
+      9: ["Rhythm matters more than strength.", "Select the great key in your bag, tap the great clock, and turn in rhythm.", "Gold ★, blue ●, rose ▲, green ■ — and Grandfather wakes."],
+      10: ["Both ways are good. There is no wrong answer.", "Listen to Grandfather and choose: stay Keepers, or take him home.", "Choose your way — each choice gives a different, good ending."],
+      11: ["Two hands on one key.", "Tap the final key beside the great clock, together with Grandfather.", "Final key + Grandfather + you = the series is complete."] } }
+}};
+["he", "en"].forEach(function (lang) {
+  var src = EP5_TEXT[lang], dst = T[lang];
+  ["zones", "hs", "items", "cap"].forEach(function (k) {
+    Object.keys(src[k]).forEach(function (id) { dst[k][id] = src[k][id]; });
+  });
+  Object.keys(src.msg).forEach(function (id) { dst.msg[id] = src.msg[id]; });
+  Object.keys(src.journal).forEach(function (id) { dst.journalData[id] = src.journal[id]; });
+  dst.ep5 = src.ep5;
+});
+
 /* ================= state ================= */
 function defaultSettings() {
   return { lang: "he", sound: true, sparkles: true, motion: false,
            difficulty: "normal", textLarge: false };
 }
 function freshState(episode) {
-  episode = episode === "ep4" ? "ep4" : episode === "ep3" ? "ep3" :
-    episode === "ep2" ? "ep2" : "ep1";
-  return { version: 5, episode: episode, started: false, introSeen: false,
-    zone: episode === "ep4" ? "bed" : episode === "ep3" ? "telescope" :
-      episode === "ep2" ? "platform" : "workbench",
-    /* carry-over; direct start gets it too (ep4: magnifier+lantern+star lens) */
-    inventory: episode === "ep4" ? ["magnifier", "litLamp", "starLens"] :
+  episode = episode === "ep5" ? "ep5" : episode === "ep4" ? "ep4" :
+    episode === "ep3" ? "ep3" : episode === "ep2" ? "ep2" : "ep1";
+  return { version: 6, episode: episode, started: false, introSeen: false,
+    zone: episode === "ep5" ? "mirrorWorkshop" : episode === "ep4" ? "bed" :
+      episode === "ep3" ? "telescope" : episode === "ep2" ? "platform" : "workbench",
+    /* carry-over; direct start gets it too (ep5: all four carry items) */
+    inventory: episode === "ep5" ? ["magnifier", "litLamp", "starLens", "musicCylinder"] :
+      episode === "ep4" ? ["magnifier", "litLamp", "starLens"] :
       episode === "ep3" ? ["magnifier", "litLamp"] :
       episode === "ep2" ? ["magnifier"] : [],
     selected: null, flags: {},
-    journal: episode === "ep4" ? ["childStart", "metaPhoto", "metaTicket", "metaCalc", "childrenHook"] :
+    journal: episode === "ep5" ? ["seventhStart", "metaPhoto", "metaTicket", "metaCalc", "metaLetter"] :
+      episode === "ep4" ? ["childStart", "metaPhoto", "metaTicket", "metaCalc", "childrenHook"] :
       episode === "ep3" ? ["obsStart", "metaPhoto", "metaTicket", "observatoryHook"] :
       episode === "ep2" ? ["trainStart", "metaPhoto", "trainNote"] : ["start"],
     hintsUsed: 0, hintTier: 0, secretsFound: [],
@@ -1900,18 +2365,19 @@ function zoneOrderOf(episode) {
   var ep = EPISODES.filter(function (e) { return e.id === episode; })[0];
   return ep ? ep.zones : EP1.zones;
 }
-/* Normalize any loaded/cloud state (v2 payload, v3/v4/v5 save) into v5 shape,
+/* Normalize any loaded/cloud state (v2 payload, v3/v4/v5/v6 save) into v6 shape,
+   preserving episodes 1-4 snapshots when migrating to the finale,
    preserving the other episode's snapshot when known. */
 function normalizeState(raw, keepProgress) {
   raw = raw || {};
-  var episode = raw.episode === "ep4" ? "ep4" : raw.episode === "ep3" ? "ep3" :
-    raw.episode === "ep2" ? "ep2" : "ep1";
+  var episode = raw.episode === "ep5" ? "ep5" : raw.episode === "ep4" ? "ep4" :
+    raw.episode === "ep3" ? "ep3" : raw.episode === "ep2" ? "ep2" : "ep1";
   var progress = {};
   if (keepProgress) Object.keys(keepProgress).forEach(function (k) { progress[k] = keepProgress[k]; });
   if (raw.progress) Object.keys(raw.progress).forEach(function (k) { progress[k] = raw.progress[k]; });
   var settings = Object.assign(defaultSettings(), raw.settings || {});
   var st = applySnapshot(episode, raw, settings, progress);
-  st.version = 5;
+  st.version = 6;
   st.updatedAt = raw.updatedAt || 0;
   if (raw.migratedFrom) st.migratedFrom = raw.migratedFrom;
   stashInto(st);
@@ -1921,7 +2387,8 @@ function stashInto(st) {
   if (!st.progress) st.progress = {};
   st.progress[st.episode] = snapshotState(st);
 }
-var S = freshState(window.__archiveDefaultEpisode === "ep4" ? "ep4" :
+var S = freshState(window.__archiveDefaultEpisode === "ep5" ? "ep5" :
+  window.__archiveDefaultEpisode === "ep4" ? "ep4" :
   window.__archiveDefaultEpisode === "ep3" ? "ep3" :
   window.__archiveDefaultEpisode === "ep2" ? "ep2" : "ep1");
 var slot = 1, loadSource = "empty", hadSave = false;
@@ -1935,7 +2402,8 @@ var slot = 1, loadSource = "empty", hadSave = false;
         Object.keys(S.flags).length || S.completed);
       /* bundle defaults to its episode start screen even with an older save */
       var defEp = window.__archiveDefaultEpisode;
-      if ((defEp === "ep2" || defEp === "ep3" || defEp === "ep4") && S.episode !== defEp) {
+      if ((defEp === "ep2" || defEp === "ep3" || defEp === "ep4" || defEp === "ep5") &&
+          S.episode !== defEp) {
         var prog = S.progress, settings = S.settings;
         var snap = prog[defEp] || null;
         S = applySnapshot(defEp, snap, settings, prog);
@@ -1947,7 +2415,7 @@ var slot = 1, loadSource = "empty", hadSave = false;
 function t() { return T[S.settings.lang]; }
 function $(id) { return document.getElementById(id); }
 function save() {
-  S.version = 5;
+  S.version = 6;
   stashProgress();
   S.updatedAt = Date.now();
   try { window.ArchiveSave.save(slot, S); } catch (e) {}
@@ -1962,7 +2430,8 @@ function findSecret(id) {
   if (S.secretsFound.indexOf(id) >= 0) return false;
   S.secretsFound.push(id); return true;
 }
-function secretIds() { return S.episode === "ep4" ? SECRET_IDS_EP4 :
+function secretIds() { return S.episode === "ep5" ? SECRET_IDS_EP5 :
+  S.episode === "ep4" ? SECRET_IDS_EP4 :
   S.episode === "ep3" ? SECRET_IDS_EP3 :
   S.episode === "ep2" ? SECRET_IDS_EP2 : SECRET_IDS; }
 function secretTotal() { return secretIds().length + (S.settings.difficulty === "challenge" ? 1 : 0); }
@@ -1970,6 +2439,19 @@ function secretTotal() { return secretIds().length + (S.settings.difficulty === 
 /* current puzzle 1..11 derived from flags — no dead ends, order-safe */
 function puzzle() {
   var f = S.flags;
+  if (S.episode === "ep5") {
+    if (!f.reverseSeen) return 1;
+    if (!f.sealOrderSeen) return 2;
+    if (!f.sealsPlaced) return 3;
+    if (!f.handprintsSeen) return 4;
+    if (!f.toothlessKeyTaken) return 5;
+    if (!f.keyAssembled) return 6;
+    if (!f.starSeen) return 7;
+    if (!f.rhythmHeard) return 8;
+    if (!f.grandfatherAwake) return 9;
+    if (!f.endingChoice) return 10;
+    return 11;
+  }
   if (S.episode === "ep4") {
     if (!f.musicHeard) return 1;
     if (!f.woodenKeyTaken) return 2;
@@ -2022,7 +2504,8 @@ function puzzle() {
   return 11;
 }
 function objective() {
-  return (S.episode === "ep4" ? t().ep4.obj : S.episode === "ep3" ? t().ep3.obj :
+  return (S.episode === "ep5" ? t().ep5.obj : S.episode === "ep4" ? t().ep4.obj :
+    S.episode === "ep3" ? t().ep3.obj :
     S.episode === "ep2" ? t().ep2.obj : t().obj)[puzzle()];
 }
 var lastPuzzle = puzzle();
@@ -2127,6 +2610,29 @@ function sfx(name, arg) {
   else if (name === "reverseTick") [0, 0.55, 1.1, 1.65].forEach(function (w, i) {
     setTimeout(function () { tone(1500 - i * 180, 0.09, "square", 0.05); noiseBurst(0.04, 0.05, 2200); }, w * 1000);
   });
+  else if (name === "forwardTick") [0, 0.5, 1.0, 1.5].forEach(function (w, i) {
+    setTimeout(function () { tone(1050 + i * 160, 0.09, "square", 0.045); noiseBurst(0.04, 0.04, 2000); }, w * 1000);
+  });
+  else if (name === "greatChime") { tone(196, 2.6, "sine", 0.18); tone(392, 2.2, "sine", 0.1, 0.05);
+    tone(587, 1.9, "sine", 0.07, 0.1); tone(784, 1.6, "sine", 0.05, 0.16); }
+  else if (name === "keyTooth") { tone(880, 0.5, "triangle", 0.12);
+    tone(1175, 0.7, "sine", 0.09, 0.12); noiseBurst(0.08, 0.05, 2600); }
+  else if (name === "eighthSocket") [784, 988, 1175, 1568].forEach(function (f, i) {
+    tone(f, 1.1, "sine", 0.09, i * 0.17); });
+  else if (name === "choiceBell") { tone(659, 1.2, "sine", 0.11);
+    tone(988, 1.0, "sine", 0.06, 0.08); }
+  else if (name === "grandfatherVoice") [330, 392, 494, 392].forEach(function (f, i) {
+    tone(f, 0.8, "triangle", 0.09, i * 0.3); });
+}
+var lastSeventhTickAt = 0;
+function seventhTick(now) {
+  /* ep5 ambient: the great clock ticks backward until Grandfather
+     wakes, then forward — captioned through sfx names when it turns */
+  if (S.episode !== "ep5" || !S.started || !S.settings.sound) return;
+  if (now - lastSeventhTickAt < 4200) return;
+  lastSeventhTickAt = now;
+  if (S.flags.grandfatherAwake) tone(1250, 0.07, "square", 0.02);
+  else tone(1450, 0.07, "square", 0.018);
 }
 var lastClackAt = 0;
 var lastStarChimeAt = 0;
@@ -2154,7 +2660,8 @@ function trainClack(now) {
 function startPad() {
   var ac = audio(); if (!ac || padNodes) return;
   var g = ac.createGain(); g.gain.value = 0.016; g.connect(ac.destination);
-  var chord = S.episode === "ep4" ? [262, 330, 392, 494] :
+  var chord = S.episode === "ep5" ? [196, 262, 330, 392] :
+    S.episode === "ep4" ? [262, 330, 392, 494] :
     S.episode === "ep3" ? [147, 220, 262, 349] :
     S.episode === "ep2" ? [174, 220, 262, 330] : [196, 247, 294];
   var os = chord.map(function (f) {
@@ -2259,6 +2766,10 @@ function combine(a, b) {
   if (pair === "memoryClock+musicBox") {
     toast(t().msg.clockPlaced, 6000); return true;
   }
+  if (b === "toothlessKey" || a === "toothlessKey") {
+    var toothItem = a === "toothlessKey" ? b : a;
+    if (KEY_TEETH.indexOf(toothItem) >= 0) return assembleTooth(toothItem);
+  }
   if (pair === "magnifier+starLens") {
     detail("🔭", t().items.starLens, t().msg.sealGiven); return true;
   }
@@ -2278,15 +2789,19 @@ function installHand() {
 function stampSecret(id) {
   if (findSecret(id)) {
     give("stamp");
-    var ep2 = S.episode === "ep2", ep3 = S.episode === "ep3", ep4 = S.episode === "ep4";
-    addJournal(ep4 ? "toyStamps" : ep3 ? "starStamps" : ep2 ? "stationStamps" : "stamps"); sfx("pickup");
+    var ep2 = S.episode === "ep2", ep3 = S.episode === "ep3", ep4 = S.episode === "ep4",
+      ep5 = S.episode === "ep5";
+    addJournal(ep5 ? "finalStamps" : ep4 ? "toyStamps" : ep3 ? "starStamps" :
+      ep2 ? "stationStamps" : "stamps"); sfx("pickup");
     var found = S.secretsFound.filter(function (x) {
-      return ep4 ? ["stampBlocks", "stampWardrobe", "stampMoon"].indexOf(x) >= 0
+      return ep5 ? ["stampMirror", "stampSockets", "stampWindowless"].indexOf(x) >= 0
+        : ep4 ? ["stampBlocks", "stampWardrobe", "stampMoon"].indexOf(x) >= 0
         : ep3 ? ["stampMaps", "stampGlobe", "stampBalcony"].indexOf(x) >= 0
         : ep2 ? ["stampDining", "stampLuggage", "stampEngine"].indexOf(x) >= 0
                  : x.indexOf("stamp") === 0;
     }).length;
-    toast("📮 " + (ep4 ? t().msg.stampToyFound : ep3 ? t().msg.stampStarFound :
+    toast("📮 " + (ep5 ? t().msg.stampFinalFound : ep4 ? t().msg.stampToyFound :
+      ep3 ? t().msg.stampStarFound :
       ep2 ? t().msg.stampStationFound : t().msg.stampFound) +
       " (" + found + "/3)", 5200);
     afterChange(); return true;
@@ -3098,8 +3613,314 @@ function activateEp4(hs) {
 }
 
 
+/* ================= episode 5 puzzle logic ================= */
+function socketTap(id) {
+  var f = S.flags, L = t();
+  sfx("note", 392 + SEAL_ORDER_EP5.indexOf(id) * 98);
+  if (!f.sealOrderSeen) { toast(L.msg.socketEarly, 5800); return; }
+  if (f.sealsPlaced) { toast(L.msg.sealsPlaced, 5600); return; }
+  var progress = f.sealProgress || 0;
+  if (SEAL_ORDER_EP5[progress] === id) {
+    progress++; f.sealProgress = progress;
+    if (progress >= SEAL_ORDER_EP5.length) {
+      f.sealsPlaced = true; f.sealProgress = 0; addJournal("sealsPlaced");
+      sfx("greatChime");
+      detail("✦", L.hs.sealDoorMain, L.msg.sealsPlaced);
+    } else toast(L.msg.socketProgress + " (" + progress + "/5)", 4400);
+  } else {
+    f.sealProgress = (id === SEAL_ORDER_EP5[0]) ? 1 : 0;
+    sfx("wrong"); toast(L.msg.socketWrong, 5800);
+  }
+}
+function assembleTooth(item) {
+  var f = S.flags, L = t();
+  if (S.episode !== "ep5") return false;
+  if (f.keyAssembled) { toast(L.msg.keyAssembled, 5600); return true; }
+  if (!has("toothlessKey")) { toast(L.msg.toothNeedKey, 5800); return true; }
+  var teeth = f.keyTeeth || 0;
+  if (KEY_TEETH[teeth] !== item) {
+    sfx("wrong"); toast(L.msg.toothWrongOrder, 6400); return true;
+  }
+  teeth++; f.keyTeeth = teeth; sfx("keyTooth");
+  var toothMsg = { magnifier: L.msg.toothMagnifier, litLamp: L.msg.toothLantern,
+    starLens: L.msg.toothStarLens, musicCylinder: L.msg.toothCylinder }[item];
+  if (teeth >= KEY_TEETH.length) {
+    f.keyAssembled = true; take("toothlessKey"); give("greatKey");
+    addJournal("keyAssembled"); sfx("greatChime");
+    detail("🔑", L.items.greatKey, toothMsg + " " + L.msg.keyAssembled);
+  } else detail("🗝️", L.items.toothlessKey, toothMsg);
+  afterChange(); return true;
+}
+function demoRhythm() {
+  toast(t().msg.rhythmAgain, 6800);
+  MELODY_COLOURS.forEach(function (c, i) {
+    setTimeout(function () { sfx("note", c.freq); }, i * 520);
+  });
+}
+function grandfatherAwakes() {
+  var f = S.flags;
+  f.grandfatherAwake = true; f.keyInserted = true;
+  addJournal("grandfatherAwake"); addJournal("metaGrandfather");
+  sfx("forwardTick");
+  setTimeout(function () { sfx("greatChime"); }, 500);
+  setTimeout(function () { sfx("grandfatherVoice"); }, 1100);
+  toast(t().msg.grandfatherAwake, 7600);
+  setTimeout(function () {
+    showDialogue(t().ep5.grandfatherTalk, function () {
+      afterChange(); openChoice();
+    });
+  }, 1000);
+  afterChange();
+}
+var choiceFocusIdx = 0;
+function focusChoice(d) {
+  choiceFocusIdx = ((choiceFocusIdx + d) % 2 + 2) % 2;
+  var b = $(choiceFocusIdx === 0 ? "btnChoiceKeeper" : "btnChoiceHome");
+  if (b && b.focus) b.focus();
+  return choiceFocusIdx;
+}
+function openChoice() {
+  if (S.flags.endingChoice) return;
+  choiceFocusIdx = 0;
+  sfx("choiceBell");
+  openPanel("choicePanel");
+  focusChoice(0);
+}
+function chooseEnding(kind) {
+  var f = S.flags, L = t();
+  if (S.episode !== "ep5" || !f.grandfatherAwake || f.endingChoice) return false;
+  f.endingChoice = kind === "home" ? "home" : "keeper";
+  give("starKey"); addJournal("metaEighth");
+  addJournal(f.endingChoice === "home" ? "endingHome" : "endingKeeper");
+  $("choicePanel").classList.add("hidden");
+  sfx("eighthSocket");
+  setTimeout(function () { toast(L.msg.eighthSeen, 7200); }, 600);
+  showDialogue(f.endingChoice === "home" ? L.ep5.choiceTalkHome :
+    L.ep5.choiceTalkKeeper, function () { afterChange(); toast(objective(), 6400); });
+  afterChange(); return true;
+}
+function seriesTotals() {
+  /* honest totals from per-episode snapshots + the live episode:
+     time and secrets summed once per episode, seals from completed
+     episodes (ep4 releases two, the finale places the last two) */
+  var secs = 0, secrets = 0, done = 0, seals = 0;
+  var sealWeight = { ep1: 1, ep2: 1, ep3: 1, ep4: 2, ep5: 2 };
+  EPISODES.forEach(function (ep) {
+    var snap = (S.episode === ep.id) ? S :
+      (S.progress && S.progress[ep.id]);
+    if (!snap || !snap.started) return;
+    secs += snap.playSeconds || 0;
+    secrets += (snap.secretsFound || []).length;
+    if (snap.completed) { done++; seals += sealWeight[ep.id] || 1; }
+  });
+  return { seconds: secs, secrets: secrets, seals: Math.min(7, seals),
+           completed: done, episodes: EPISODES.length };
+}
+function useItemOnEp5(item, hs) {
+  var f = S.flags, L = t();
+  if (item === "magnifier" && hs === "mirrorBench") {
+    if (!f.sealOrderSeen) {
+      f.sealOrderSeen = true; addJournal("sealOrder"); sfx("pickup");
+      detail("🔍", L.hs.mirrorBench, L.msg.sealOrderSeen);
+    } else detail("🔍", L.hs.mirrorBench, L.msg.sealOrderAgain);
+    afterChange(); return true;
+  }
+  if (item === "litLamp" && (hs === "handprintTrail" || hs === "floorPrints")) {
+    if (!f.handprintsSeen) {
+      f.handprintsSeen = true; addJournal("handprints"); sfx("pickup");
+      detail("🏮", L.hs.handprintTrail, L.msg.handprintsSeen);
+    } else detail("🏮", L.hs.handprintTrail, L.msg.handprintsAgain);
+    afterChange(); return true;
+  }
+  if (KEY_TEETH.indexOf(item) >= 0 &&
+      (hs === "keyBlankStand" || hs === "toothSlots")) {
+    return assembleTooth(item);
+  }
+  if (item === "starLens" &&
+      (hs === "windowlessMain" || hs === "approachingStar")) {
+    if (!f.starSeen) {
+      f.starSeen = true; addJournal("starStanding"); sfx("star", 880);
+      detail("🔭", L.hs.approachingStar, L.msg.starSeen);
+    } else detail("🔭", L.hs.approachingStar, L.msg.starAgain);
+    afterChange(); return true;
+  }
+  if (item === "musicCylinder" && hs === "musicMechanism") {
+    if (!f.rhythmHeard) {
+      f.rhythmHeard = true; addJournal("rhythm"); sfx("lullaby");
+      detail("🎵", L.hs.musicMechanism, L.msg.rhythmHeard);
+    } else demoRhythm();
+    afterChange(); return true;
+  }
+  if (item === "greatKey" &&
+      (hs === "greatClockMain" || hs === "grandfatherHand")) {
+    if (f.grandfatherAwake) { toast(L.msg.grandfatherAwake, 5600); return true; }
+    if (!f.rhythmHeard) { toast(L.msg.clockNeedRhythm, 6200); return true; }
+    f.keyInserted = true; sfx("unlock");
+    toast(L.msg.clockInsertKey, 7200);
+    afterChange(); openCode("rhythm"); return true;
+  }
+  if (item === "starKey" && hs === "eighthSocket") {
+    sfx("eighthSocket"); toast(L.msg.eighthAgain, 6400); return true;
+  }
+  toast(L.msg.wrong); sfx("wrong"); return false;
+}
+function activateEp5(hs) {
+  var f = S.flags, L = t();
+  switch (hs) {
+    case "reversedClocks":
+      zoomTo(245, 190, 1.45); sfx("reverseTick");
+      if (!f.reverseSeen) {
+        f.reverseSeen = true; addJournal("reverseRoom");
+        detail("🕰️", L.hs.reversedClocks, L.msg.reverseSeen);
+      } else toast(L.msg.reverseAgain, 5600);
+      break;
+    case "mirrorTea": sfx("steam"); toast(L.msg.mirrorTea, 5600); break;
+    case "reversedBooks":
+      zoomTo(985, 190, 1.45);
+      if (!stampSecret("stampMirror")) toast(L.msg.reversedBooks, 6000);
+      break;
+    case "reversedPlant": zoomTo(215, 525, 1.5); toast(L.msg.reversedPlant, 6000); break;
+    case "mirrorBench":
+      zoomTo(610, 500, 1.5);
+      if (f.sealOrderSeen) detail("🔍", L.hs.mirrorBench, L.msg.sealOrderAgain);
+      else toast(L.msg.benchNeedMag + (has("magnifier") ? " " + L.useOn : ""), 6200);
+      break;
+    case "mirrorElephant":
+      zoomTo(1035, 510, 1.5);
+      if (findSecret("elephantReverse")) {
+        addJournal("elephantReverse"); sfx("comet");
+        detail("🐘", L.hs.mirrorElephant, L.msg.mirrorElephant);
+      } else toast(L.msg.mirrorElephant, 5600);
+      break;
+    case "socketCircle": case "socketStar": case "socketMoon":
+    case "socketTriangle": case "socketSquare": socketTap(hs); break;
+    case "socketGrandfather": toast(L.msg.socketGrandfather, 6000); break;
+    case "socketKeeper": toast(L.msg.socketKeeper, 6000); break;
+    case "sealDoorMain":
+      zoomTo(640, 350, 1.3);
+      toast(f.sealsPlaced ? L.msg.sealsPlaced : L.msg.sealDoorMain, 6000); break;
+    case "sealFrameStamp":
+      if (!stampSecret("stampSockets")) toast(L.msg.sealDoorMain, 5400);
+      break;
+    case "galleryWall":
+      zoomTo(1080, 300, 1.45);
+      if (!f.sealsPlaced) toast(L.msg.galleryEarly, 5800);
+      else if (findSecret("galleryStamps")) {
+        addJournal("galleryStamps"); sfx("warm");
+        detail("🖼️", L.hs.galleryWall, L.msg.galleryStamps);
+      } else toast(L.msg.galleryStamps, 5600);
+      break;
+    case "wallLamp": toast(L.msg.wallLamp, 6000); break;
+    case "handprintTrail":
+      zoomTo(640, 300, 1.4);
+      if (f.handprintsSeen) detail("🏮", L.hs.handprintTrail, L.msg.handprintsAgain);
+      else toast(L.msg.handprintsFaint + (has("litLamp") ? " " + L.useOn : ""), 6200);
+      break;
+    case "floorPrints": toast(L.msg.floorPrints, 5400); break;
+    case "wallPhotoSeven":
+      zoomTo(1115, 230, 1.6);
+      detail("🖼️", L.hs.wallPhotoSeven, L.msg.wallPhotoSeven); break;
+    case "archiveTable":
+      zoomTo(640, 595, 1.4);
+      detail("🎒", L.hs.archiveTable, L.msg.archiveTable); break;
+    case "keyTools": toast(L.msg.keyTools, 5600); break;
+    case "keyBlankStand": case "toothSlots":
+      zoomTo(640, 320, 1.5);
+      if (f.keyAssembled) toast(L.msg.keyAssembled, 6000);
+      else if (!has("toothlessKey")) toast(L.msg.keyStandEarly, 6000);
+      else toast(L.msg.toothSlots + " " + L.useOn +
+        " (" + (f.keyTeeth || 0) + "/4)", 6800);
+      break;
+    case "lockedDrawer":
+      zoomTo(640, 525, 1.5);
+      if (!f.handprintsSeen) { sfx("drawer"); toast(L.msg.drawerLocked7, 6200); }
+      else if (!f.toothlessKeyTaken) {
+        f.drawerOpen7 = true; f.toothlessKeyTaken = true;
+        give("toothlessKey"); addJournal("toothlessKey"); sfx("unlock");
+        setTimeout(function () { sfx("drawer"); }, 180);
+        detail("🗝️", L.items.toothlessKey,
+          L.msg.drawerOpen7 + " " + L.msg.toothlessTaken);
+      } else toast(L.msg.drawerEmpty7, 5400);
+      break;
+    case "drawerShelf":
+      if (S.settings.difficulty === "challenge" && findSecret("goldenMinute")) {
+        give("goldenMinute"); addJournal("goldenMinute"); sfx("greatChime");
+        detail("⏳", L.items.goldenMinute, L.msg.goldenMinute);
+      } else toast(L.msg.drawerShelf, 5800);
+      break;
+    case "memoryFrames": toast(L.msg.memoryFrames, 5800); break;
+    case "starChart7":
+      zoomTo(195, 260, 1.5);
+      detail("⭐", L.hs.starChart7, L.msg.starChart7); break;
+    case "windowlessMain": case "approachingStar":
+      zoomTo(640, 265, 1.4);
+      if (f.starSeen) detail("🔭", L.hs.approachingStar, L.msg.starAgain);
+      else toast(L.msg.windowlessFaint + (has("starLens") ? " " + L.useOn : ""), 6200);
+      break;
+    case "windowSill7":
+      if (!stampSecret("stampWindowless")) toast(L.msg.windowlessFaint, 5400);
+      break;
+    case "curtainReverse": toast(L.msg.curtainReverse, 5600); break;
+    case "grandfatherFigure":
+      zoomTo(270, 395, 1.45);
+      if (S.completed) toast(f.endingChoice === "home" ?
+        L.msg.completeTextEp5Home : L.msg.completeTextEp5Keeper, 6400);
+      else if (f.endingChoice) finishEpisode();
+      else if (f.grandfatherAwake) openChoice();
+      else toast(L.msg.grandfatherFrozen, 6800);
+      break;
+    case "grandfatherHand":
+      if (f.grandfatherAwake) toast(L.msg.grandfatherAwake, 5600);
+      else toast(L.msg.grandfatherHandEarly +
+        (has("greatKey") ? " " + L.useOn : ""), 6400);
+      break;
+    case "greatClockMain":
+      zoomTo(640, 255, 1.4);
+      if (S.completed) { sfx("forwardTick"); toast(L.msg.grandfatherAwake, 5600); }
+      else if (f.endingChoice) finishEpisode();
+      else if (f.grandfatherAwake) openChoice();
+      else if (f.keyInserted) openCode("rhythm");
+      else if (!f.keyAssembled) { sfx("reverseTick"); toast(L.msg.clockNeedKey, 6400); }
+      else if (!f.rhythmHeard) toast(L.msg.clockNeedRhythm, 6200);
+      else toast(L.msg.clockInsertKey + " " + L.useOn, 6800);
+      break;
+    case "catPerch":
+      zoomTo(1030, 130, 1.55);
+      if (!f.grandfatherAwake) toast(L.msg.catPerchEarly, 5800);
+      else if (findSecret("catGreatClock")) {
+        addJournal("catGreatClock"); sfx("cat");
+        detail("🐱", L.hs.catPerch, L.msg.catGreatClock);
+      } else { sfx("cat"); toast(L.msg.catGreatClock, 5400); }
+      break;
+    case "musicMechanism":
+      zoomTo(1030, 330, 1.5);
+      if (f.rhythmHeard) demoRhythm();
+      else toast(L.msg.musicMechEarly +
+        (has("musicCylinder") ? " " + L.useOn : ""), 6200);
+      break;
+    case "finalKeyStand":
+      zoomTo(640, 595, 1.5);
+      if (S.completed) toast(f.endingChoice === "home" ?
+        L.msg.completeTextEp5Home : L.msg.completeTextEp5Keeper, 6400);
+      else if (f.endingChoice) finishEpisode();
+      else if (f.grandfatherAwake) { toast(L.msg.finalReady, 5600); openChoice(); }
+      else toast(L.msg.finalEarly, 6400);
+      break;
+    case "eighthSocket":
+      zoomTo(1030, 555, 1.5);
+      if (f.endingChoice) { sfx("eighthSocket"); toast(L.msg.eighthAgain, 6400); }
+      else toast(L.msg.eighthEarly, 5400);
+      break;
+    case "cat": sfx("cat"); catLead(); hint(true); break;
+    default: toast(L.msg.wrong); break;
+  }
+  afterChange();
+}
+
+
 /* ================= puzzle logic ================= */
 function useItemOn(item, hs) {
+  if (S.episode === "ep5") return useItemOnEp5(item, hs);
   if (S.episode === "ep4") return useItemOnEp4(item, hs);
   if (S.episode === "ep3") return useItemOnEp3(item, hs);
   if (S.episode === "ep2") return useItemOnEp2(item, hs);
@@ -3157,6 +3978,38 @@ function fmtTime(sec) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 function finishEpisode() {
+  if (S.episode === "ep5") {
+    if (!S.flags.endingChoice) { openChoice(); return; }
+    if (S.completed) return;
+    S.flags.finalTurn = true; S.flags.eighthSocketSeen = true;
+    S.completed = true; give("starKey");
+    addJournal("metaEighth");
+    var best5 = S.playSeconds;
+    try {
+      best5 = window.ArchiveSave.recordBest("ep5", Math.max(1, S.playSeconds));
+      window.ArchiveSave.unlock("ep5");
+      if (window.ArchiveSync)
+        window.ArchiveSync.submitBest("ep5", best5, S.secretsFound.length);
+    } catch (e) {}
+    sfx("greatChime");
+    setTimeout(function () { sfx("forwardTick"); }, 900);
+    setTimeout(function () { sfx("warm"); }, 1600);
+    var home = S.flags.endingChoice === "home";
+    showDialogue(home ? t().ep5.endingHome : t().ep5.endingKeeper, function () {
+      var totals = seriesTotals();
+      $("completeTitle").textContent = t().ep5.completeTitle;
+      $("completeText").textContent = home ?
+        t().msg.completeTextEp5Home : t().msg.completeTextEp5Keeper;
+      $("completeStats").textContent = t().stats(fmtTime(S.playSeconds),
+        fmtTime(best5), S.hintsUsed, S.secretsFound.length, secretTotal());
+      $("completeSeriesTotals").textContent = t().ep5.totals(
+        fmtTime(totals.seconds), totals.secrets, totals.seals, totals.completed);
+      $("completeCredits").textContent = t().ep5.creditsText;
+      openPanel("completeScreen");
+    });
+    afterChange();
+    return;
+  }
   if (S.episode === "ep4") {
     S.flags.seal4Placed = true; S.flags.seal5Placed = true; S.completed = true;
     give("musicCylinder");
@@ -3326,27 +4179,30 @@ function confirmClock() {
 var codeMode = "tea";
 function openCode(mode) {
   codeMode = mode === "suitcase" ? "suitcase" : mode === "letters" ? "letters" :
-    mode === "drawing" ? "drawing" : "tea";
+    mode === "drawing" ? "drawing" : mode === "rhythm" ? "rhythm" : "tea";
   S.codeProgress = []; renderCode(); openPanel("codePanel");
 }
 function renderCode() {
   var shapes = { red: "●", blue: "▲", green: "■", gold: "★" };
-  var parts = [], len = codeMode === "tea" ? 4 : 3;
+  var parts = [], len = (codeMode === "tea" || codeMode === "drawing" ||
+    codeMode === "rhythm") ? 4 : 3;
   for (var i = 0; i < len; i++)
     parts.push(S.codeProgress[i] ? (codeMode === "tea" ? shapes[S.codeProgress[i]] : S.codeProgress[i]) : "·");
   $("codeDisplay").textContent = parts.join(" ");
-  $("codeTitle").textContent = codeMode === "drawing" ? t().ep4.codeTitle :
+  $("codeTitle").textContent = codeMode === "rhythm" ? t().ep5.codeTitle :
+    codeMode === "drawing" ? t().ep4.codeTitle :
     codeMode === "letters" ? t().ep3.codeTitle :
     codeMode === "suitcase" ? t().ep2.codeTitle : t().codeTitle;
-  $("codeText").textContent = codeMode === "drawing" ? t().ep4.codeText :
+  $("codeText").textContent = codeMode === "rhythm" ? t().ep5.codeText :
+    codeMode === "drawing" ? t().ep4.codeText :
     codeMode === "letters" ? t().ep3.codeText :
     codeMode === "suitcase" ? t().ep2.codeText : t().codeText;
   var box = $("codeBtns"); box.innerHTML = "";
-  if (codeMode === "drawing") {
+  if (codeMode === "drawing" || codeMode === "rhythm") {
     MELODY_COLOURS.forEach(function (c) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "codeBtn";
-      b.textContent = t().ep4.colourNames[c.id];
+      b.textContent = (codeMode === "rhythm" ? t().ep5 : t().ep4).colourNames[c.id];
       b.addEventListener("click", function () { codeTap(c.id); });
       box.appendChild(b);
     });
@@ -3382,6 +4238,22 @@ function renderCode() {
 }
 function codeTap(id) {
   audio();
+  if (codeMode === "rhythm") {
+    var rc = MELODY_COLOURS.filter(function (c) { return c.id === id; })[0];
+    sfx("note", rc ? rc.freq : 440);
+    S.codeProgress.push(String(id)); renderCode();
+    if (S.codeProgress.length < 4) return;
+    var okR = MELODY_ORDER.every(function (c, i) { return S.codeProgress[i] === c; });
+    S.codeProgress = [];
+    if (okR) {
+      $("codePanel").classList.add("hidden");
+      grandfatherAwakes();
+    } else {
+      sfx("wrong"); toast(t().msg.rhythmWrong, 6400); renderCode();
+      afterChange();
+    }
+    return;
+  }
   if (codeMode === "drawing") {
     var mc = MELODY_COLOURS.filter(function (c) { return c.id === id; })[0];
     sfx("note", mc ? mc.freq : 440);
@@ -3457,6 +4329,7 @@ function activate(hs) {
     if (ok) { S.selected = null; refreshUI(); }
     return;
   }
+  if (S.episode === "ep5") { activateEp5(hs); return; }
   if (S.episode === "ep4") { activateEp4(hs); return; }
   if (S.episode === "ep3") { activateEp3(hs); return; }
   if (S.episode === "ep2") { activateEp2(hs); return; }
@@ -3588,7 +4461,8 @@ function activate(hs) {
 }
 function hint(fromCat) {
   S.hintsUsed++;
-  var hintTable = S.episode === "ep4" ? t().ep4.hints :
+  var hintTable = S.episode === "ep5" ? t().ep5.hints :
+    S.episode === "ep4" ? t().ep4.hints :
     S.episode === "ep3" ? t().ep3.hints :
     S.episode === "ep2" ? t().ep2.hints : t().hints;
   var tiers = hintTable[puzzle()] || hintTable[11];
@@ -3601,11 +4475,12 @@ function hint(fromCat) {
 /* ================= UI ================= */
 function startEpisodeId() {
   var d = window.__archiveDefaultEpisode;
-  return (d === "ep2" || d === "ep3" || d === "ep4") ? d : S.episode;
+  return (d === "ep2" || d === "ep3" || d === "ep4" || d === "ep5") ? d : S.episode;
 }
 function epText(id) { /* per-episode start/complete texts, ep1 = base */
   var L = t();
-  return id === "ep4" ? L.ep4 : id === "ep3" ? L.ep3 : id === "ep2" ? L.ep2 : null;
+  return id === "ep5" ? L.ep5 : id === "ep4" ? L.ep4 :
+    id === "ep3" ? L.ep3 : id === "ep2" ? L.ep2 : null;
 }
 function episodeTitle(id) {
   var ep = EPISODES.filter(function (e) { return e.id === id; })[0];
@@ -3613,7 +4488,8 @@ function episodeTitle(id) {
 }
 function refreshUI() {
   var L = t();
-  var ep2 = S.episode === "ep2", ep3 = S.episode === "ep3", ep4 = S.episode === "ep4";
+  var ep2 = S.episode === "ep2", ep3 = S.episode === "ep3",
+    ep4 = S.episode === "ep4", ep5 = S.episode === "ep5";
   document.documentElement.lang = S.settings.lang;
   document.documentElement.dir = L.dir;
   if (document.body && document.body.classList) {
@@ -3621,6 +4497,7 @@ function refreshUI() {
     document.body.classList[S.episode === "ep2" ? "add" : "remove"]("ep2");
     document.body.classList[S.episode === "ep3" ? "add" : "remove"]("ep3");
     document.body.classList[S.episode === "ep4" ? "add" : "remove"]("ep4");
+    document.body.classList[S.episode === "ep5" ? "add" : "remove"]("ep5");
   }
   $("gameTitle").textContent = L.title;
   $("roomName").textContent = episodeTitle(S.episode) + " · " + (L.zones[S.zone] || S.zone);
@@ -3642,6 +4519,18 @@ function refreshUI() {
     $("btnContinue").classList.remove("hidden");
   else $("btnContinue").classList.add("hidden");
   $("btnEpisodes").textContent = L.episodes; $("controlsNote").textContent = L.controls;
+  $("btnCredits").textContent = L.ep5.creditsLabel;
+  $("creditsTitle").textContent = L.ep5.creditsTitle;
+  $("creditsText").textContent = L.ep5.creditsText;
+  var totalsNow = seriesTotals();
+  $("startSeriesLine").textContent = L.ep5.seriesLine(totalsNow.completed, totalsNow.episodes);
+  $("episodesSummary").textContent = L.ep5.totals(fmtTime(totalsNow.seconds),
+    totalsNow.secrets, totalsNow.seals, totalsNow.completed);
+  $("choiceTitle").textContent = L.ep5.choiceTitle;
+  $("choiceText").textContent = L.ep5.choiceText;
+  $("btnChoiceKeeper").textContent = L.ep5.choiceKeeper;
+  $("btnChoiceHome").textContent = L.ep5.choiceHome;
+  $("choiceNote").textContent = L.ep5.choiceNote;
   $("settingsControls").textContent = L.controls;
   $("episodesTitle").textContent = L.episodesTitle;
   $("journalTitle").textContent = L.journalTitle;
@@ -3663,10 +4552,12 @@ function refreshUI() {
   $("btnSync").disabled = !(window.ArchiveSync && window.ArchiveSync.isConfigured());
   $("syncStatus").textContent = window.ArchiveSync
     ? window.ArchiveSync.statusLabel(S.settings.lang) : "";
-  $("codeTitle").textContent = codeMode === "drawing" ? L.ep4.codeTitle :
+  $("codeTitle").textContent = codeMode === "rhythm" ? L.ep5.codeTitle :
+    codeMode === "drawing" ? L.ep4.codeTitle :
     codeMode === "letters" ? L.ep3.codeTitle :
     codeMode === "suitcase" ? L.ep2.codeTitle : L.codeTitle;
-  $("codeText").textContent = codeMode === "drawing" ? L.ep4.codeText :
+  $("codeText").textContent = codeMode === "rhythm" ? L.ep5.codeText :
+    codeMode === "drawing" ? L.ep4.codeText :
     codeMode === "letters" ? L.ep3.codeText :
     codeMode === "suitcase" ? L.ep2.codeText : L.codeText;
   $("btnCodeClear").textContent = L.codeClear;
@@ -3674,10 +4565,16 @@ function refreshUI() {
   $("btnMinMinus").textContent = L.minMinus; $("btnMinPlus").textContent = L.minPlus;
   $("btnClockConfirm").textContent = L.clockConfirm; $("btnClockCancel").textContent = L.clockCancel;
   if ($("completeScreen").classList.contains("hidden"))
-    $("completeTitle").textContent = ep4 ? L.ep4.completeTitle :
+    $("completeTitle").textContent = ep5 ? L.ep5.completeTitle :
+      ep4 ? L.ep4.completeTitle :
       ep3 ? L.ep3.completeTitle : ep2 ? L.ep2.completeTitle : L.completeTitle;
   $("btnFreeRoam").textContent = L.freeRoam; $("btnPlayAgain").textContent = L.again;
-  $("btnNextEpisode").textContent = ep4 ? L.ep4.nextEp :
+  if (!(ep5 && S.completed)) {
+    $("completeSeriesTotals").textContent = "";
+    $("completeCredits").textContent = "";
+  }
+  $("btnNextEpisode").textContent = ep5 ? L.ep5.nextEp :
+    ep4 ? L.ep4.nextEp :
     ep3 ? L.ep3.nextEp : ep2 ? L.ep2.nextEp : L.nextEp;
   document.querySelectorAll(".closePanel").forEach(function (b) { b.textContent = L.close; });
   /* zone tabs */
@@ -3723,6 +4620,8 @@ function refreshUI() {
       (S.episode === ep.id && S.completed);
     blurb.textContent = ep.blurb[S.settings.lang] +
       (best[ep.id] ? " · " + L.bestTime + fmtTime(best[ep.id]) : "") +
+      (snap && snap.secretsFound && snap.secretsFound.length ?
+        " · ✦ " + snap.secretsFound.length : "") +
       (doneEp ? " · " + L.completedMark : "") +
       (!ep.implemented ? " · 🔒 " + L.locked + " · " + L.comingSoon :
         (ep.directStart ? " · " + L.directStart : ""));
@@ -3759,7 +4658,8 @@ function refreshUI() {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "invItem" + (S.selected === item ? " selected" : "") +
-      (["magnifier", "litLamp", "conductorLamp", "starLens", "musicCylinder"].indexOf(item) >= 0 ? " carry" : "");
+      (["magnifier", "litLamp", "conductorLamp", "starLens", "musicCylinder",
+        "toothlessKey", "greatKey", "starKey"].indexOf(item) >= 0 ? " carry" : "");
     b.innerHTML = '<span class="ico">' + (ICONS[item] || "✦") + '</span><span class="nm">' + (L.items[item] || item) + "</span>";
     b.title = L.items[item] || item;
     b.addEventListener("click", function () { selectItem(item); });
@@ -3773,7 +4673,8 @@ function refreshUI() {
     var j = L.journalData[id]; if (!j) return;
     var d = document.createElement("div");
     d.className = "journalEntry" +
-      (["metaPhoto", "metaTicket", "metaCalc", "metaLetter"].indexOf(id) >= 0 ? " meta" : "");
+      (["metaPhoto", "metaTicket", "metaCalc", "metaLetter",
+        "metaGrandfather", "metaEighth"].indexOf(id) >= 0 ? " meta" : "");
     d.innerHTML = "<b>" + j[0] + "</b><br>" + j[1];
     je.appendChild(d);
   });
@@ -3806,15 +4707,19 @@ function stepZone(d) {
   goZone(order[((i + d) % order.length + order.length) % order.length]);
 }
 var PANELS = ["journalPanel", "settingsPanel", "detailPanel", "completeScreen",
-  "startScreen", "episodesPanel", "dialoguePanel", "mapPanel", "clockPanel", "codePanel"];
+  "startScreen", "episodesPanel", "dialoguePanel", "mapPanel", "clockPanel", "codePanel",
+  "choicePanel", "creditsPanel"];
 function openPanel(id) {
   $(id).classList.remove("hidden"); refreshUI();
   var b = $(id).querySelector ? $(id).querySelector("button") : null;
   if (b && b.focus) b.focus();
 }
 function closePanels() {
+  /* choicePanel is deliberately not closable: both choices are good,
+     but the finale asks the Keeper to pick one */
   ["journalPanel", "settingsPanel", "detailPanel", "episodesPanel", "mapPanel",
-   "clockPanel", "codePanel"].forEach(function (id) { $(id).classList.add("hidden"); });
+   "clockPanel", "codePanel", "creditsPanel"].forEach(function (id) {
+     $(id).classList.add("hidden"); });
 }
 function anyPanelOpen() {
   return PANELS.some(function (id) { return !$(id).classList.contains("hidden"); });
@@ -3831,12 +4736,14 @@ function restart() {
   $("completeScreen").classList.add("hidden");
   $("startScreen").classList.add("hidden");
   $("dialoguePanel").classList.add("hidden"); dialogue = null;
+  $("choicePanel").classList.add("hidden");
+  $("creditsPanel").classList.add("hidden");
   catLead(); save(); refreshUI(); toast(objective(), 5200);
 }
 function beginEpisode(episode, fresh) {
   audio(); startPad();
-  episode = episode === "ep4" ? "ep4" : episode === "ep3" ? "ep3" :
-    episode === "ep2" ? "ep2" : "ep1";
+  episode = episode === "ep5" ? "ep5" : episode === "ep4" ? "ep4" :
+    episode === "ep3" ? "ep3" : episode === "ep2" ? "ep2" : "ep1";
   stashProgress();
   var settings = S.settings, progress = S.progress || {};
   var snap = progress[episode];
@@ -3849,8 +4756,11 @@ function beginEpisode(episode, fresh) {
   S.started = true;
   $("startScreen").classList.add("hidden");
   $("completeScreen").classList.add("hidden");
+  $("choicePanel").classList.add("hidden");
+  $("creditsPanel").classList.add("hidden");
   if (!S.introSeen) {
-    var lines = episode === "ep4" ? t().ep4.intro :
+    var lines = episode === "ep5" ? t().ep5.intro :
+      episode === "ep4" ? t().ep4.intro :
       episode === "ep3" ? t().ep3.intro :
       episode === "ep2" ? t().ep2.intro : t().intro;
     showDialogue(lines, function () {
@@ -3860,6 +4770,7 @@ function beginEpisode(episode, fresh) {
   if (episode === "ep2") setTimeout(function () { sfx("clack"); }, 600);
   if (episode === "ep3") setTimeout(function () { sfx("dome"); }, 600);
   if (episode === "ep4") setTimeout(function () { sfx("musicBoxPartial"); }, 600);
+  if (episode === "ep5") setTimeout(function () { sfx("reverseTick"); }, 600);
   save(); refreshUI();
 }
 function begin(cont) {
@@ -3890,6 +4801,7 @@ function zoneHotspots() {
   return list.filter(function (h) {
     if (h.id === "cat" && S.episode === "ep3" && S.zone === "telescope") return false;
     if (h.id === "cat" && S.episode === "ep4" && S.zone === "bed") return false;
+    if (h.id === "cat" && S.episode === "ep5" && S.zone === "greatClock") return false;
     if (h.id === "magnifier" && has("magnifier")) return false;
     if (h.id === "oil" && (has("oil") || S.flags.gearOiled)) return false;
     if (S.episode === "ep2" && S.zone === "conductor" && !S.flags.conductorOpen &&
@@ -3945,7 +4857,8 @@ function drawFallbackScene() {
   try {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     var g = ctx.createLinearGradient(0, 0, 0, 720);
-    if (S.episode === "ep4") { g.addColorStop(0, "#7a5570"); g.addColorStop(1, "#2b1a30"); }
+    if (S.episode === "ep5") { g.addColorStop(0, "#26324a"); g.addColorStop(1, "#101623"); }
+    else if (S.episode === "ep4") { g.addColorStop(0, "#7a5570"); g.addColorStop(1, "#2b1a30"); }
     else if (S.episode === "ep3") { g.addColorStop(0, "#2b1a4d"); g.addColorStop(1, "#120a28"); }
     else if (S.episode === "ep2") { g.addColorStop(0, "#16294d"); g.addColorStop(1, "#0a1428"); }
     else { g.addColorStop(0, "#4a3220"); g.addColorStop(1, "#241708"); }
@@ -3977,6 +4890,9 @@ function wood(x, y, w, h, base) {
   }
 }
 function warm() {
+  if (S.episode === "ep5")
+    return S.completed ? 1 : (S.flags.grandfatherAwake ? 0.85 :
+      (S.flags.keyAssembled ? 0.55 : (S.flags.sealsPlaced ? 0.32 : 0.1)));
   if (S.episode === "ep4")
     return S.flags.childSmiles ? 1 : (S.flags.melodyHeard ? 0.55 :
       (S.flags.trainDone ? 0.3 : 0.14));
@@ -6687,6 +7603,431 @@ function sceneMusicDoor(now) {
 }
 
 
+/* ---- episode 5 scenes: cold reversed workshop warming to gold ---- */
+var FINAL = { wallTop: "#26324a", wallBot: "#171e2e", gold: "#ffd166",
+  ink: "#fff3d6", cold: "#9fc7e8", silver: "#c8d4e8", deep: "#101623" };
+function finalBase(now) {
+  var w = warm();
+  ctx.fillStyle = grad(0, 0, 0, 720, [[0, FINAL.wallTop], [0.55, FINAL.wallBot], [1, FINAL.deep]]);
+  ctx.fillRect(-300, -300, 1880, 1020);
+  ctx.fillStyle = "rgba(159,199,232,.06)";
+  for (var wx = 0; wx < 1280; wx += 86) ctx.fillRect(wx, 0, 2, 520);
+  wood(-60, 500, 1400, 26, "#33415e");
+  ctx.fillStyle = grad(0, 526, 0, 760, [[0, "#1e2a42"], [1, FINAL.deep]]);
+  ctx.fillRect(-300, 526, 1880, 260);
+  ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 2;
+  for (var fx = -100; fx < 1400; fx += 118) {
+    ctx.beginPath(); ctx.moveTo(fx, 526); ctx.lineTo(fx - 60, 760); ctx.stroke();
+  }
+  var glow = ctx.createRadialGradient(640, 300, 20, 640, 300, 620);
+  glow.addColorStop(0, "rgba(255,209,102," + (0.05 + w * 0.22) + ")");
+  glow.addColorStop(1, "rgba(255,209,102,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1280, 720);
+  /* reversed dust: motes drift upward in the seventh room */
+  for (var i = 0; i < 26; i++) {
+    var mx = (i * 197) % 1280;
+    var my = 680 - ((i * 89 + (S.settings.motion ? 0 : now * 0.012)) % 620);
+    ctx.fillStyle = "rgba(200,212,232,.35)";
+    ctx.beginPath(); ctx.arc(mx, my, 1.6 + (i % 3), 0, 7); ctx.fill();
+  }
+}
+function drawReverseClock(cx, cy, r, now, label) {
+  var back = S.flags.grandfatherAwake ? 1 : -1;
+  var mins = 59 - ((S.settings.motion ? 0 : now / 1000) % 60) * back;
+  drawClockFace(cx, cy, r, 11, ((mins % 60) + 60) % 60, false, now, false);
+  if (label) {
+    ctx.fillStyle = FINAL.silver; ctx.font = "bold 20px Arial"; ctx.textAlign = "center";
+    ctx.fillText(label, cx, cy + r + 30);
+  }
+}
+function drawSealSocket(cx, cy, symbol, lit, emptyLabel) {
+  var g = ctx.createRadialGradient(cx - 12, cy - 14, 6, cx, cy, 58);
+  g.addColorStop(0, lit ? "#ffe9b0" : "#33415e");
+  g.addColorStop(1, lit ? "#c9962e" : "#171e2e");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 54, 0, 7); ctx.fill();
+  ctx.strokeStyle = lit ? FINAL.gold : "#5a6a8a"; ctx.lineWidth = lit ? 5 : 3;
+  ctx.beginPath(); ctx.arc(cx, cy, 54, 0, 7); ctx.stroke();
+  ctx.fillStyle = lit ? "#5a3d16" : FINAL.silver;
+  ctx.font = "bold 44px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(symbol, cx, cy + 2); ctx.textBaseline = "alphabetic";
+  if (emptyLabel) {
+    ctx.fillStyle = FINAL.ink; ctx.font = "bold 17px Arial";
+    ctx.fillText(emptyLabel, cx, cy + 82);
+  }
+}
+function drawGrandfather(now) {
+  var f = S.flags, awake = !!f.grandfatherAwake;
+  var breathe = S.settings.motion ? 0 : Math.sin(now / 1300) * 2.4;
+  ctx.save(); ctx.translate(270, 560 + breathe * 0.3);
+  ctx.fillStyle = "rgba(0,0,0,.4)";
+  ctx.beginPath(); ctx.ellipse(0, 52, 120, 16, 0, 0, 7); ctx.fill();
+  /* long coat, warm brown against the cold room */
+  var coat = grad(-70, -260, 70, 50, [[0, "#7a4a2e"], [1, "#4a2c14"]]);
+  ctx.fillStyle = coat;
+  ctx.beginPath(); ctx.moveTo(-58, 48); ctx.quadraticCurveTo(-72, -150, -44, -238);
+  ctx.lineTo(44, -238); ctx.quadraticCurveTo(72, -150, 58, 48);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#fdf0d5"; rr(-26, -238, 52, 120, 10); ctx.fill();
+  ctx.fillStyle = "#7a2e2e";
+  ctx.beginPath(); ctx.moveTo(-10, -238); ctx.lineTo(10, -238); ctx.lineTo(0, -170);
+  ctx.closePath(); ctx.fill();
+  /* arms: one reaching to the great clock key, one toward the Keeper */
+  ctx.strokeStyle = "#6b4423"; ctx.lineWidth = 30; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(48, -210);
+  ctx.quadraticCurveTo(130, -190, 196, -150 + (awake && !S.settings.motion ?
+    Math.sin(now / 700) * 5 : 0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-48, -210);
+  ctx.quadraticCurveTo(-104, -140, -96, -70); ctx.stroke();
+  ctx.fillStyle = "#f2c79b";
+  ctx.beginPath(); ctx.arc(202, -148, 19, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-96, -62, 17, 0, 7); ctx.fill();
+  /* head: white hair and beard, kind eyes (closed frozen, open awake) */
+  ctx.save(); ctx.translate(0, -292 + breathe * 0.4);
+  ctx.fillStyle = "#f2c79b"; ctx.beginPath(); ctx.arc(0, 0, 54, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f4f1e8";
+  ctx.beginPath(); ctx.arc(-6, -34, 52, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 44, 40, 52, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f2c79b"; ctx.beginPath(); ctx.ellipse(0, 8, 34, 30, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#f4f1e8"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  [-20, 20].forEach(function (ex) {
+    ctx.beginPath(); ctx.moveTo(ex - 11, -16); ctx.lineTo(ex + 11, -18); ctx.stroke();
+  });
+  if (awake) {
+    [-20, 20].forEach(function (ex) {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex, -2, 9, 10, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#33200e"; ctx.beginPath(); ctx.arc(ex, -2, 4.4, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex - 1.5, -5, 1.8, 0, 7); ctx.fill();
+    });
+    ctx.strokeStyle = "#8a4a2e"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 18, 20, 0.25, Math.PI - 0.25); ctx.stroke();
+  } else {
+    ctx.strokeStyle = "#5a3d16"; ctx.lineWidth = 3.6;
+    [-20, 20].forEach(function (ex) {
+      ctx.beginPath(); ctx.arc(ex, -4, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(0, 22, 13, 0.3, Math.PI - 0.3); ctx.stroke();
+    ctx.fillStyle = "rgba(200,212,232,.9)"; ctx.font = "bold 24px Georgia";
+    ctx.textAlign = "center";
+    ctx.fillText("z", 66, -44 + (S.settings.motion ? 0 : Math.sin(now / 650) * 5));
+  }
+  ctx.fillStyle = "rgba(242,140,160,.55)";
+  [-36, 36].forEach(function (ex) {
+    ctx.beginPath(); ctx.ellipse(ex, 14, 11, 7, 0, 0, 7); ctx.fill();
+  });
+  /* little round glasses */
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 2.6;
+  [-20, 20].forEach(function (ex) {
+    ctx.beginPath(); ctx.arc(ex, -2, 16, 0, 7); ctx.stroke();
+  });
+  ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(4, -4); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+function drawGreatKeyShape(cx, cy, s, teeth, now) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.rotate(S.settings.motion ? -0.12 : -0.12 + Math.sin(now / 900) * 0.03);
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 13; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(-86, 0, 42, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(112, 0); ctx.stroke();
+  var shapes = ["🔍", "🏮", "🔭", "🎵"];
+  for (var i = 0; i < 4; i++) {
+    var x = 6 + i * 32, got = i < teeth;
+    ctx.strokeStyle = got ? FINAL.gold : "rgba(159,199,232,.65)";
+    ctx.lineWidth = got ? 11 : 4;
+    if (!got) ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 38); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "24px Arial"; ctx.textAlign = "center";
+    ctx.globalAlpha = got ? 1 : 0.45;
+    ctx.fillText(shapes[i], x, -30);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function sceneMirrorWorkshop(now) {
+  var f = S.flags; finalBase(now);
+  lightShaft(1020, 60, 420, 700);
+  wood(96, 84, 300, 220, "#33415e");
+  drawReverseClock(180, 180, 62, now, "●");
+  drawReverseClock(320, 180, 62, now, "★");
+  /* reversed tea corner: teapot pours upward */
+  wood(452, 240, 276, 26, "#33415e");
+  ctx.fillStyle = "#c8d4e8"; ctx.beginPath(); ctx.ellipse(590, 196, 58, 42, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = "rgba(159,199,232,.8)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(590, 152); ctx.quadraticCurveTo(576, 112, 596, 84); ctx.stroke();
+  ["#e88bb0", "#7fb2ff", "#8fd88f", "#ffd166"].forEach(function (c, i) {
+    ctx.fillStyle = c; rr(486 + i * 56, 214, 38, 26, 6); ctx.fill();
+  });
+  drawBooks(806, 84, 358, 220);
+  drawStamp(900, 150, S.secretsFound.indexOf("stampMirror") >= 0);
+  /* reversed plant: roots up */
+  ctx.fillStyle = "#7a4a5e"; rr(150, 560, 130, 86, 12); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(150, 560, 130, 86, 12); ctx.stroke();
+  ctx.strokeStyle = "#5d8a5d"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  [-44, -14, 16, 46].forEach(function (dx, i) {
+    ctx.beginPath(); ctx.moveTo(215, 560);
+    ctx.quadraticCurveTo(215 + dx, 500, 215 + dx * 1.5, 452 - i * 8); ctx.stroke();
+    ctx.fillStyle = "#7ab87a";
+    ctx.beginPath(); ctx.ellipse(215 + dx * 1.5, 446 - i * 8, 17, 10, dx / 40, 0, 7); ctx.fill();
+  });
+  /* reversed workbench with the engraving */
+  wood(402, 520, 416, 34, "#46587a");
+  wood(424, 554, 34, 110, "#33415e"); wood(762, 554, 34, 110, "#33415e");
+  ctx.fillStyle = "#fdf0d5"; rr(486, 438, 248, 76, 8); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(486, 438, 248, 76, 8); ctx.stroke();
+  ctx.fillStyle = "#5a3d16"; ctx.font = "bold 30px Arial"; ctx.textAlign = "center";
+  ctx.fillText(f.sealOrderSeen ? "● ★ ☾ ▲ ■" : "■ ▲ ☾ ★ ●", 610, 486);
+  drawGear(452, 478, 30, S.settings.motion ? 0.3 : -now / 1300, "#c8d4e8");
+  drawGear(772, 478, 24, S.settings.motion ? 0.6 : now / 1100, "#e0aa3e");
+  /* mirror with reversed elephant */
+  ctx.fillStyle = grad(892, 392, 1178, 628, [[0, "#9fc7e8"], [1, "#33415e"]]);
+  rr(892, 392, 286, 236, 22); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 5; rr(892, 392, 286, 236, 22); ctx.stroke();
+  ctx.save(); ctx.translate(1035, 520); ctx.scale(-1.15, 1.15);
+  ctx.fillStyle = "#9aa7c8";
+  ctx.beginPath(); ctx.ellipse(0, 6, 52, 40, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-46, -22, 29, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#9aa7c8"; ctx.lineWidth = 15; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-68, -12); ctx.quadraticCurveTo(-88, 14, -72, 38); ctx.stroke();
+  ctx.fillStyle = "#170d33"; rr(-72, -36, 44, 15, 7); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 2.4; rr(-72, -36, 44, 15, 7); ctx.stroke();
+  ctx.restore();
+}
+function sceneSealSockets(now) {
+  var f = S.flags; finalBase(now);
+  /* door frame stamp + gallery wall */
+  wood(104, 132, 202, 276, "#33415e");
+  drawStamp(205, 220, S.secretsFound.indexOf("stampSockets") >= 0);
+  ctx.fillStyle = FINAL.silver; ctx.font = "bold 34px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("VII", 205, 340);
+  wood(972, 132, 216, 336, "#33415e");
+  ["🕰️", "🚂", "🔭", "🧸"].forEach(function (icon, i) {
+    var x = 1010 + (i % 2) * 92, y = 176 + Math.floor(i / 2) * 128;
+    ctx.fillStyle = f.sealsPlaced ? "#fdf0d5" : "#26324a";
+    rr(x, y, 76, 96, 8); ctx.fill();
+    ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(x, y, 76, 96, 8); ctx.stroke();
+    ctx.font = "38px Arial"; ctx.fillText(f.sealsPlaced ? icon : "?", x + 38, y + 62);
+  });
+  /* the great door with seven sockets */
+  var dg = grad(402, 60, 878, 640, [[0, "#46587a"], [0.55, "#33415e"], [1, "#1e2a42"]]);
+  ctx.fillStyle = dg; rr(402, 60, 476, 580, 30); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 5; rr(402, 60, 476, 580, 30); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,209,102,.35)"; ctx.lineWidth = 2;
+  rr(430, 88, 420, 524, 22); ctx.stroke();
+  var pos = { socketCircle: [515, 215], socketStar: [675, 185],
+    socketMoon: [835, 215], socketTriangle: [585, 395],
+    socketSquare: [765, 395] };
+  var sym = { socketCircle: "●", socketStar: "★", socketMoon: "☾",
+    socketTriangle: "▲", socketSquare: "■" };
+  SEAL_ORDER_EP5.forEach(function (id, i) {
+    var lit = f.sealsPlaced || (f.sealProgress || 0) > i;
+    drawSealSocket(pos[id][0], pos[id][1], sym[id], lit, null);
+  });
+  drawSealSocket(525, 565, "🗝", f.grandfatherAwake, t().hs.socketGrandfather);
+  drawSealSocket(775, 565, "✦", !!f.endingChoice, t().hs.socketKeeper);
+  if (f.endingChoice) drawSealSocket(640, 500, "★", true, t().hs.eighthSocket);
+}
+function sceneHandprintWall(now) {
+  var f = S.flags; finalBase(now);
+  /* unlit wall lamp */
+  ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 8; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(180, 180); ctx.lineTo(180, 320); ctx.stroke();
+  ctx.fillStyle = "#33415e"; rr(128, 300, 104, 66, 12); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(128, 300, 104, 66, 12); ctx.stroke();
+  /* handprint trail, glowing once the lantern revealed it */
+  wood(312, 132, 656, 336, "#2b3852");
+  for (var i = 0; i < 6; i++) {
+    var hx = 392 + i * 104, hy = 226 + (i % 2) * 118;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate((i % 2 ? -0.24 : 0.24));
+    ctx.globalAlpha = f.handprintsSeen ? 0.95 : 0.16;
+    ctx.fillStyle = f.handprintsSeen ? "#ffd166" : "#9fc7e8";
+    ctx.beginPath(); ctx.ellipse(0, 18, 27, 34, 0, 0, 7); ctx.fill();
+    [-30, -15, 0, 15, 30].forEach(function (dx, fi) {
+      ctx.beginPath();
+      ctx.ellipse(dx, -26 - (fi === 2 ? 12 : 0), 8.5, 24, dx / 90, 0, 7); ctx.fill();
+    });
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  if (f.handprintsSeen) {
+    ctx.strokeStyle = "rgba(255,209,102,.75)"; ctx.lineWidth = 4;
+    ctx.setLineDash([10, 8]); ctx.beginPath();
+    ctx.moveTo(392, 250); ctx.quadraticCurveTo(640, 420, 912, 330); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = FINAL.gold; ctx.font = "bold 34px Arial"; ctx.textAlign = "center";
+    ctx.fillText("➜", 936, 338);
+  }
+  /* photograph of seven sockets */
+  ctx.fillStyle = "#fdf0d5"; rr(1032, 122, 166, 216, 8); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 4; rr(1032, 122, 166, 216, 8); ctx.stroke();
+  ctx.fillStyle = "#33415e"; rr(1052, 142, 126, 150, 8); ctx.fill();
+  ctx.fillStyle = FINAL.gold; ctx.font = "bold 25px Arial"; ctx.textAlign = "center";
+  ctx.fillText("● ★ ☾", 1115, 196); ctx.fillText("▲ ■ ✦", 1115, 238);
+  ctx.fillStyle = "#5a3d16"; ctx.font = "bold 17px Arial";
+  ctx.fillText("VII", 1115, 322);
+  /* archive table with the four carry items waiting */
+  wood(362, 560, 556, 30, "#46587a");
+  wood(386, 590, 32, 76, "#33415e"); wood(862, 590, 32, 76, "#33415e");
+  ctx.font = "46px Arial"; ctx.textAlign = "center";
+  ["🔍", "🏮", "🔭", "🎵"].forEach(function (icon, i) {
+    ctx.fillText(icon, 470 + i * 114, 552);
+  });
+  /* Shaonit prints on the floor */
+  ctx.fillStyle = "rgba(200,212,232,.55)"; ctx.font = "26px Arial";
+  ctx.fillText("🐾", 190, 566); ctx.fillText("🐾", 248, 606);
+}
+function sceneKeyTable(now) {
+  var f = S.flags; finalBase(now);
+  drawBooks(112, 192, 256, 268);
+  ctx.font = "40px Arial"; ctx.textAlign = "center";
+  ctx.fillText("🔧", 180, 540); ctx.fillText("⚙️", 300, 540);
+  /* key stand + assembling key */
+  wood(502, 330, 276, 26, "#46587a");
+  ctx.strokeStyle = "#8a6420"; ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(640, 330); ctx.lineTo(640, 272); ctx.stroke();
+  if (f.keyAssembled) drawGreatKeyShape(640, 246, 1.15, 4, now);
+  else if (has("toothlessKey")) drawGreatKeyShape(640, 246, 1.15, f.keyTeeth || 0, now);
+  else {
+    ctx.strokeStyle = "rgba(159,199,232,.6)"; ctx.setLineDash([8, 7]); ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(554, 246, 42, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(596, 246); ctx.lineTo(752, 246); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  /* tooth slots with the four carry-item shapes */
+  wood(872, 162, 296, 276, "#2b3852");
+  ["🔍", "🏮", "🔭", "🎵"].forEach(function (icon, i) {
+    var x = 936 + (i % 2) * 136, y = 238 + Math.floor(i / 2) * 128;
+    var got = f.keyAssembled || (f.keyTeeth || 0) > i;
+    ctx.fillStyle = got ? "#5a3d16" : "#171e2e";
+    ctx.beginPath(); ctx.arc(x, y, 46, 0, 7); ctx.fill();
+    ctx.strokeStyle = got ? FINAL.gold : "#5a6a8a"; ctx.lineWidth = got ? 5 : 3;
+    ctx.beginPath(); ctx.arc(x, y, 46, 0, 7); ctx.stroke();
+    ctx.font = "42px Arial"; ctx.globalAlpha = got ? 1 : 0.55;
+    ctx.fillText(icon, x, y + 15); ctx.globalAlpha = 1;
+  });
+  /* hand-shaped locked drawer */
+  wood(402, 442, 476, 178, "#46587a");
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(426, 464, 428, 134, 12); ctx.stroke();
+  if (f.drawerOpen7) {
+    ctx.fillStyle = "#101623"; rr(426, 464, 428, 134, 12); ctx.fill();
+    if (!f.toothlessKeyTaken) drawGreatKeyShape(640, 530, 0.95, 0, now);
+  } else {
+    ctx.save(); ctx.translate(640, 522);
+    ctx.fillStyle = f.handprintsSeen ? "#ffd166" : "#5a6a8a";
+    ctx.beginPath(); ctx.ellipse(0, 22, 34, 42, 0, 0, 7); ctx.fill();
+    [-38, -19, 0, 19, 38].forEach(function (dx, fi) {
+      ctx.beginPath();
+      ctx.ellipse(dx, -34 - (fi === 2 ? 14 : 0), 10, 30, dx / 90, 0, 7); ctx.fill();
+    });
+    ctx.restore();
+  }
+  /* shelf + memory frames */
+  wood(112, 600, 256, 22, "#33415e");
+  ctx.font = "34px Arial"; ctx.fillText("📦", 180, 596); ctx.fillText("⏳", 300, 596);
+  ["🕰️", "🎫", "⭐", "🎵"].forEach(function (icon, i) {
+    var x = 896 + i * 72;
+    ctx.fillStyle = "#fdf0d5"; rr(x - 30, 516, 60, 76, 7); ctx.fill();
+    ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(x - 30, 516, 60, 76, 7); ctx.stroke();
+    ctx.font = "32px Arial"; ctx.fillText(icon, x, 566);
+  });
+}
+function sceneWindowless(now) {
+  var f = S.flags; finalBase(now);
+  /* old star chart */
+  ctx.fillStyle = "#1d2a4a"; rr(102, 122, 186, 276, 10); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; rr(102, 122, 186, 276, 10); ctx.stroke();
+  for (var i = 0; i < 22; i++) {
+    ctx.fillStyle = "rgba(255,243,214,.85)"; ctx.font = (12 + (i % 3) * 5) + "px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("★", 126 + (i * 53) % 140, 156 + (i * 71) % 210);
+  }
+  ctx.strokeStyle = "#e88bb0"; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(196, 238, 34, 0, 7); ctx.stroke();
+  /* window with no view: fog, then the standing star through the lens */
+  var wg = grad(342, 62, 938, 468, [[0, "#33415e"], [1, "#101623"]]);
+  ctx.fillStyle = wg; rr(342, 62, 596, 406, 24); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 5; rr(342, 62, 596, 406, 24); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,209,102,.4)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(640, 62); ctx.lineTo(640, 468); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(342, 265); ctx.lineTo(938, 265); ctx.stroke();
+  for (var j = 0; j < 7; j++) {
+    ctx.fillStyle = "rgba(159,199,232," + (f.starSeen ? 0.1 : 0.22) + ")";
+    ctx.beginPath();
+    ctx.ellipse(430 + j * 74, 150 + (j % 3) * 110, 96, 34, 0.12, 0, 7); ctx.fill();
+  }
+  if (f.starSeen) {
+    var tw = S.settings.motion ? 1 : 0.82 + 0.18 * Math.sin(now / 620);
+    var sg = ctx.createRadialGradient(800, 180, 4, 800, 180, 130);
+    sg.addColorStop(0, "rgba(255,233,176," + (0.95 * tw) + ")");
+    sg.addColorStop(1, "rgba(255,209,102,0)");
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(800, 180, 130, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff3d6"; ctx.font = "bold 74px Arial"; ctx.textAlign = "center";
+    ctx.fillText("★", 800, 206);
+    for (var k = 0; k < 16; k++) {
+      ctx.fillStyle = "rgba(255,243,214,.8)"; ctx.font = "17px Arial";
+      ctx.fillText("★", 390 + (k * 97) % 500, 104 + (k * 61) % 320);
+    }
+  } else {
+    ctx.fillStyle = "rgba(200,212,232,.5)"; ctx.font = "bold 40px Arial";
+    ctx.textAlign = "center"; ctx.fillText("?", 800, 196);
+  }
+  wood(342, 482, 596, 26, "#46587a");
+  drawStamp(880, 452, S.secretsFound.indexOf("stampWindowless") >= 0);
+  /* frozen reversed curtain */
+  ctx.fillStyle = grad(1002, 72, 1178, 468, [[0, "#5d3a6e"], [1, "#2b1a3a"]]);
+  ctx.beginPath(); ctx.moveTo(1002, 72); ctx.lineTo(1178, 72);
+  ctx.quadraticCurveTo(1120, 300, 1178, 468); ctx.lineTo(1002, 468);
+  ctx.quadraticCurveTo(1064, 300, 1002, 72); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = FINAL.gold; ctx.font = "26px Arial"; ctx.textAlign = "center";
+  ctx.fillText("★", 1090, 200); ctx.fillText("☾", 1090, 300);
+}
+function sceneGreatClock(now) {
+  var f = S.flags; finalBase(now);
+  drawGrandfather(now);
+  /* the great clock, backward until he wakes, forward after */
+  wood(452, 52, 376, 448, "#33415e");
+  ctx.strokeStyle = FINAL.gold; ctx.lineWidth = 4; rr(452, 52, 376, 448, 24); ctx.stroke();
+  drawReverseClock(640, 252, 152, now, null);
+  ctx.fillStyle = FINAL.ink; ctx.font = "bold 25px Georgia"; ctx.textAlign = "center";
+  ctx.fillText(f.grandfatherAwake ? "00:01 →" : "← 00:01", 640, 462);
+  /* pendulum: swings backward-phase until awake */
+  var swing = S.settings.motion ? 0.16 :
+    Math.sin(now / 720) * 0.3 * (f.grandfatherAwake ? 1 : -1);
+  ctx.strokeStyle = "#c8d4e8"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  var px = 640 + Math.sin(swing) * 120, py = 404 + Math.cos(swing) * 62;
+  ctx.beginPath(); ctx.moveTo(640, 404); ctx.lineTo(px, py); ctx.stroke();
+  var pg = ctx.createRadialGradient(px - 8, py - 8, 3, px, py, 34);
+  pg.addColorStop(0, "#ffe9b0"); pg.addColorStop(1, "#8a6420");
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, 32, 0, 7); ctx.fill();
+  /* cat perch on top of the clock */
+  wood(892, 168, 276, 22, "#46587a");
+  if (f.grandfatherAwake) drawCat(1030, 168, now, true);
+  else {
+    ctx.fillStyle = FINAL.silver; ctx.font = "30px Arial"; ctx.textAlign = "center";
+    ctx.fillText("🐾", 1030, 150);
+  }
+  /* music-box mechanism */
+  wood(892, 238, 276, 196, "#2b3852");
+  drawMusicBox(1030, 352, 1.05, now, !!f.rhythmHeard);
+  /* final key stand */
+  wood(482, 606, 316, 24, "#46587a");
+  if (!S.completed) drawGreatKeyShape(640, 574, 1.0, 4, now);
+  else {
+    ctx.fillStyle = FINAL.gold; ctx.font = "bold 40px Arial"; ctx.textAlign = "center";
+    ctx.fillText("✦", 640, 586);
+  }
+  /* eighth socket, appearing after the choice (season-2 hook) */
+  if (f.endingChoice) {
+    wood(892, 472, 276, 168, "#2b3852");
+    drawSealSocket(1030, 548, "★", true, t().hs.eighthSocket);
+  } else {
+    ctx.fillStyle = "rgba(159,199,232,.35)"; ctx.font = "28px Arial";
+    ctx.textAlign = "center"; ctx.fillText("· · ·", 1030, 560);
+  }
+}
+
 var SCENES = { workbench: sceneWorkbench, clocks: sceneClocks, desk: sceneDesk,
   tea: sceneTea, window: sceneWindow, teacher: sceneTeacher,
   platform: scenePlatform, carriage: sceneCarriage, conductor: sceneConductor,
@@ -6694,7 +8035,10 @@ var SCENES = { workbench: sceneWorkbench, clocks: sceneClocks, desk: sceneDesk,
   telescope: sceneTelescope, maps: sceneMaps, lenses: sceneLenses,
   globe: sceneGlobe, balcony: sceneBalcony, lensDoor: sceneLensDoor,
   bed: sceneBed, toyShelf: sceneToyShelf, drawingTable: sceneDrawingTable,
-  wardrobe: sceneWardrobe, moonWindow: sceneMoonWindow, musicDoor: sceneMusicDoor };
+  wardrobe: sceneWardrobe, moonWindow: sceneMoonWindow, musicDoor: sceneMusicDoor,
+  mirrorWorkshop: sceneMirrorWorkshop, sealSockets: sceneSealSockets,
+  handprintWall: sceneHandprintWall, keyTable: sceneKeyTable,
+  windowless: sceneWindowless, greatClock: sceneGreatClock };
 
 function drawScene(now) {
   ctx.clearRect(0, 0, 1280, 720);
@@ -6710,7 +8054,8 @@ function drawScene(now) {
   var catInClock = S.zone === "clocks" && S.secretsFound.indexOf("catClock") >= 0 && S.flags.pendulumOn;
   var catOnTelescope = S.episode === "ep3" && S.zone === "telescope";
   var catOnPillow = S.episode === "ep4" && S.zone === "bed";
-  if (!catInClock && !catOnTelescope && !catOnPillow)
+  var catOnGreatClock = S.episode === "ep5" && S.zone === "greatClock";
+  if (!catInClock && !catOnTelescope && !catOnPillow && !catOnGreatClock)
     drawCat(catPos.x, catPos.y, now, false);
   /* warm overlay + vignette + dust */
   if (warm()) {
@@ -6831,6 +8176,9 @@ $("btnInventory").addEventListener("click", function () {
 });
 $("btnRestart").addEventListener("click", restart);
 $("btnEpisodes").addEventListener("click", function () { openPanel("episodesPanel"); });
+$("btnCredits").addEventListener("click", function () { openPanel("creditsPanel"); });
+$("btnChoiceKeeper").addEventListener("click", function () { chooseEnding("keeper"); });
+$("btnChoiceHome").addEventListener("click", function () { chooseEnding("home"); });
 $("btnDialogueNext").addEventListener("click", advanceDialogue);
 document.querySelectorAll(".closePanel").forEach(function (b) {
   b.addEventListener("click", function () { $(b.getAttribute("data-close")).classList.add("hidden"); });
@@ -6867,7 +8215,9 @@ $("btnNextEpisode").addEventListener("click", function () {
   if (S.episode === "ep1") { beginEpisode("ep2"); return; }
   if (S.episode === "ep2") { beginEpisode("ep3"); return; }
   if (S.episode === "ep3") { beginEpisode("ep4"); return; }
-  toast(t().msg.nextLockedEp5, 6400); openPanel("episodesPanel");
+  if (S.episode === "ep4") { beginEpisode("ep5"); return; }
+  /* finale complete: free roam, replay, or any chapter again */
+  openPanel("episodesPanel");
 });
 $("btnHourMinus").addEventListener("click", function () { adjustClock(-1, 0); });
 $("btnHourPlus").addEventListener("click", function () { adjustClock(1, 0); });
@@ -6881,6 +8231,19 @@ $("btnCodeClear").addEventListener("click", function () {
   S.codeProgress = []; renderCode();
 });
 
+var startFocusIdx = 0;
+function startButtons() {
+  return ["btnStart", "btnContinue", "btnEpisodes", "btnCredits"]
+    .map(function (id) { return $(id); })
+    .filter(function (b) { return b && !b.classList.contains("hidden") && !b.disabled; });
+}
+function moveStartFocus(d) {
+  var btns = startButtons(); if (!btns.length) return;
+  var idx = btns.indexOf(document.activeElement);
+  if (idx < 0) idx = startFocusIdx;
+  startFocusIdx = ((idx + d) % btns.length + btns.length) % btns.length;
+  btns[startFocusIdx].focus();
+}
 function panelButtons() {
   var open = PANELS.filter(function (id) { return !$(id).classList.contains("hidden"); })[0];
   if (!open) return [];
@@ -6900,13 +8263,37 @@ document.addEventListener("keydown", function (ev) {
   var k = ev.key;
   if (k === "Escape") {
     if (!$("dialoguePanel").classList.contains("hidden")) { advanceDialogue(); return; }
+    if (!$("episodesPanel").classList.contains("hidden") ||
+        !$("creditsPanel").classList.contains("hidden")) { closePanels(); return; }
     if (anyPanelOpen() && $("startScreen").classList.contains("hidden")) {
       closePanels(); $("completeScreen").classList.add("hidden");
     } else zoomOut();
     return;
   }
+  if (!$("choicePanel").classList.contains("hidden")) {
+    if (k === "1") { ev.preventDefault(); chooseEnding("keeper"); }
+    else if (k === "2") { ev.preventDefault(); chooseEnding("home"); }
+    else if (k === "Tab" || k === "ArrowDown" || k === "ArrowRight") {
+      ev.preventDefault(); focusChoice(1);
+    } else if (k === "ArrowUp" || k === "ArrowLeft") {
+      ev.preventDefault(); focusChoice(-1);
+    } else if (k === "Enter" || k === " ") {
+      ev.preventDefault();
+      chooseEnding(choiceFocusIdx === 0 ? "keeper" : "home");
+    }
+    return;
+  }
   if (!S.started || !$("startScreen").classList.contains("hidden")) {
-    if (k === "Enter") begin(hadSave);
+    if (k === "Tab" || k === "ArrowDown" || k === "ArrowRight") {
+      ev.preventDefault(); moveStartFocus(1);
+    } else if (k === "ArrowUp" || k === "ArrowLeft") {
+      ev.preventDefault(); moveStartFocus(-1);
+    } else if (k === "Enter" || k === " ") {
+      ev.preventDefault();
+      var sb = startButtons();
+      var focused = sb.indexOf(document.activeElement);
+      if (focused >= 0) sb[focused].click(); else begin(hadSave);
+    }
     return;
   }
   if (!$("clockPanel").classList.contains("hidden")) {
@@ -6921,7 +8308,8 @@ document.addEventListener("keydown", function (ev) {
       /^[0-9]$/.test(k)) {
     ev.preventDefault(); codeTap(k); return;
   }
-  if (!$("codePanel").classList.contains("hidden") && codeMode === "drawing" &&
+  if (!$("codePanel").classList.contains("hidden") &&
+      (codeMode === "drawing" || codeMode === "rhythm") &&
       /^[1-4]$/.test(k)) {
     ev.preventDefault(); codeTap(MELODY_COLOURS[Number(k) - 1].id); return;
   }
@@ -6988,7 +8376,9 @@ function pollPad(now) {
       else if (btn(13) || ay > 0.6) dir = 2;
       else if (btn(12) || ay < -0.6) dir = -2;
       if (dir) {
-        if (clockOpen) {
+        if (!$("choicePanel").classList.contains("hidden")) focusChoice(dir > 0 ? 1 : -1);
+        else if (!$("startScreen").classList.contains("hidden")) moveStartFocus(dir > 0 ? 1 : -1);
+        else if (clockOpen) {
           if (dir === 1) adjustClock(0, 1); else if (dir === -1) adjustClock(0, -1);
           else if (dir === 2) adjustClock(1, 0); else adjustClock(-1, 0);
         } else if (anyPanelOpen()) movePanelFocus(dir > 0 ? 1 : -1);
@@ -6998,7 +8388,13 @@ function pollPad(now) {
     }
     if (pressed(0)) {
       audio(); startPad();
-      if (!$("startScreen").classList.contains("hidden")) begin(hadSave);
+      if (!$("choicePanel").classList.contains("hidden"))
+        chooseEnding(choiceFocusIdx === 0 ? "keeper" : "home");
+      else if (!$("startScreen").classList.contains("hidden")) {
+        var sb2 = startButtons();
+        var sf = sb2.indexOf(document.activeElement);
+        if (sf >= 0) sb2[sf].click(); else begin(hadSave);
+      }
       else if (!$("dialoguePanel").classList.contains("hidden")) advanceDialogue();
       else if (clockOpen) confirmClock();
       else if (anyPanelOpen()) {
@@ -7011,7 +8407,9 @@ function pollPad(now) {
       else moveFocus(1);
     }
     if (pressed(1)) {
-      if (anyPanelOpen() && $("startScreen").classList.contains("hidden") &&
+      if (!$("episodesPanel").classList.contains("hidden") ||
+          !$("creditsPanel").classList.contains("hidden")) closePanels();
+      else if (anyPanelOpen() && $("startScreen").classList.contains("hidden") &&
           $("dialoguePanel").classList.contains("hidden")) {
         closePanels(); $("completeScreen").classList.add("hidden");
       } else if (!$("dialoguePanel").classList.contains("hidden")) advanceDialogue();
@@ -7038,6 +8436,7 @@ function frame(now) {
     lastTickSecond = now;
   }
   pollPad(now); trainClack(now); observatoryChime(now); lullabyAmbient(now);
+  seventhTick(now);
   try { drawScene(now); drawErrors = 0; }
   catch (e) {
     drawErrors++;
@@ -7101,6 +8500,9 @@ window.__archive = {
   beginEpisode: beginEpisode, stationTap: stationTap,
   STAR_AREAS: STAR_AREAS, GLOBE_CODE: GLOBE_CODE, LETTER_CODE: LETTER_CODE,
   SECRET_IDS_EP3: SECRET_IDS_EP3, SECRET_IDS_EP4: SECRET_IDS_EP4,
+  SECRET_IDS_EP5: SECRET_IDS_EP5, SEAL_ORDER_EP5: SEAL_ORDER_EP5,
+  KEY_TEETH: KEY_TEETH, seriesTotals: seriesTotals,
+  chooseEnding: chooseEnding, openChoice: openChoice,
   ANIMAL_ORDER: ANIMAL_ORDER, MELODY_ORDER: MELODY_ORDER,
   demoMelody: demoMelody, HOTSPOTS: HOTSPOTS,
   SOUND_ORDER: SOUND_ORDER, TEA_CODE: TEA_CODE, SECRET_IDS: SECRET_IDS,
