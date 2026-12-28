@@ -118,26 +118,27 @@ ok(w.runFrame(1000) && (w.els.scene._paintCalls || 0) > 30,
   "draw loop starts immediately, ep3 telescope paints (" + w.els.scene._paintCalls + ")");
 ok(A.EPISODES[2].implemented && A.EPISODES[2].directStart &&
    A.EPISODES[2].zones.length === 6 && A.EPISODES[2].puzzles.length === 11 &&
-   A.EPISODES.slice(3).every(e => e.implemented && e.directStart && e.zones.length === 6),
-  "registry: ep3 implemented+directStart 6 zones 10 puzzles+seal, ep4-5 implemented");
+   A.EPISODES[3].implemented && A.EPISODES[3].directStart && !A.EPISODES[4].implemented,
+  "registry: ep3 implemented+directStart 6 zones 10 puzzles+seal, ep4 built, ep5 locked");
 ok(w.els.btnStart.textContent.includes("מצפה"), "bundle default: start button is ep3");
 ok(w.els.startText.textContent.includes("מנורת הכרטיסן"),
   "ep3 start text mentions conductor lantern carry");
-/* chapter select: ep1-3 playable, ep4-5 locked */
+/* chapter select: ep1-4 playable, ep5 locked */
 const rows = w.els.episodeList.children;
 ok(rows.length === 5, "chapter select: 5 rows");
 const rowBtn = i => rows[i].children[1];
-ok(!rowBtn(0).disabled && !rowBtn(1).disabled && !rowBtn(2).disabled,
-  "chapter select: ep1-ep3 playable");
-ok(!rowBtn(3).disabled && !rowBtn(4).disabled,
-  "chapter select: ep4-5 playable/direct-start");
+ok(!rowBtn(0).disabled && !rowBtn(1).disabled && !rowBtn(2).disabled &&
+   !rowBtn(3).disabled,
+  "chapter select: ep1-ep4 playable");
+ok(rowBtn(4).disabled,
+  "chapter select: ep5 locked/disabled");
 ok(rows[2].children[0].children[1].textContent.includes("ישר מכאן"),
   "chapter select: ep3 direct-start documented in UI");
 
 /* ---------- direct start: lantern carry-over + intro recap ---------- */
 A.beginEpisode("ep3", true); S = A.getState();
-ok(S.episode === "ep3" && S.zone === "telescope" && A.puzzle() === 1 && S.version === 4,
-  "ep3 direct start at telescope, puzzle 1, save v4");
+ok(S.episode === "ep3" && S.zone === "telescope" && A.puzzle() === 1 && S.version === 5,
+  "ep3 direct start at telescope, puzzle 1, save v5");
 ok(S.inventory.includes("litLamp") && S.inventory.includes("magnifier"),
   "conductor lantern (+magnifier) carry-over present on direct start");
 ok(S.journal.includes("metaPhoto") && S.journal.includes("metaTicket") &&
@@ -296,7 +297,7 @@ ok(w.els.completeStats.textContent.includes("/6") &&
    /רמזים/.test(w.els.completeStats.textContent),
   "complete stats: time/best/hints/secrets x/6");
 ok(w.sandbox.window.ArchiveSave.bestTimes().ep3 >= 1, "ep3 best time recorded");
-ok(w.sandbox.window.ArchiveSave.unlocked().includes("ep4"), "ep4 unlock recorded");
+ok(w.sandbox.window.ArchiveSave.unlocked().includes("ep4"), "ep4 unlock recorded on ep3 complete");
 ok(S.secretsFound.length === 7, "all ep3 secrets incl challenge comet: " + S.secretsFound.length);
 ok(S.inventory.includes("starLens") && S.inventory.includes("litLamp"),
   "starLens carry to ep4 + lantern kept in bag at end");
@@ -312,7 +313,7 @@ A.restart(); S = A.getState();
 ok(S.episode === "ep3" && A.puzzle() === 1 && S.inventory.includes("litLamp") &&
    !S.completed, "replay ep3 fresh with lantern");
 
-/* ---------- save migration v3 (ep1+ep2) -> v4, progress preserved ---------- */
+/* ---------- save migration v3 (ep1+ep2) -> v5, progress preserved ---------- */
 const v3Save = JSON.stringify({ version: 3, episode: "ep2", started: true,
   introSeen: true, zone: "platform",
   inventory: ["magnifier", "litLamp", "seal2"],
@@ -339,10 +340,10 @@ const w2 = makeWorld({ "seventh-archive:v2:slot1": v3Save,
   "seventh-archive:v2:unlocked": JSON.stringify(["ep1", "ep2"]) });
 ok(w2.A.loadSource() === "v3-migration", "migration: v3 ep1+ep2 save detected");
 let S2 = w2.A.getState();
-ok(S2.version === 4 && S2.episode === "ep2" && S2.completed &&
+ok(S2.version === 5 && S2.episode === "ep2" && S2.completed &&
    S2.progress.ep1.completed && S2.progress.ep1.playSeconds === 1800 &&
    S2.progress.ep2.completed,
-  "migration: ep1+ep2 progress/bests/secrets preserved in v4");
+  "migration: ep1+ep2 progress/bests/secrets preserved in v5");
 w2.A.beginEpisode("ep3", true); S2 = w2.A.getState();
 ok(S2.episode === "ep3" && S2.progress.ep1.completed && S2.progress.ep2.completed &&
    S2.inventory.includes("litLamp"),
@@ -460,8 +461,8 @@ ok(bundle.includes("__archiveDefaultEpisode='ep3'"), "bundle: starts at ep3");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v1.3.4") && bundle.includes("מצפה הכוכבים"),
-  "bundle: version 1.3.4 + observatory");
+ok(bundle.includes("v1.3.0") && bundle.includes("מצפה הכוכבים"),
+  "bundle: version 1.3.0 + observatory");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);

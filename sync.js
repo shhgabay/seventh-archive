@@ -94,10 +94,10 @@
 
   /* Payload exactly matching published firestore.rules validSave():
      same field set, version pinned to 2 (the published rules require
-     version == 2; the local save is v4 and is never sent as-is).
-     The episode field ("ep1".."ep5") distinguishes chapters;
+     version == 2; the local save is v5 and is never sent as-is).
+     The episode field ("ep1".."ep4") distinguishes chapters;
      leaderboard entries go to leaderboard/{episode}/entries/{uid},
-     so episodes 3-5 need no rules change. */
+     so episode 4 needs no rules change. */
   function payload(state) {
     state = state || {};
     function strList(v, max) {
@@ -438,12 +438,7 @@
      redirect must be picked up); file:// and test hosts stay quiet
      until the player explicitly signs in. */
   try {
-    /* Desktop EXE serves from loopback: fully offline, no SDK load and
-       no Google sign-in attempt there. Cloud sync is web-only. */
-    var host = (window.location && window.location.hostname) || "";
-    var loopback = host === "127.0.0.1" || host === "localhost";
-    if (config && !loopback && window.location &&
-        /^https?:$/.test(window.location.protocol)) {
+    if (config && window.location && /^https?:$/.test(window.location.protocol)) {
       init();
     }
   } catch (e) {}

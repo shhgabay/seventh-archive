@@ -1,6 +1,7 @@
 "use strict";
-/* Episode 4 full walkthrough + save preservation + chapter select + controls.
-   Strict DOM: getElementById THROWS on unknown ids, canvas paint per zone. */
+/* Episode 4 full walkthrough + migration + chapter select + controls.
+   Strict DOM: getElementById THROWS on unknown ids (the ep1 codeClear
+   bug class), canvas paint calls asserted per zone. */
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 let pass = 0;
 function ok(c, m) { assert(c, m); pass++; console.log("ok -", m); }
@@ -113,255 +114,325 @@ const gameSrc = fs.readFileSync(__dirname + "/../game.js", "utf8");
 const usedIds = [...gameSrc.matchAll(/\$\("([A-Za-z0-9]+)"\)/g)].map(m => m[1]);
 ok(usedIds.every(id => HTML_IDS.has(id)),
   "every $() id in game.js exists in index.html (" + new Set(usedIds).size + " ids)");
-ok(HTML_IDS.has("btnFullscreen"), "fullscreen button in index.html");
 ok(w.runFrame(1000) && (w.els.scene._paintCalls || 0) > 30,
   "draw loop starts immediately, ep4 bed paints (" + w.els.scene._paintCalls + ")");
 ok(A.EPISODES[3].implemented && A.EPISODES[3].directStart &&
    A.EPISODES[3].zones.length === 6 && A.EPISODES[3].puzzles.length === 11 &&
-   A.EPISODES[3].carryItem === "musicWheel" &&
-   A.EPISODES.every(e => e.implemented),
-  "registry: ep4 implemented+directStart 6 zones 10 puzzles+seal, all five built");
+   A.EPISODES[3].carryItem === "musicCylinder" && !A.EPISODES[4].implemented,
+  "registry: ep4 implemented+directStart 6 zones 10 puzzles+seal, ep5 locked");
 ok(w.els.btnStart.textContent.includes("ילדים"), "bundle default: start button is ep4");
 ok(w.els.startText.textContent.includes("עדשת הכוכב"),
-  "ep4 start text mentions star lens carry");
+  "ep4 start text mentions star-lens carry");
 const rows = w.els.episodeList.children;
 ok(rows.length === 5, "chapter select: 5 rows");
 const rowBtn = i => rows[i].children[1];
-ok([0, 1, 2, 3, 4].every(i => !rowBtn(i).disabled),
-  "chapter select: all five episodes playable");
+ok(!rowBtn(0).disabled && !rowBtn(1).disabled && !rowBtn(2).disabled &&
+   !rowBtn(3).disabled, "chapter select: ep1-ep4 playable");
+ok(rowBtn(4).disabled, "chapter select: ep5 locked/disabled");
 ok(rows[3].children[0].children[1].textContent.includes("ישר מכאן"),
   "chapter select: ep4 direct-start documented in UI");
-ok(w.els.btnFullscreen.textContent.includes("מסך מלא"), "fullscreen button labelled he");
 
-/* ---------- direct start: star lens carry-over + intro recap ---------- */
+/* next-episode button from ep3 goes to ep4 */
+const wNext = makeWorld(null, "ep3");
+wNext.A.beginEpisode("ep3", true);
+for (let i = 0; i < 5; i++) wNext.A.advanceDialogue();
+ok(wNext.els.btnNextEpisode.textContent.includes("ילדים"),
+  "ep3 next-episode label: children's room");
+wNext.els.btnNextEpisode.click();
+ok(wNext.A.getState().episode === "ep4" &&
+   wNext.A.getState().inventory.includes("starLens"),
+  "next-episode button ep3 -> ep4 with star lens carry");
+
+/* ---------- direct start: carry-over + intro recap ---------- */
 A.beginEpisode("ep4", true); S = A.getState();
-ok(S.episode === "ep4" && S.zone === "bed" && A.puzzle() === 1 && S.version === 4,
-  "ep4 direct start at bed, puzzle 1, save v4 (shape unchanged)");
-ok(S.inventory.includes("starLens") && S.inventory.includes("litLamp") &&
-   S.inventory.includes("magnifier"),
-  "star lens (+lantern+magnifier) carry-over present on direct start");
+ok(S.episode === "ep4" && S.zone === "bed" && A.puzzle() === 1 && S.version === 5,
+  "ep4 direct start at bed, puzzle 1, save v5");
+ok(S.inventory.includes("magnifier") && S.inventory.includes("litLamp") &&
+   S.inventory.includes("starLens"),
+  "magnifier + litLamp + starLens carry-over on direct start");
 ok(S.journal.includes("metaPhoto") && S.journal.includes("metaTicket") &&
    S.journal.includes("metaCalc") && S.journal.includes("childrenHook"),
-  "journal mystery pages carried (photo + ticket + calculation + children hook)");
+  "journal mystery pages carried (photo + ticket + calculation + hook)");
 ok(!w.els.dialoguePanel.classList.contains("hidden"), "ep4 intro recap dialogue shown");
 for (let i = 0; i < 5; i++) A.advanceDialogue();
 ok(S.introSeen, "intro recap completes");
 A.setDifficulty("challenge");
 ok(S.settings.difficulty === "challenge", "difficulty challenge");
 
+/* challenge secret + early wrong attempts */
+A.goZone("wardrobe"); A.activate("wardrobeShelf"); w.key("Escape");
+ok(S.secretsFound.includes("goldenLullaby") && S.inventory.includes("goldenLullaby"),
+  "challenge extra secret: golden lullaby bell");
+A.setDifficulty("assist"); A.setDifficulty("normal");
+A.goZone("toyShelf");
+A.activate("animalElephant");
+ok(!S.flags.animalDone && !(S.flags.animalProgress > 0),
+  "animal toys before hidden order: gentle, no progress");
+A.activate("secretDrawer");
+ok(!S.flags.cylinderTaken, "secret drawer before animal order: stays shut");
+A.activate("fallenBook");
+ok(!S.flags.pageMissingSeen, "fallen book before train: not there yet");
+A.activate("rugMap");
+ok(!S.flags.trainDone, "rug before train parts: no train yet");
+A.activate("blocksTower");
+ok(S.secretsFound.includes("stampBlocks"), "secret: toy stamp in block tower");
+
 /* puzzle 1: music box plays 3 notes and stops */
-A.goZone("toys"); A.activate("musicBoxShelf"); w.key("Escape");
-ok(S.flags.musicHeard && S.journal.includes("musicBoxJ") && A.puzzle() === 2,
-  "puzzle 1: music box 3 notes, missing wheel journaled");
+A.activate("musicBox"); w.key("Escape");
+ok(S.flags.musicHeard && S.journal.includes("musicStops") && A.puzzle() === 2,
+  "puzzle 1: music box 3 notes stops, missing cylinder journaled");
+A.activate("musicBox");
+ok(!S.flags.melodyHeard, "music box again without cylinder: still stops");
 const h0 = S.hintsUsed;
 A.hint(); const ht1 = w.els.toast.textContent;
 A.hint(); const ht2 = w.els.toast.textContent;
 A.hint(); const ht3 = w.els.toast.textContent;
 ok(S.hintsUsed === h0 + 3 && ht1 !== ht2 && ht2 !== ht3, "ep4 hints: 3 distinct tiers");
-/* early attempts: animals/crayons/niche before their knowledge */
-A.activate("animalElephant");
-ok(!S.flags.wheelTaken, "animal before hidden drawing: order unknown, gentle");
-A.goZone("drawing"); A.activate("crayonGold");
-ok(!S.flags.drawingDone, "crayon before melody: gentle");
-A.activate("toyClockNiche");
-ok(!S.flags.toyClockTaken, "niche before drawing done: hidden, gentle");
-A.activate("hiddenWall");
-ok(!S.flags.animalOrderSeen, "hidden wall plain tap: no order without lens+book");
-A.selectItem("starLens"); A.activate("hiddenWall");
-ok(!S.flags.animalOrderSeen, "star lens before story book: still hidden");
 
-/* secrets: cat on pillow + elephant wall */
+/* secrets: cat on pillow, elephant wall drawing, Noam on sill, moon stamp */
 A.goZone("bed"); A.activate("pillowCat"); w.key("Escape");
-ok(S.secretsFound.includes("catPillow"), "secret: Shaonit on the pillow");
-A.goZone("moonWindow"); A.activate("elephantWall"); w.key("Escape");
-ok(S.secretsFound.includes("elephantWall"), "secret: elephant with sunglasses on wall");
-A.activate("windowSillKids");
-ok(S.secretsFound.includes("stampMoon"), "secret: toy stamp on window sill");
+ok(S.secretsFound.includes("catPillow"), "secret: Shaonit asleep on pillow");
+A.goZone("drawingTable"); A.activate("elephantWall"); w.key("Escape");
+ok(S.secretsFound.includes("elephantWallDrawing"),
+  "secret: elephant sunglasses wall drawing");
+A.activate("hiddenWall");
+ok(!S.flags.animalOrderSeen, "hidden wall before book: order not revealed");
+A.goZone("moonWindow"); A.activate("noamSill"); w.key("Escape");
+ok(S.secretsFound.includes("noamToy"), "secret: Noam wooden elephant cameo");
+A.activate("moonSill");
+ok(S.secretsFound.includes("stampMoon"), "secret: toy stamp on windowsill");
 
 /* puzzle 2: teddy pocket wooden key */
-A.goZone("bed"); A.activate("blanketTeddy"); w.key("Escape");
-ok(S.flags.teddyFound && S.inventory.includes("woodenKey") && A.puzzle() === 3,
+A.goZone("bed"); A.activate("teddy"); w.key("Escape");
+ok(S.flags.woodenKeyTaken && S.inventory.includes("woodenKey") && A.puzzle() === 3,
   "puzzle 2: teddy pocket gives wooden key");
-/* wardrobe locked without key selected */
-A.goZone("wardrobe"); A.activate("wardrobeMain");
-ok(!S.flags.wardrobeOpen, "wardrobe plain tap: stays locked");
-A.activate("wardrobeTop");
-ok(S.secretsFound.includes("stampWardrobe"), "secret: toy stamp above wardrobe");
+A.activate("teddy");
+ok(S.inventory.filter(i => i === "woodenKey").length === 1, "teddy again: no duplicate key");
+A.selectItem("woodenKey"); A.goZone("toyShelf"); A.activate("musicBox");
+ok(S.inventory.includes("woodenKey") && !S.flags.melodyHeard,
+  "wrong use wooden key on music box: warm, key kept");
+A.selectItem("woodenKey"); /* deselect */
 
-/* puzzle 3: wooden key opens wardrobe, train parts */
+/* puzzle 3: wardrobe toy box train parts */
+A.goZone("wardrobe"); A.activate("toyBox");
+ok(!S.flags.trainPartsTaken, "toy box before wardrobe open: locked inside");
 A.selectItem("woodenKey"); A.activate("wardrobeMain"); w.key("Escape");
-ok(S.flags.wardrobeOpen && S.journal.includes("wardrobeTrainJ"),
-  "puzzle 3a: wooden key opens wardrobe");
+ok(S.flags.wardrobeOpen, "wooden key opens wardrobe");
+A.activate("hangingClothes");
+ok(S.secretsFound.includes("stampWardrobe"), "secret: toy stamp in hanging clothes");
 A.activate("toyBox"); w.key("Escape");
-ok(S.secretsFound.includes("goldenTrain") && S.inventory.includes("goldenTrain"),
-  "challenge extra secret: golden train in toy box");
-A.setDifficulty("assist"); A.setDifficulty("normal");
-A.activate("wardrobeMain");
-ok(S.flags.trainTaken && S.inventory.includes("trainParts") && A.puzzle() === 4,
-  "puzzle 3: train parts taken");
+ok(S.flags.trainPartsTaken && S.inventory.includes("trainParts") && A.puzzle() === 4,
+  "puzzle 3: toy box gives train parts");
 
-/* puzzle 4: train on city rug knocks story book */
-A.goZone("toys"); A.activate("storyBookShelf");
-ok(!S.flags.bookRead, "story book before train: stuck high, gentle");
-A.selectItem("trainParts"); A.activate("rugTrack"); w.key("Escape");
-ok(S.flags.trainRan && !S.inventory.includes("trainParts") && A.puzzle() === 5,
-  "puzzle 4: train rolls on city rug, book falls");
+/* puzzle 4: build track on rug city map, train drops book */
+A.selectItem("trainParts"); A.activate("wardrobeMain");
+ok(S.inventory.includes("trainParts") && !S.flags.trainDone,
+  "wrong use train parts on wardrobe: parts kept");
+A.selectItem("trainParts"); /* deselect */
+A.goZone("toyShelf"); A.activate("rugMap");
+ok(!S.flags.trainDone, "rug tap without parts selected: hint only");
+A.selectItem("trainParts"); A.activate("rugMap"); w.key("Escape");
+ok(S.flags.trainDone && !S.inventory.includes("trainParts") && A.puzzle() === 5,
+  "puzzle 4: track built on city-map rug, train drops book");
+ok(w.els.caption.textContent.length > 0, "toy train captioned");
+A.activate("fallenBook"); w.key("Escape");
+ok(S.flags.pageMissingSeen && S.inventory.includes("storyBook"),
+  "missing page read: ending drawn on the wall");
 
-/* puzzle 5: book missing page + star lens hidden drawing */
-A.activate("storyBookShelf"); w.key("Escape");
-ok(S.flags.bookRead && S.inventory.includes("storyBook") &&
-   S.journal.includes("storyBookJ"), "story book read: missing page, biggest to smallest");
-A.selectItem("magnifier"); A.selectItem("storyBook");
-ok(S.secretsFound.includes("storyPage"), "secret: grandfather writing in book margin");
-w.key("Escape");
-A.goZone("drawing");
-A.selectItem("magnifier"); A.activate("hiddenWall");
-ok(!S.flags.animalOrderSeen, "magnifier alone does not reveal hidden drawing");
-A.selectItem("magnifier"); /* deselect before choosing the lens */
+/* puzzle 5: star lens reveals hidden animal order */
+A.goZone("drawingTable"); A.activate("hiddenWall");
+ok(!S.flags.animalOrderSeen, "hidden wall without lens selected: not revealed");
+A.selectItem("litLamp"); A.activate("hiddenWall");
+ok(!S.flags.animalOrderSeen, "lantern alone does not reveal hidden drawing");
 A.selectItem("starLens"); A.activate("hiddenWall"); w.key("Escape");
-ok(S.flags.animalOrderSeen && S.journal.includes("animalOrderJ") && A.puzzle() === 6,
-  "puzzle 5: star lens reveals animal order elephant/lion/rabbit/mouse");
+ok(S.flags.animalOrderSeen && S.journal.includes("animalOrder") && A.puzzle() === 6,
+  "puzzle 5: star lens reveals animal order elephant-bear-cat-bird");
+ok(A.ANIMAL_ORDER.join(",") === "animalElephant,animalBear,animalCat,animalBird",
+  "animal order constant biggest to smallest");
 
-/* puzzle 6: animal order wrong then right -> music wheel */
-A.goZone("toys");
-A.activate("animalLion"); A.activate("animalElephant");
-ok(!S.flags.wheelTaken && (S.flags.animalProgress || 0) === 1,
-  "animal order wrong start resets gently");
-A.ANIMAL_ORDER.slice(1).forEach(id => A.activate(id));
+/* puzzle 6: arrange animals -> secret drawer music cylinder */
+A.goZone("toyShelf");
+A.activate("animalBear");
+ok(!(S.flags.animalProgress > 0) && !S.flags.animalDone,
+  "wrong animal first: gentle reset");
+A.activate("animalElephant");
+ok(S.flags.animalProgress === 1, "elephant first: progress 1/4");
+A.activate("animalCat");
+ok(!(S.flags.animalProgress > 0), "wrong animal mid-order: gentle reset");
+A.ANIMAL_ORDER.forEach(id => A.activate(id));
 w.key("Escape");
-ok(S.flags.wheelTaken && S.inventory.includes("musicWheel") && A.puzzle() === 7,
-  "puzzle 6: animal order opens secret drawer, music wheel taken");
+ok(S.flags.animalDone && S.journal.includes("secretDrawer") && A.puzzle() === 6,
+  "animals arranged: secret drawer opens");
+A.activate("secretDrawer"); w.key("Escape");
+ok(S.flags.cylinderTaken && S.inventory.includes("musicCylinder") && A.puzzle() === 7,
+  "puzzle 6: music cylinder taken from secret drawer");
 
-/* puzzle 7: wheel in music box, whole melody colors journaled */
-A.selectItem("musicWheel"); A.activate("musicBoxShelf"); w.key("Escape");
-ok(S.flags.melodyHeard && S.journal.includes("melodyColorsJ") &&
-   S.inventory.includes("musicWheel") && A.puzzle() === 8,
-  "puzzle 7: whole melody gold/rose/blue/green, wheel kept as carry");
+/* puzzle 7: install cylinder -> full melody, journal colour/symbol order */
+A.goZone("drawingTable"); A.activate("familyDrawing");
+ok(!S.flags.drawingDone, "family drawing before melody: colours unknown");
+A.goZone("toyShelf");
+A.selectItem("musicCylinder"); A.activate("musicBox"); w.key("Escape");
+ok(S.flags.melodyHeard && S.journal.includes("melodyColours") && A.puzzle() === 8,
+  "puzzle 7: cylinder installed, full melody, colour order journaled");
+ok(S.inventory.includes("musicCylinder"), "music cylinder kept for ep5 carry-over");
+ok(A.MELODY_ORDER.join(",") === "gold,blue,rose,green",
+  "melody colour/symbol order gold-star blue-circle rose-triangle green-square");
+A.activate("musicBox");
+ok(S.flags.musicBoxTaken && S.inventory.includes("musicBox"),
+  "music box taken to bed after melody (replayable demo)");
+A.activate("musicBox");
+ok(S.inventory.filter(i => i === "musicBox").length === 1, "music box shelf empty after taking");
+A.selectItem("musicBox"); A.selectItem("woodenKey");
+ok(S.inventory.includes("musicBox") && S.inventory.includes("woodenKey"),
+  "wrong combo music box + wooden key: warm, nothing lost");
+A.selectItem("woodenKey"); /* deselect */
 
-/* puzzle 8: crayons by melody order, wrong then right */
-A.goZone("drawing"); A.activate("drawingDrawer");
-ok(S.secretsFound.includes("stampDrawing"), "secret: toy stamp in drawing drawer");
-A.activate("crayonRose"); A.activate("crayonGold");
-ok(!S.flags.drawingDone, "crayon order wrong resets gently");
-A.MELODY_ORDER.slice(1).forEach(id => A.activate(id));
+/* puzzle 8: complete family drawing with colours in melody order */
+A.goZone("drawingTable"); A.activate("familyDrawing");
+ok(A.codeMode() === "drawing" && !w.els.codePanel.classList.contains("hidden"),
+  "family drawing opens colour code UI");
+ok(w.els.codeBtns.children.length === 4, "drawing code panel: 4 colour buttons");
+["gold", "blue", "green", "rose"].forEach(c => A.codeTap(c));
+ok(!S.flags.drawingDone && S.codeProgress.length === 0,
+  "wrong colour order resets gently");
+A.MELODY_ORDER.forEach(c => A.codeTap(c));
+ok(S.flags.drawingDone && S.journal.includes("familyDrawingDone") && A.puzzle() === 9,
+  "puzzle 8: family drawing completed in melody colour order");
+
+/* puzzle 9: niche memory-clock, letter, wind 3 times */
+A.activate("familyDrawing"); w.key("Escape");
+ok(S.flags.clockTaken && S.inventory.includes("memoryClock") &&
+   S.journal.includes("metaLetter"),
+  "puzzle 9a: niche memory-clock taken, grandfather letter journaled (meta)");
+A.activate("clockStand");
+ok(!S.flags.clockWound, "clock stand tap without clock selected: hint only");
+A.selectItem("memoryClock"); A.goZone("bed"); A.activate("sleepingChild");
+ok(!S.flags.clockPlaced && !S.flags.childSmiles,
+  "unwound clock by child: gentle, must wind 3 times first");
+A.goZone("drawingTable");
+for (let i = 0; i < 3; i++) { A.selectItem("memoryClock"); A.activate("clockStand"); }
 w.key("Escape");
-ok(S.flags.drawingDone && S.journal.includes("familyDrawingJ") && A.puzzle() === 9,
-  "puzzle 8: family drawing finished by melody colors, niche revealed");
+ok(S.flags.clockWound && S.flags.windCount === 3 && A.puzzle() === 10,
+  "puzzle 9: memory-clock wound 3 times");
 
-/* puzzle 9: toy clock + letter, wind three times */
-A.activate("toyClockNiche"); w.key("Escape");
-ok(S.flags.toyClockTaken && S.inventory.includes("toyClock") &&
-   S.inventory.includes("grandfatherLetter") && S.journal.includes("metaLetter"),
-  "puzzle 9a: toy clock + grandfather letter (bought you time)");
-A.goZone("bed"); A.selectItem("toyClock"); A.activate("sleepingChild");
-ok(!S.flags.childAwake, "toy clock before winding: moment not complete");
-A.goZone("drawing");
-A.activate("toyClockNiche"); A.activate("toyClockNiche");
-ok(!S.flags.toyClockWound && S.flags.windCount === 2, "wind twice: not yet wound");
-A.activate("toyClockNiche"); w.key("Escape");
-ok(S.flags.toyClockWound && A.puzzle() === 10, "puzzle 9: key wound three times");
-
-/* puzzle 10: moment of truth by the bed */
-A.goZone("musicDoor"); A.activate("musicDoorMain");
-ok(!S.completed, "music door before release: locked gently");
-A.goZone("bed");
-A.selectItem("toyClock"); A.activate("sleepingChild");
-ok(S.flags.childAwake && S.inventory.includes("seal4") &&
-   S.inventory.includes("seal5") && S.inventory.includes("musicWheel") &&
-   A.puzzle() === 11,
-  "puzzle 10: child smiles in sleep, seals 4+5 together, wheel carry kept");
+/* puzzle 10: moment of truth, child smiles in sleep, seals 4+5 */
+A.goZone("bed"); A.activate("sleepingChild");
+ok(!S.flags.childSmiles, "sleeping child before clock+music: still frozen gently");
+A.selectItem("musicBox"); A.activate("sleepingChild");
+ok(S.flags.boxPlayedByChild && !S.flags.childSmiles,
+  "music box before clock placed: song waits for clock");
+A.selectItem("memoryClock"); A.activate("sleepingChild");
+ok(S.flags.clockPlaced && S.flags.childSmiles &&
+   S.inventory.includes("seal4") && S.inventory.includes("seal5") &&
+   S.inventory.includes("musicCylinder") && A.puzzle() === 11,
+  "puzzle 10: clock by child + music box, child smiles, seals 4+5, cylinder kept");
 for (let i = 0; i < 3; i++) A.advanceDialogue();
 
-/* puzzle 11: seals in music door, ending crack, complete */
-A.goZone("musicDoor");
-A.selectItem("seal4"); A.activate("musicDoorMain");
-ok(S.completed && S.journal.includes("seventhHook"), "puzzle 11: seals 4+5 placed");
+/* puzzle 11: seals together, seventh door cracks, reverse ticking */
+A.goZone("musicDoor"); A.activate("archiveDoorChild");
+ok(!S.completed, "archive door tap without seal selected: ready hint only");
+A.selectItem("seal4"); A.activate("archiveDoorChild");
+ok(S.completed && S.flags.seal4Placed && S.flags.seal5Placed &&
+   S.journal.includes("seventhCrack"), "puzzle 11: seals 4+5 placed together");
 for (let i = 0; i < 3; i++) A.advanceDialogue();
 ok(!w.els.completeScreen.classList.contains("hidden"), "ep4 complete screen shown");
 ok(w.els.completeStats.textContent.includes("/6") &&
    /רמזים/.test(w.els.completeStats.textContent),
   "complete stats: time/best/hints/secrets x/6");
-ok(w.els.completeText.textContent.includes("שקע") ||
-   w.els.completeText.textContent.includes("תקתוק הפוך"),
-  "complete text: seventh door crack + backward tick");
 ok(w.sandbox.window.ArchiveSave.bestTimes().ep4 >= 1, "ep4 best time recorded");
-ok(w.sandbox.window.ArchiveSave.unlocked().includes("ep5"), "ep5 unlock recorded");
-ok(S.secretsFound.length === 7, "all ep4 secrets incl challenge golden train: " + S.secretsFound.length);
-ok(S.inventory.includes("musicWheel") && S.inventory.includes("starLens"),
-  "musicWheel carry to ep5 + star lens kept in bag at end");
-ok(w.els.btnNextEpisode.textContent.includes("השביעי"), "next episode label: seventh room");
+ok(w.sandbox.window.ArchiveSave.unlocked().includes("ep5"),
+  "ep5 unlock recorded on ep4 complete (still locked stub)");
+ok(S.secretsFound.length === 7, "all ep4 secrets incl challenge bell: " + S.secretsFound.length);
+ok(S.inventory.includes("musicCylinder") && S.inventory.includes("starLens"),
+  "music cylinder carry to ep5 + star lens kept at end");
+ok(w.els.btnNextEpisode.textContent.includes("שביעי"), "next episode label: seventh room");
+w.els.btnNextEpisode.click();
+ok(w.els.toast.textContent.includes("בבנייה") &&
+   !w.els.episodesPanel.classList.contains("hidden"),
+  "next episode ep5 locked: gentle toast + chapter select");
+w.key("Escape");
 
 /* free explore + replay */
 w.els.btnFreeRoam.click();
 ok(w.els.completeScreen.classList.contains("hidden"), "free explore after complete");
-A.goZone("moonWindow"); A.activate("telescopeToy");
+A.goZone("moonWindow"); A.activate("moonGlow");
 ok(S.completed && w.els.caption.textContent.length > 0,
-  "free explore keeps completion, telescope captioned");
+  "free explore keeps completion, moon captioned");
 A.restart(); S = A.getState();
 ok(S.episode === "ep4" && A.puzzle() === 1 && S.inventory.includes("starLens") &&
-   !S.completed, "replay ep4 fresh with star lens");
+   !S.completed, "replay ep4 fresh with carry items");
 
-/* ---------- save migration v4 (ep1-3) loads in place, ep4 progress added ---------- */
+/* ---------- save migration v4 (ep1-3) -> v5, progress preserved ---------- */
+const snap = ep => ({ episode: ep, started: true, introSeen: true,
+  zone: ep === "ep3" ? "lensDoor" : ep === "ep2" ? "platform" : "teacher",
+  inventory: ["magnifier"], flags: {}, journal: ["start"], hintsUsed: 1,
+  hintTier: 0, secretsFound: ["stampBooks"], playSeconds: 1500,
+  completed: true, soundProgress: 0, codeProgress: [], stationProgress: 0 });
 const v4Save = JSON.stringify({ version: 4, episode: "ep3", started: true,
   introSeen: true, zone: "lensDoor",
-  inventory: ["magnifier", "litLamp", "seal3", "starLens"],
+  inventory: ["magnifier", "litLamp", "starLens", "seal3"],
   flags: { astronomerAwake: true, seal3Placed: true },
-  journal: ["obsStart", "metaPhoto", "metaTicket", "metaCalc", "childrenHook"],
-  hintsUsed: 3, hintTier: 0, secretsFound: ["stampMaps", "catTelescope"],
-  playSeconds: 2700, completed: true, soundProgress: 0, codeProgress: [],
-  stationProgress: 0,
-  progress: {
-    ep1: { episode: "ep1", started: true, introSeen: true, zone: "teacher",
-      inventory: ["magnifier", "photo"], flags: { teacherAwake: true },
-      journal: ["start", "metaPhoto"], hintsUsed: 4, hintTier: 0,
-      secretsFound: ["stampBooks"], playSeconds: 1800, completed: true,
-      soundProgress: 0, codeProgress: [], stationProgress: 0 },
-    ep3: { episode: "ep3", started: true, introSeen: true, zone: "lensDoor",
-      inventory: ["magnifier", "litLamp", "starLens"],
-      flags: { astronomerAwake: true }, journal: ["obsStart", "metaCalc"],
-      hintsUsed: 3, hintTier: 0, secretsFound: ["stampMaps"],
-      playSeconds: 2700, completed: true, soundProgress: 0, codeProgress: [],
-      stationProgress: 0 } },
+  journal: ["obsStart", "metaCalc", "childrenHook"], hintsUsed: 3, hintTier: 0,
+  secretsFound: ["stampMaps", "catTelescope"], playSeconds: 2700, completed: true,
+  soundProgress: 0, codeProgress: [], stationProgress: 0,
+  progress: { ep1: snap("ep1"), ep2: snap("ep2"), ep3: snap("ep3") },
   settings: { lang: "he", sound: true, sparkles: true, motion: false,
               difficulty: "normal", textLarge: false } });
 const w2 = makeWorld({ "seventh-archive:v2:slot1": v4Save,
-  "seventh-archive:v2:best": JSON.stringify({ ep1: 1800, ep3: 2700 }),
+  "seventh-archive:v2:best": JSON.stringify({ ep1: 1800, ep2: 2400, ep3: 2700 }),
   "seventh-archive:v2:unlocked": JSON.stringify(["ep1", "ep2", "ep3"]) });
+ok(w2.A.loadSource() === "v4-migration", "migration: v4 ep1-3 save detected");
 let S2 = w2.A.getState();
-ok(S2.version === 4 && S2.episode === "ep3" && S2.completed &&
-   S2.progress.ep1.completed && S2.progress.ep3.completed,
-  "migration: v4 ep1+ep3 save loads in place, nothing deleted");
-ok(w2.sandbox.window.ArchiveSave.unlocked().includes("ep4") &&
-   w2.sandbox.window.ArchiveSave.unlocked().includes("ep5"),
-  "unlocked list augmented to ep4+ep5, existing entries kept");
+ok(S2.version === 5 && S2.episode === "ep3" && S2.completed &&
+   S2.progress.ep1.completed && S2.progress.ep2.completed &&
+   S2.progress.ep3.completed,
+  "migration: ep1-3 progress preserved in v5");
+ok(w2.sandbox.window.ArchiveSave.unlocked().includes("ep4"),
+  "unlocked: ep4 direct start added to old list");
 w2.A.beginEpisode("ep4", true); S2 = w2.A.getState();
-ok(S2.episode === "ep4" && S2.progress.ep1.completed && S2.progress.ep3.completed &&
-   S2.inventory.includes("starLens"),
-  "ep4 start preserves ep1+ep3 snapshots, star lens in bag");
-w2.A.goZone("toys"); w2.A.activate("musicBoxShelf"); w2.key("Escape");
+ok(S2.episode === "ep4" && S2.progress.ep1.completed &&
+   S2.progress.ep3.completed && S2.inventory.includes("starLens"),
+  "ep4 start preserves ep1-3 snapshots, star lens in bag");
+w2.A.goZone("toyShelf"); w2.A.activate("musicBox"); w2.key("Escape");
 w2.A.beginEpisode("ep3"); S2 = w2.A.getState();
-ok(S2.episode === "ep3" && S2.completed && S2.inventory.includes("starLens"),
+ok(S2.episode === "ep3" && S2.completed && S2.inventory.includes("seal3"),
   "switch back: ep3 completed state restored");
 w2.A.beginEpisode("ep4"); S2 = w2.A.getState();
 ok(S2.episode === "ep4" && S2.flags.musicHeard,
   "switch forth: ep4 progress restored, not wiped");
 ok(w2.sandbox.window.ArchiveSave.bestTimes().ep3 === 2700, "ep3 best preserved");
+const slotInfo = w2.sandbox.window.ArchiveSave.slotInfo(1);
+ok(slotInfo && slotInfo.completedEpisodes.includes("ep1") &&
+   slotInfo.completedEpisodes.includes("ep3"),
+  "slot info reports completed ep1+ep3");
+/* older migrations still land on v5 */
+const wProto = makeWorld({ "seventh-archive:prototype:v1":
+  JSON.stringify({ version: 1, step: 6, started: true, inventory: ["magnifier"],
+    flags: {}, journal: [], settings: {} }) });
+ok(wProto.A.getState().version === 5, "prototype migration lands on v5");
+const wV2 = makeWorld({ "seventh-archive:v2:slot1":
+  JSON.stringify({ version: 2, episode: "ep1", started: true, zone: "desk",
+    inventory: ["magnifier"], flags: {}, journal: ["start"], completed: false }) });
+ok(wV2.A.getState().version === 5 && wV2.A.loadSource() === "v2-migration",
+  "v2 migration lands on v5");
 
-/* ---------- sync payload ep4 within published rules bounds ---------- */
+/* ---------- sync payload ep4 matches published rules + leaderboard ---------- */
 const pay = w2.sandbox.window.ArchiveSync._payload(S2);
 ok(Object.keys(pay).sort().join(",") ===
    "completed,episode,flags,hintsUsed,inventory,journal,playSeconds,secretsFound,settings,updatedAt,version,zone",
   "sync payload ep4: exactly firestore.rules fields");
 ok(pay.version === 2 && pay.episode === "ep4",
-  "sync payload: version pinned 2, episode distinguishes ep4");
+  "sync payload: version pinned 2 for published rules, episode distinguishes");
 ok(Object.keys(pay.flags).length <= 64 && pay.journal.length <= 64 &&
    pay.inventory.length <= 32 && pay.secretsFound.length <= 32,
   "sync payload within rules size bounds");
-w2.sandbox.window.ArchiveSync.submitBest("ep4", 3000, 6);
-ok(w2.sandbox.window.ArchiveSync._bestPending().ep4,
-  "leaderboard pending kept for ep4 (leaderboard/ep4/entries)");
+w2.sandbox.window.ArchiveSync.submitBest("ep4", 3200, 6);
+w2.sandbox.window.ArchiveSync.submitBest("ep3", 2700, 6);
+const pending = w2.sandbox.window.ArchiveSync._bestPending();
+ok(pending.ep4 && pending.ep4.seconds === 3200 && pending.ep3,
+  "leaderboard pending kept per episode (ep4 path leaderboard/ep4/entries)");
 
-/* ---------- controls: keyboard + fullscreen + gamepad ---------- */
+/* ---------- controls: keyboard + gamepad incl menus/drawing code ---------- */
 const w3 = makeWorld(null, "ep4");
 w3.A.beginEpisode("ep4", true);
 for (let i = 0; i < 5; i++) w3.A.advanceDialogue();
@@ -370,19 +441,25 @@ ok(w3.els.hoverLabel.textContent.length > 0, "keyboard Tab focuses hotspot with 
 w3.key("ArrowRight"); w3.key("ArrowLeft");
 w3.key("j");
 ok(!w3.els.journalPanel.classList.contains("hidden"), "keyboard J opens journal");
+ok(w3.els.journalEntries.children.length >= 5 &&
+   w3.els.journalEntries.children.every(c => !/undefined/.test(c.innerHTML)),
+  "journal entries render he, no undefined");
 w3.key("Escape");
+ok(w3.els.journalPanel.classList.contains("hidden"), "keyboard Esc closes journal");
 w3.key("m");
 ok(!w3.els.mapPanel.classList.contains("hidden"), "keyboard M opens map");
 w3.key("Escape");
 const hintsBefore = w3.A.getState().hintsUsed;
 w3.key("h");
 ok(w3.A.getState().hintsUsed === hintsBefore + 1, "keyboard H gives hint");
-let fsCalls = 0;
-w3.sandbox.document.documentElement.requestFullscreen = () => { fsCalls++; };
-w3.key("f");
-ok(fsCalls === 1, "keyboard F requests fullscreen");
-w3.els.btnFullscreen.click();
-ok(fsCalls === 2, "fullscreen button requests fullscreen");
+w3.key("i");
+ok(w3.els.toast.textContent.length > 0, "keyboard I shows bag");
+/* drawing colour code by keyboard digits */
+w3.A.getState().flags.melodyHeard = true;
+w3.A.goZone("drawingTable"); w3.A.activate("familyDrawing");
+ok(w3.A.codeMode() === "drawing", "drawing code UI open for keyboard test");
+w3.key("1"); w3.key("2"); w3.key("3"); w3.key("4");
+ok(w3.A.getState().flags.drawingDone, "keyboard digits 1-4 operate drawing colours");
 function pad(pressed) {
   const buttons = Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i) }));
   return [{ buttons, axes: [0, 0] }];
@@ -396,13 +473,24 @@ w3.pads.current = pad([]); w3.runFrame(3200);
 w3.pads.current = pad([1]); w3.runFrame(3600);
 ok(w3.els.journalPanel.classList.contains("hidden"), "gamepad B closes panel");
 w3.pads.current = pad([]); w3.runFrame(4000);
-w3.pads.current = pad([8]); w3.runFrame(4400);
-ok(fsCalls === 3, "gamepad Select toggles fullscreen");
+w3.pads.current = pad([9]); w3.runFrame(4400);
+ok(!w3.els.settingsPanel.classList.contains("hidden"), "gamepad Start opens settings");
+w3.pads.current = pad([]); w3.runFrame(4800);
 w3.winEvent("gamepaddisconnected");
 ok(w3.els.toast.textContent.includes("התנתק"), "gamepad disconnect Hebrew message");
+w3.key("Escape");
+/* touch/mouse colour buttons */
+const w4 = makeWorld(null, "ep4");
+w4.A.beginEpisode("ep4", true);
+for (let i = 0; i < 5; i++) w4.A.advanceDialogue();
+w4.A.getState().flags.melodyHeard = true;
+w4.A.goZone("drawingTable"); w4.A.activate("familyDrawing");
+ok(w4.els.codeBtns.children.length === 4, "drawing code panel: 4 colour buttons (touch/mouse)");
+[0, 1, 2, 3].forEach(i => w4.els.codeBtns.children[i].click());
+ok(w4.A.getState().flags.drawingDone, "touch/mouse colour buttons complete drawing");
 
-/* ---------- canvas paint per ep4 zone + en strings ---------- */
-["bed", "toys", "drawing", "wardrobe", "moonWindow", "musicDoor"].forEach(z => {
+/* ---------- canvas paint per ep4 zone + en strings + label parity ---------- */
+["bed", "toyShelf", "drawingTable", "wardrobe", "moonWindow", "musicDoor"].forEach(z => {
   w3.A.goZone(z);
   const before = w3.els.scene._paintCalls || 0;
   w3.A.drawScene(5000);
@@ -415,7 +503,18 @@ w3.A.goZone("bed");
 ok(/music box/i.test(w3.A.objective()), "en objective present: " + w3.A.objective().slice(0, 40));
 ok(w3.els.roomName.textContent.includes("Children"), "en room title ep4");
 ok(w3.els.zoneBar.children.length === 8, "en zone bar built (6 zones + arrows)");
-ok(w3.els.btnFullscreen.textContent.includes("Fullscreen"), "en fullscreen label");
+/* every ep4 hotspot has a real en label (Tab through each zone) */
+let labelsOk = true, labelCount = 0;
+["bed", "toyShelf", "drawingTable", "wardrobe", "moonWindow", "musicDoor"].forEach(z => {
+  w3.A.goZone(z);
+  const n = w3.A.zoneHotspots().length;
+  for (let i = 0; i < n; i++) {
+    w3.key("Tab"); labelCount++;
+    const label = w3.els.hoverLabel.textContent;
+    if (!label || label === "undefined" || label.length < 3) labelsOk = false;
+  }
+});
+ok(labelsOk && labelCount >= 36, "en hotspot labels all present (" + labelCount + " hotspots)");
 
 /* ---------- bundle + syntax ---------- */
 require("child_process").execFileSync("python3",
@@ -423,13 +522,14 @@ require("child_process").execFileSync("python3",
    "--out", __dirname + "/../../episode4/play-in-chat.html"]);
 const bundle = fs.readFileSync(__dirname + "/../../episode4/play-in-chat.html", "utf8");
 ok(!bundle.includes("localStorage"), "bundle: no localStorage string");
+ok(!bundle.includes("[object Object]"), "bundle: no object-string bug text");
 ok(bundle.length < 1024 * 1024, "bundle under 1MB: " + bundle.length);
 ok(bundle.includes("__archiveDefaultEpisode='ep4'"), "bundle: starts at ep4");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v1.3.4") && bundle.includes("חדר הילדים"),
-  "bundle: version 1.3.4 + children's room");
+ok(bundle.includes("v1.3.0") && bundle.includes("חדר הילדים"),
+  "bundle: version 1.3.0 + children's room");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);

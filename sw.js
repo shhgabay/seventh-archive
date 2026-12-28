@@ -1,4 +1,4 @@
-/* sw.js — offline shell for "הארכיון השביעי" (v1.3.4, episodes 1-5).
+/* sw.js — offline shell for "הארכיון השביעי" (v1.3.0, episodes 1-4).
  *
  * Rules that keep this safe:
  * - Versioned cache: bump CACHE_VERSION on every release that changes
@@ -15,7 +15,7 @@
  */
 "use strict";
 
-const CACHE_VERSION = "seventh-archive-v1.3.4-1";
+const CACHE_VERSION = "seventh-archive-v1.3.0-1";
 const SHELL = [
   "./",
   "./index.html",
@@ -58,7 +58,6 @@ self.addEventListener("fetch", (event) => {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;   /* CDN/cloud: network */
   if (url.pathname.startsWith("/__/auth/")) return;  /* auth handler: hands off */
-  if (url.pathname === "/__archive_save__") return; /* desktop save file: never cache */
 
   if (req.mode === "navigate") {
     /* network-first: fresh HTML when online, shell when offline */
@@ -74,23 +73,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* Code assets: NETWORK-FIRST (v1.3.4). Cache-first JS/CSS mixed
-     with fresh HTML killed every button for Shahar on 28 Dec 2026;
-     a stale mix must be impossible online, cache is offline fallback.
-     Icons/manifest stay cache-first with background refresh. */
-  const isCode = /\.(js|css|html)$/.test(url.pathname);
-  if (isCode) {
-    event.respondWith(
-      fetch(req).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }))
-    );
-    return;
-  }
+  /* static assets: cache-first, refresh in the background */
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       const refresh = fetch(req).then((res) => {

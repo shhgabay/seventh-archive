@@ -3,198 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות · פרק 3: מצפה הכוכבים · פרק 4: חדר הילדים · פרק 5: החדר השביעי</title>
-<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה לילדים ולמבוגרים. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים. פרק 5: החדר השביעי.">
+<title>הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות · פרק 3: מצפה הכוכבים · פרק 4: חדר הילדים</title>
+<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה לילדים ולמבוגרים. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים.">
 <meta name="theme-color" content="#2b1a4d">
-<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%232b1e12'/%3E%3Ccircle cx='50' cy='58' r='30' fill='%237a2e2e'/%3E%3Ctext x='50' y='70' font-size='34' text-anchor='middle' fill='%23ffd166' font-family='serif'%3EVII%3C/text%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<script>
-/* BOOTSTRAP FIRST (v1.3.4) — installed in <head>, before ANY external
-   script, so buttons respond and failures are VISIBLE even if game.js
-   hangs, throws, or is served stale by an old service-worker cache
-   (Shahar, 28 Dec 2026: all buttons dead, no message, twice).
-   - Clicks before window.__archiveReady: visible toast + queued and
-     replayed when the game wakes; episodes/settings/close/sound also
-     work as a static fallback without the game at all.
-   - Watchdog: if the game is not ready in ~4s, clear service workers
-     + caches and reload ONCE with a cache-busting URL. If it is still
-     dead after that, show a Hebrew diagnostic overlay with the real
-     error and a working retry button — never silent dead buttons.
-   - Loopback (desktop EXE): no service worker ever; an old worker
-     from a previous version is unregistered and its caches cleared. */
-(function () {
-  var queued = null, poll = null, tries = 0, recovered = false;
-  window.__archiveBootErrors = [];
-  function noteError(msg) {
-    try { if (msg && window.__archiveBootErrors.length < 8)
-      window.__archiveBootErrors.push(String(msg).slice(0, 300)); } catch (e) {}
-  }
-  window.addEventListener("error", function (e) {
-    noteError((e && e.message) || "שגיאת טעינה");
-    if (e && e.target && e.target.src) noteError("לא נטען: " + e.target.src);
-  }, true);
-  window.addEventListener("unhandledrejection", function (e) {
-    noteError(e && e.reason && e.reason.message || e && e.reason);
-  });
-  function ready() { return !!window.__archiveReady; }
-  function el(id) { try { return document.getElementById(id); } catch (e) { return null; } }
-  function toast(msg) {
-    var t = el("toast");
-    if (t) { t.textContent = msg; t.classList.remove("hidden"); }
-  }
-  function clearWorkersAndCaches() {
-    var jobs = [];
-    try {
-      if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations)
-        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-          return Promise.all(rs.map(function (r) { return r.unregister(); }));
-        }).catch(function () {}));
-      if (window.caches && caches.keys)
-        jobs.push(caches.keys().then(function (ks) {
-          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
-        }).catch(function () {}));
-    } catch (e) {}
-    return jobs.length ? Promise.all(jobs) : Promise.resolve();
-  }
-  function recoverUrl() {
-    return location.pathname + "?archiveRecover=1&v=" + Date.now();
-  }
-  function hardRetry() {
-    clearWorkersAndCaches().then(function () {
-      try { location.replace(recoverUrl()); } catch (e) { location.reload(); }
-    }, function () { location.reload(); });
-  }
-  window.__archiveHardRetry = hardRetry;
-  function showDiagnostic() {
-    if (ready() || el("archiveDiagnostic")) return;
-    var box = document.createElement("div");
-    box.id = "archiveDiagnostic";
-    box.setAttribute("role", "alert");
-    box.style.cssText = "position:fixed;inset:auto 16px 16px 16px;z-index:9999;" +
-      "background:#241708;color:#fff3d6;border:2px solid #ffd166;border-radius:14px;" +
-      "padding:16px 18px;text-align:center;font-family:'Segoe UI',Arial,sans-serif;" +
-      "box-shadow:0 14px 44px rgba(0,0,0,.65)";
-    var errs = window.__archiveBootErrors.join(" · ");
-    box.innerHTML = "<div style='font-size:19px;font-weight:800;margin-bottom:6px'>" +
-      "המשחק לא התעורר כמו שצריך</div>" +
-      "<div style='font-size:16px;line-height:1.6'>ההתקדמות שלכם שמורה בקובץ במחשב ולא אבדה. " +
-      "לחצו על הכפתור כדי לנקות מטמון ישן ולטעון מחדש.</div>" +
-      (errs ? "<div style='font-size:13px;color:#e8cf96;margin-top:8px;direction:ltr'>" +
-        errs.replace(/</g, "&lt;") + "</div>" : "") +
-      "<button id='archiveRetryBtn' type='button' style='margin-top:12px;min-height:52px;" +
-      "padding:12px 28px;font-size:17px;font-weight:800;border-radius:10px;" +
-      "border:1px solid #c99b45;background:linear-gradient(#e8c26a,#c99b45);color:#241708;cursor:pointer'>" +
-      "לנקות מטמון ולנסות שוב</button>";
-    (document.body || document.documentElement).appendChild(box);
-    var rb = el("archiveRetryBtn");
-    if (rb) rb.addEventListener("click", hardRetry);
-  }
-  window.__archiveShowDiagnostic = showDiagnostic;
-  function fallback(b) {
-    /* Static fallback: these respond even with no game at all. */
-    var panel = { btnEpisodes: "episodesPanel", btnSettings: "settingsPanel",
-                  btnJournal: "journalPanel", btnMap: "mapPanel" }[b.id];
-    if (panel && el(panel)) { el(panel).classList.remove("hidden"); return true; }
-    if (b.classList && b.classList.contains("closePanel")) {
-      var target = el(b.getAttribute("data-close"));
-      if (target) { target.classList.add("hidden"); return true; }
-    }
-    if (b.id === "btnSound") {
-      var on = b.getAttribute("aria-pressed") !== "false";
-      b.setAttribute("aria-pressed", on ? "false" : "true");
-      b.textContent = on ? "🔇 צליל" : "🔊 צליל";
-      return true;
-    }
-    return false;
-  }
-  document.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
-    if (!b) return;
-    if (b.id === "archiveRetryBtn") return; /* its own handler */
-    if (ready()) return; /* game's own handlers take it from here */
-    ev.preventDefault(); ev.stopPropagation();
-    if (b.id === "btnSceneRetry") { hardRetry(); return; }
-    var acted = fallback(b);
-    queued = acted ? null : b;
-    toast(acted ? "רגע, הארכיון מתעורר…" :
-      "רגע, הארכיון מתעורר… הלחיצה נשמרה ותתבצע מיד.");
-    startPoll();
-  }, true);
-  function startPoll() {
-    if (poll) return;
-    poll = setInterval(function () {
-      tries++;
-      if (ready()) {
-        clearInterval(poll); poll = null;
-        var q = queued; queued = null;
-        var diag = el("archiveDiagnostic");
-        if (diag && diag.parentNode) diag.parentNode.removeChild(diag);
-        if (q && q.click) q.click();
-      } else if (tries > 40) { /* ~6s of clicking: never dead buttons */
-        clearInterval(poll); poll = null; queued = null; showDiagnostic();
-      }
-    }, 150);
-  }
-  /* Watchdog from page start, click or no click. */
-  setTimeout(function () {
-    if (ready()) return;
-    var alreadyRecovered = /[?&]archiveRecover=1/.test(location.search || "");
-    if (!alreadyRecovered && !recovered) {
-      recovered = true;
-      toast("רגע, מנקים מטמון ישן וטוענים מחדש…");
-      hardRetry();
-    } else {
-      showDiagnostic();
-    }
-  }, 4000);
-  /* Service worker: hosted site only, never loopback desktop. */
-  try {
-    var host = location.hostname || "";
-    var loopback = host === "127.0.0.1" || host === "localhost";
-    if ("serviceWorker" in navigator) {
-      if (loopback) {
-        if (navigator.serviceWorker.controller) {
-          /* Old worker controls this page and may serve a stale mix:
-             clear it and reload once (URL guard prevents a loop). */
-          if (!/[?&]archiveRecover=1/.test(location.search || "")) {
-            recovered = true;
-            clearWorkersAndCaches().then(function () {
-              try { location.replace(recoverUrl()); } catch (e) {}
-            });
-          } else {
-            clearWorkersAndCaches();
-          }
-        } else {
-          clearWorkersAndCaches();
-        }
-      } else if (/^https?:$/.test(location.protocol)) {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker.register("sw.js").catch(function () {});
-        });
-      }
-    }
-  } catch (e) { noteError(e && e.message); }
-})();
-</script>
-<link rel="stylesheet" href="styles.css?v=1.3.4">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
-    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle">הארכיון השביעי</strong><small id="roomName">פרק 1 · חדר השען</small></div></div>
-    <div id="objectiveBox"><span id="objectiveLabel">המטרה:</span><span id="objectiveText">להיכנס לארכיון ולהשלים את הרגע הקפוא</span></div>
+    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle"></strong><small id="roomName"></small></div></div>
+    <div id="objectiveBox"><span id="objectiveLabel"></span><span id="objectiveText"></span></div>
     <nav id="topButtons">
-      <button id="btnInventory" type="button">🎒 תיק</button>
-      <button id="btnJournal" type="button">📓 יומן</button>
-      <button id="btnHint" type="button">💡 רמז</button>
-      <button id="btnMap" type="button">🗺️ מפה</button>
-      <button id="btnSound" type="button" aria-pressed="true">🔊 צליל</button>
-      <button id="btnSettings" type="button">⚙️ הגדרות</button>
-      <button id="btnRestart" type="button">↻ התחלה מחדש</button>
-      <button id="btnFullscreen" type="button">⛶ מסך מלא</button>
+      <button id="btnInventory" type="button"></button>
+      <button id="btnJournal" type="button"></button>
+      <button id="btnHint" type="button"></button>
+      <button id="btnMap" type="button"></button>
+      <button id="btnSettings" type="button"></button>
+      <button id="btnRestart" type="button"></button>
     </nav>
   </header>
   <nav id="zoneBar" aria-label="zones"></nav>
@@ -202,7 +31,7 @@
   <main id="stageWrap">
     <canvas id="scene" width="1280" height="720" aria-label="The clockmaker room"></canvas>
     <div id="hoverLabel" class="hidden"></div>
-    <button id="btnBack" type="button" class="hidden">↩ חזרה</button>
+    <button id="btnBack" type="button" class="hidden"></button>
     <div id="toast" class="hidden" role="status"></div>
     <div id="caption" class="hidden"></div>
     <div id="sceneError" class="hidden" role="alert"><p>החדר לא נטען כמו שצריך.</p><button id="btnSceneRetry" type="button" class="primary">לנסות שוב</button></div>
@@ -210,27 +39,21 @@
     <section id="startScreen" class="overlay">
       <div class="panel startPanel">
         <div class="sealMark">VII</div>
-        <h1 id="startTitle">הארכיון השביעי</h1>
-        <p id="startText">מתחת לעיר שוכן ארכיון של חדרים שנעלמו מהזמן. מצאו מה סבא השאיר כאן, והשלימו את הרגע הקפוא.</p>
-        <button id="btnStart" type="button" class="primary">🗝️ להיכנס לארכיון</button>
-        <button id="btnContinue" type="button" class="secondary hidden">המשך מאיפה שעצרנו</button>
-        <button id="btnEpisodes" type="button" class="secondary">🚪 פרקי הסדרה</button>
-        <p class="controlsNote" id="controlsNote">עכבר או טאץ׳ לבחינה · Enter אישור · Esc חזרה · F מסך מלא</p>
+        <h1 id="startTitle"></h1>
+        <p id="startText"></p>
+        <button id="btnStart" type="button" class="primary"></button>
+        <button id="btnContinue" type="button" class="secondary hidden"></button>
+        <button id="btnEpisodes" type="button" class="secondary"></button>
+        <p class="controlsNote" id="controlsNote"></p>
         <a class="worldsLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ העולמות של שחר — shaharworlds.win</a>
       </div>
     </section>
 
     <section id="episodesPanel" class="overlay hidden">
       <div class="panel">
-        <h2 id="episodesTitle">פרקי הסדרה</h2>
-        <div id="episodeList">
-          <div class="episodeRow"><div><b>פרק 1 · חדר השען</b></div></div>
-          <div class="episodeRow"><div><b>פרק 2 · קרון הרכבת של חצות</b></div></div>
-          <div class="episodeRow"><div><b>פרק 3 · מצפה הכוכבים</b></div></div>
-          <div class="episodeRow"><div><b>פרק 4 · חדר הילדים</b></div></div>
-          <div class="episodeRow"><div><b>פרק 5 · החדר השביעי</b></div></div>
-        </div>
-        <button class="closePanel primary" type="button" data-close="episodesPanel">סגירה</button>
+        <h2 id="episodesTitle"></h2>
+        <div id="episodeList"></div>
+        <button class="closePanel primary" type="button" data-close="episodesPanel"></button>
       </div>
     </section>
 
@@ -246,7 +69,7 @@
       <div class="panel">
         <h2 id="mapTitle"></h2>
         <div id="mapZones"></div>
-        <button class="closePanel primary" type="button" data-close="mapPanel">סגירה</button>
+        <button class="closePanel primary" type="button" data-close="mapPanel"></button>
       </div>
     </section>
 
@@ -254,7 +77,7 @@
       <div class="panel">
         <h2 id="journalTitle"></h2>
         <div id="journalEntries"></div>
-        <button class="closePanel primary" type="button" data-close="journalPanel">סגירה</button>
+        <button class="closePanel primary" type="button" data-close="journalPanel"></button>
       </div>
     </section>
 
@@ -263,8 +86,7 @@
         <h2 id="settingsTitle"></h2>
         <label class="row"><span id="lblLang"></span><button id="btnLang" type="button" class="secondary"></button></label>
         <label class="row"><span id="lblDifficulty"></span><button id="btnDifficulty" type="button" class="secondary"></button></label>
-        <label class="row"><span id="lblSound">צלילי משחק</span><input id="chkSound" type="checkbox"></label>
-        <label class="row"><span id="lblMusic">מוזיקת רקע שקטה (כבויה כברירת מחדל)</span><input id="chkMusic" type="checkbox"></label>
+        <label class="row"><span id="lblSound"></span><input id="chkSound" type="checkbox"></label>
         <label class="row"><span id="lblAssist"></span><input id="chkAssist" type="checkbox"></label>
         <label class="row"><span id="lblMotion"></span><input id="chkMotion" type="checkbox"></label>
         <label class="row"><span id="lblTextSize"></span><button id="btnTextSize" type="button" class="secondary"></button></label>
@@ -272,7 +94,7 @@
         <div class="row"><span id="lblSync"></span><button id="btnSync" type="button" class="secondary"></button></div>
         <p id="syncStatus"></p>
         <p class="controlsNote" id="settingsControls"></p>
-        <button class="closePanel primary" type="button" data-close="settingsPanel">סגירה</button>
+        <button class="closePanel primary" type="button" data-close="settingsPanel"></button>
       </div>
     </section>
 
@@ -281,7 +103,7 @@
         <div id="detailArt"></div>
         <h2 id="detailTitle"></h2>
         <p id="detailText"></p>
-        <button class="closePanel primary" type="button" data-close="detailPanel">סגירה</button>
+        <button class="closePanel primary" type="button" data-close="detailPanel"></button>
       </div>
     </section>
 
@@ -308,7 +130,7 @@
         <div id="codeDisplay">· · · ·</div>
         <div class="codeBtns" id="codeBtns"></div>
         <button id="btnCodeClear" type="button" class="secondary"></button>
-        <button class="closePanel primary" type="button" data-close="codePanel">סגירה</button>
+        <button class="closePanel primary" type="button" data-close="codePanel"></button>
       </div>
     </section>
 
@@ -329,13 +151,21 @@
   <footer id="bottombar">
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
-    <span id="versionStamp">v1.3.4</span>
+    <span id="versionStamp">v1.3.0</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>
-<script src="firebase-config.js?v=1.3.4"></script>
-<script src="save.js?v=1.3.4"></script>
-<script src="sync.js?v=1.3.4"></script>
-<script src="game.js?v=1.3.4"></script>
+<script src="firebase-config.js"></script>
+<script src="save.js"></script>
+<script src="sync.js"></script>
+<script src="game.js"></script>
+<script>
+/* PWA offline shell: only on the hosted site (http/https), never file:// */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

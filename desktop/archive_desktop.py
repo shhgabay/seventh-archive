@@ -25,7 +25,6 @@ Usage:
 """
 import functools
 import http.server
-import json
 import os
 import sys
 import threading
@@ -33,24 +32,10 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.3.4"
-PORT = 8831  # fixed desktop port; if busy, next in 8832..8840 (never random: localStorage is port-keyed)
+VERSION = "1.3.0"
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
                   "sync.js", "firebase-config.js", "manifest.webmanifest"]
-
-
-def disable_webview_auto_dark():
-    """The game has its own dark design (color-scheme: dark). Stop
-    WebView2/Edge auto-dark (WebContentsForceDark) from recoloring it
-    when Windows is in dark mode — that made button/HUD text invisible
-    in Shahar's 28 Dec 2026 EXE screenshot. Must run before pywebview
-    creates the WebView2 environment; preserves any existing args."""
-    key = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
-    flag = "--disable-features=WebContentsForceDark"
-    existing = os.environ.get(key, "")
-    if "WebContentsForceDark" not in existing:
-        os.environ[key] = (existing + " " + flag).strip()
 
 
 def data_dir():
@@ -61,74 +46,6 @@ def data_dir():
     except OSError:
         path = os.path.expanduser("~")
     return path
-
-
-def webview_profile():
-    """Fresh WebView2 profile per release (v1.3.4 root fix).
-
-    The persistent profile from older versions can hold a service
-    worker + cache that serves a stale mix of files (old game.js with
-    new index.html) and kills every button — Shahar, 28 Dec 2026,
-    twice. A versioned profile starts clean: no worker, no cache.
-    The old profile folder is left untouched (never deleted), and
-    progress is safe regardless: the authoritative save is the file
-    in %APPDATA%\\SeventhArchive\\saves\\, read back on startup."""
-    return os.path.join(data_dir(), "webview-v" + VERSION.replace(".", ""))
-
-
-def save_file():
-    override = os.environ.get("ARCHIVE_SAVE_FILE")
-    if override:
-        return override
-    return os.path.join(data_dir(), "saves", "archive-save.json")
-
-
-def _has_slots(snapshot):
-    keys = (snapshot or {}).get("keys") or {}
-    return any(keys.get("seventh-archive:v2:slot%d" % n) for n in (1, 2, 3))
-
-
-def read_save_file():
-    try:
-        with open(save_file(), "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def write_save_file(snapshot):
-    """Atomic write with backup. An empty snapshot never overwrites a
-    file that holds slots; nothing is ever deleted."""
-    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("keys"), dict):
-        return False
-    keys = {k: v for k, v in snapshot["keys"].items()
-            if isinstance(k, str) and isinstance(v, str)
-            and (k.startswith("seventh-archive:v2:")
-                 or k == "seventh-archive:prototype:v1")
-            and len(v) < 2000000}
-    snapshot = {"savedAt": snapshot.get("savedAt") or 0, "keys": keys}
-    path = save_file()
-    existing = read_save_file()
-    if _has_slots(existing) and not _has_slots(snapshot):
-        log("save: refused empty snapshot over existing progress")
-        return False
-    folder = os.path.dirname(path)
-    os.makedirs(folder, exist_ok=True)
-    if os.path.isfile(path):
-        try:
-            with open(path, "rb") as src, open(
-                    path.replace(".json", ".backup.json"), "wb") as dst:
-                dst.write(src.read())
-        except OSError:
-            pass
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(snapshot, f, ensure_ascii=False)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
-    return True
 
 
 def log(message):
@@ -162,9 +79,8 @@ def missing_files(root):
 
 ERROR_HTML = """<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<meta name="color-scheme" content="dark">
 <title>הארכיון השביעי — שגיאה</title>
-<style>:root{color-scheme:dark}*{forced-color-adjust:none}body{font-family:"Segoe UI",Arial,sans-serif;background:#1a120c;
+<style>body{font-family:"Segoe UI",Arial,sans-serif;background:#1a120c;
 color:#fff3d6;display:flex;align-items:center;justify-content:center;
 height:100vh;margin:0}.card{background:#2b1e12;border-radius:22px;
 padding:28px 34px;max-width:520px;text-align:center;
@@ -181,60 +97,6 @@ p{font-size:17px;line-height:1.6}.small{font-size:13px;color:#e8cf96}</style>
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    def _json(self, code, payload):
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        path = self.path.split("?")[0]
-        if path == "/__archive_save__":
-            self._json(200, read_save_file())
-            return
-        if path == "/sw.js":
-            # Desktop must NEVER have a service worker (bundled files +
-            # no-store are already offline). Serve a kill-switch worker
-            # so any worker installed by an older version unregisters
-            # itself and clears its caches on its next update check,
-            # instead of serving a stale file mix forever.
-            body = (
-                "self.addEventListener('install',function(e){"
-                "e.waitUntil(self.skipWaiting());});"
-                "self.addEventListener('activate',function(e){"
-                "e.waitUntil(caches.keys().then(function(ks){"
-                "return Promise.all(ks.map(function(k){"
-                "return caches.delete(k);}));})"
-                ".then(function(){return self.registration.unregister();})"
-                ".then(function(){return self.clients.matchAll();})"
-                ".then(function(cs){cs.forEach(function(c){"
-                "c.navigate(c.url);});}));});"
-            ).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/javascript; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        super().do_GET()
-
-    def do_POST(self):
-        if self.path.split("?")[0] != "/__archive_save__":
-            self._json(404, {"ok": False})
-            return
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-            if length <= 0 or length > 8000000:
-                raise ValueError("bad length")
-            snapshot = json.loads(self.rfile.read(length).decode("utf-8"))
-            ok = write_save_file(snapshot)
-            self._json(200 if ok else 409, {"ok": ok})
-        except Exception as exc:  # noqa: BLE001 - report, never crash
-            log("save POST failed: %s" % exc)
-            self._json(400, {"ok": False})
-
     def log_message(self, fmt, *args):
         log("http: " + (fmt % args))
 
@@ -251,16 +113,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def start_server(root):
     handler = functools.partial(Handler, directory=root)
-    server = None
-    for port in range(PORT, PORT + 10):  # fixed first, then neighbours
-        try:
-            server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-            break
-        except OSError:
-            continue
-    if server is None:  # last resort only; the save FILE still protects progress
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        log("all fixed ports busy; save file still authoritative")
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, "http://127.0.0.1:%d/index.html" % server.server_address[1]
@@ -287,57 +140,6 @@ def selftest(root):
             except Exception as exc:  # noqa: BLE001 - report, do not crash
                 ok = False
                 print("  FAIL %-24s %s" % (name, exc))
-        # save-file round trip on a throwaway file (real saves untouched)
-        import tempfile
-        fd, tmp_save = tempfile.mkstemp(suffix=".json")
-        os.close(fd)
-        os.unlink(tmp_save)
-        os.environ["ARCHIVE_SAVE_FILE"] = tmp_save
-        try:
-            snap = {"savedAt": 123, "keys": {
-                "seventh-archive:v2:slot1": "{\"version\":4,\"started\":true}"}}
-            req = urllib.request.Request(
-                base + "__archive_save__",
-                data=json.dumps(snap).encode("utf-8"),
-                headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=5) as res:
-                posted = json.loads(res.read())
-            with urllib.request.urlopen(base + "__archive_save__", timeout=5) as res:
-                got = json.loads(res.read())
-            snap2 = {"savedAt": 124, "keys": snap["keys"]}
-            req = urllib.request.Request(
-                base + "__archive_save__",
-                data=json.dumps(snap2).encode("utf-8"),
-                headers={"Content-Type": "application/json"}, method="POST")
-            urllib.request.urlopen(req, timeout=5).read()  # creates backup
-            empty = {"savedAt": 999, "keys": {}}
-            req = urllib.request.Request(
-                base + "__archive_save__",
-                data=json.dumps(empty).encode("utf-8"),
-                headers={"Content-Type": "application/json"}, method="POST")
-            try:
-                urllib.request.urlopen(req, timeout=5)
-                refused = False
-            except urllib.error.HTTPError as exc:
-                refused = exc.code == 409
-            with urllib.request.urlopen(base + "__archive_save__", timeout=5) as res:
-                still = json.loads(res.read())
-            save_ok = (posted.get("ok") and got == snap and refused
-                       and still == snap2
-                       and os.path.isfile(tmp_save.replace(".json", ".backup.json")))
-            print("  %s  save-file round trip + empty-overwrite refused"
-                  % ("OK " if save_ok else "FAIL"))
-            ok = ok and save_ok
-        except Exception as exc:  # noqa: BLE001
-            ok = False
-            print("  FAIL save-file round trip %s" % exc)
-        finally:
-            os.environ.pop("ARCHIVE_SAVE_FILE", None)
-            for extra in (tmp_save, tmp_save.replace(".json", ".backup.json")):
-                try:
-                    os.unlink(extra)
-                except OSError:
-                    pass
     finally:
         server.shutdown()
     print("SELFTEST", "PASS" if ok else "FAIL", "version", VERSION)
@@ -345,13 +147,12 @@ def selftest(root):
 
 
 def show_error_window(detail):
-    disable_webview_auto_dark()
     log("startup error: " + detail)
     html = ERROR_HTML.replace("__VERSION__", VERSION)
     try:
         import webview
         webview.create_window(TITLE, html=html, width=760, height=560)
-        webview.start(storage_path=webview_profile(),
+        webview.start(storage_path=os.path.join(data_dir(), "webview"),
                       private_mode=False)
     except Exception:  # noqa: BLE001 - last resort: console / browser
         print("שגיאה בהפעלת המשחק. פרטים ב-desktop.log")
@@ -363,7 +164,6 @@ def show_error_window(detail):
 
 
 def main(argv):
-    disable_webview_auto_dark()
     root = bundled_dir()
     log("start version=%s frozen=%s root=%s" %
         (VERSION, bool(getattr(sys, "frozen", False)), root))
@@ -409,7 +209,7 @@ def main(argv):
             min_size=(860, 540), resizable=True, confirm_close=False)
         icon = os.path.join(root, "icons", "archive.ico")
         start_kwargs = dict(
-            storage_path=webview_profile(),
+            storage_path=os.path.join(data_dir(), "webview"),
             private_mode=False)  # saves/settings persist between launches
         if os.path.isfile(icon):
             try:
