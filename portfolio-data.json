@@ -1,16 +1,16 @@
 {
   "category": "games",
   "cloudSync": "enabled-pending-signin-verification",
-  "description": "סדרת חדרי בריחה לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, ושעונית החתולה. פרקים 1–2 חיים; פרקים 3–5 (מצפה הכוכבים, חדר הילדים, החדר השביעי) בנויים מקומית בגרסה 1.3.1 וטרם נדחפו או פורסמו.",
-  "descriptionEn": "An escape-room series for kids and adults: an archive of rooms lost from time, seven seals, and Shaonit the cat. All five episodes at v1.3.1.",
+  "description": "סדרת חדרי בריחה לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, ושעונית החתולה. פרקים 1–2 חיים; פרקים 3–5 (מצפה הכוכבים, חדר הילדים, החדר השביעי) בנויים מקומית בגרסה 1.3.2 וטרם נדחפו או פורסמו.",
+  "descriptionEn": "An escape-room series for kids and adults: an archive of rooms lost from time, seven seals, and Shaonit the cat. All five episodes at v1.3.2.",
   "episode": 5,
-  "notes": "All five episodes v1.3.1; update pushed to existing repo shhgabay/seventh-archive and deployed to existing Vercel seventh-archive.vercel.app. Firebase seventh-archive-40218 wired (Google Auth, Firestore rules published; ep3-5 payloads within published rules, leaderboard/ep3-ep5); real sign-in verification by Shahar pending. Add to ShaharWorlds portfolio only with Shahar's approval.",
+  "notes": "All five episodes v1.3.2; update pushed to existing repo shhgabay/seventh-archive and deployed to existing Vercel seventh-archive.vercel.app. Firebase seventh-archive-40218 wired (Google Auth, Firestore rules published; ep3-5 payloads within published rules, leaderboard/ep3-ep5); real sign-in verification by Shahar pending. Add to ShaharWorlds portfolio only with Shahar's approval.",
   "projectUrl": "https://seventh-archive.vercel.app",
   "projectUrl2": "https://github.com/shhgabay/seventh-archive",
   "projectUrl3": "https://shaharworlds.win/",
   "status": "published",
   "title": "הארכיון השביעי",
   "titleEn": "The Seventh Archive",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "videoUrl": null
 }

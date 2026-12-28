@@ -30,7 +30,7 @@ ok(index.includes('rel="manifest"'), "manifest linked");
 ok(index.includes("icons/icon-192.png"), "png favicon linked");
 ok(index.includes("data:image/svg+xml"), "svg favicon fallback");
 ok(index.includes("serviceWorker"), "sw registration present");
-ok(index.includes("v1.3.1"), "version stamp v1.3.1 visible");
+ok(index.includes("v1.3.2"), "version stamp v1.3.2 visible");
 ok(index.includes("מצפה הכוכבים"), "index mentions episode 3 observatory");
 ok(index.includes("חדר הילדים") && index.includes("החדר השביעי"),
    "index mentions episode 4 children's room + episode 5 seventh room");
@@ -50,7 +50,7 @@ ok(manifest.lang === "he" && manifest.dir === "rtl", "manifest he rtl");
 ok(manifest.icons.length >= 3, "manifest icons");
 
 const sw = read("sw.js");
-ok(sw.includes("seventh-archive-v1.3.1"), "sw versioned cache v1.3.1");
+ok(sw.includes("seventh-archive-v1.3.2"), "sw versioned cache v1.3.2");
 ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
 
 const vercel = JSON.parse(read("vercel.json"));
@@ -90,7 +90,7 @@ ok(bat.toString("utf8").includes("SeventhArchive"), "exe name");
 ok(bat.toString("utf8").includes("archive.ico"), "exe icon");
 
 const desk = read("desktop/archive_desktop.py");
-ok(desk.includes('VERSION = "1.3.1"'), "desktop version 1.3.1");
+ok(desk.includes('VERSION = "1.3.2"'), "desktop version 1.3.2");
 ok(desk.includes("SeventhArchive"), "desktop data dir");
 ok(desk.includes("desktop.log"), "desktop log");
 ok(desk.includes("--selftest"), "desktop selftest");
@@ -98,9 +98,9 @@ ok(desk.includes("--selftest"), "desktop selftest");
 const readme = read("README.md");
 ok(readme.includes("## עברית") && readme.includes("## English"), "bilingual README");
 ok(readme.includes("shaharworlds.win"), "README worlds link");
-ok(readme.includes("1.3.1") && readme.includes("חדר הילדים") &&
+ok(readme.includes("1.3.2") && readme.includes("חדר הילדים") &&
    readme.includes("החדר השביעי") && readme.includes("Children's Room") &&
-   readme.includes("Seventh Room"), "README v1.3.1 five episodes bilingual");
+   readme.includes("Seventh Room"), "README v1.3.2 five episodes bilingual");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -28,7 +28,7 @@
 לעונה שנייה.
 
 **איך משחקים:** כל חמשת הפרקים באתר https://seventh-archive.vercel.app
-(גרסה 1.1.0). פרקים 3–5 בנויים מקומית בגרסה 1.3.1 ו**טרם נדחפו או
+(גרסה 1.1.0). פרקים 3–5 בנויים מקומית בגרסה 1.3.2 ו**טרם נדחפו או
 פורסמו** — ממתינים לאישור שחר אחרי משחק. פותחים את `index.html` בדפדפן,
 או את חבילות הצ׳אט של הפרקים.
 גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`).
@@ -40,7 +40,8 @@
   I תיק, J יומן, H רמז, M מפה, F מסך מלא), ג׳ויסטיק (D-pad/סטיק,
   A/B/X/Y/Start, Select מסך מלא), וכפתור מסך מלא נראה למעלה.
 - **עברית ואנגלית מלאות** עם RTL נכון, כתוביות לצלילים, הפחתת תנועה,
-  גודל טקסט, צליל ניתן לכיבוי.
+  גודל טקסט, כפתור צליל ברור בסרגל העליון, ומוזיקת רקע שקטה שכבויה
+  כברירת מחדל (ניתן להדליק בהגדרות).
 - **שלוש רמות קושי** ניתנות להחלפה בכל זמן: עזרה לילדים (נצנוץ, חץ,
   שעונית החתולה מובילה), רגיל, אתגר (בלי נצנוץ, סוד נוסף).
 - **רמזים מדורגים** — שלוש רמות לכל חידה, בלי עונש. יומן שרושם אוטומטית
@@ -103,7 +104,7 @@ in one album, and an eighth socket appearing in the great door with
 Shaonit's star key — a door to season two.
 
 **How to play:** all five episodes are at https://seventh-archive.vercel.app
-(version 1.1.0). Episodes 3-5 are built locally at version 1.3.1 and
+(version 1.1.0). Episodes 3-5 are built locally at version 1.3.2 and
 **not yet pushed or deployed** — awaiting Shahar's approval after playing.
 Open `index.html` in a browser, or the episode chat bundles. Desktop EXE:
 `desktop/build_exe.bat` (see `desktop/README.md`). Six zones per episode,
@@ -116,7 +117,8 @@ carry item in your bag).
   (D-pad/stick, A/B/X/Y/Start, Select fullscreen), and a visible
   fullscreen button at the top.
 - **Full Hebrew and English** with correct RTL, sound captions, reduce
-  motion, text size, sound toggle.
+  motion, text size, a clear sound button in the top bar, and quiet
+  background music that is off by default (opt-in in settings).
 - **Three difficulties**, switchable anytime: kids' assist (sparkles,
   arrow, Shaonit the cat leads), normal, challenge (no sparkles, an
   extra secret).

@@ -23,6 +23,7 @@
       <button id="btnJournal" type="button">📓 יומן</button>
       <button id="btnHint" type="button">💡 רמז</button>
       <button id="btnMap" type="button">🗺️ מפה</button>
+      <button id="btnSound" type="button" aria-pressed="true">🔊 צליל</button>
       <button id="btnSettings" type="button">⚙️ הגדרות</button>
       <button id="btnRestart" type="button">↻ התחלה מחדש</button>
       <button id="btnFullscreen" type="button">⛶ מסך מלא</button>
@@ -88,7 +89,8 @@
         <h2 id="settingsTitle"></h2>
         <label class="row"><span id="lblLang"></span><button id="btnLang" type="button" class="secondary"></button></label>
         <label class="row"><span id="lblDifficulty"></span><button id="btnDifficulty" type="button" class="secondary"></button></label>
-        <label class="row"><span id="lblSound"></span><input id="chkSound" type="checkbox"></label>
+        <label class="row"><span id="lblSound">צלילי משחק</span><input id="chkSound" type="checkbox"></label>
+        <label class="row"><span id="lblMusic">מוזיקת רקע שקטה (כבויה כברירת מחדל)</span><input id="chkMusic" type="checkbox"></label>
         <label class="row"><span id="lblAssist"></span><input id="chkAssist" type="checkbox"></label>
         <label class="row"><span id="lblMotion"></span><input id="chkMotion" type="checkbox"></label>
         <label class="row"><span id="lblTextSize"></span><button id="btnTextSize" type="button" class="secondary"></button></label>
@@ -153,7 +155,7 @@
   <footer id="bottombar">
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
-    <span id="versionStamp">v1.3.1</span>
+    <span id="versionStamp">v1.3.2</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>

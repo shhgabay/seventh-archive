@@ -1,6 +1,6 @@
 "use strict";
 /* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות +
-   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.1).
+   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.2).
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
    Adding an episode = one registry entry + its zones/puzzles/scene data;
    the engine (inventory, journal, hints, controls, save) is shared.
@@ -409,7 +409,7 @@ he: { dir: "rtl", title: "הארכיון השביעי", room: "פרק 1 · חד�
   playEp: "לשחק", bestTime: "הזמן המיטבי: ",
   controls: "עכבר או טאץ׳ לבחינה · חצים ו־Tab לניווט · Enter אישור · Esc חזרה · I תיק · J יומן · H רמז · M מפה · F מסך מלא · ג׳ויסטיק: D-pad/סטיק, A אישור, B חזרה, X תיק, Y יומן, Start הגדרות",
   journalTitle: "יומן השומר", settingsTitle: "הגדרות", mapTitle: "מפת החדר",
-  lang: "שפה / Language", sound: "צליל ומוזיקה", assist: "סימון נצנוץ לנקודות עניין",
+  lang: "שפה / Language", sound: "צלילי משחק", music: "מוזיקת רקע שקטה (כבויה כברירת מחדל)", soundBtn: "צליל", assist: "סימון נצנוץ לנקודות עניין",
   motion: "הפחתת תנועה", difficulty: "רמת קושי", textSize: "גודל טקסט",
   diffNames: { assist: "עזרה לילדים 🐱", normal: "רגיל", challenge: "אתגר" },
   textNames: ["רגיל", "גדול"], slots: "מקומות שמירה (לחיצה = טעינה)",
@@ -610,7 +610,7 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
   playEp: "Play", bestTime: "Best time: ",
   controls: "Mouse or touch to examine · Arrows and Tab to navigate · Enter confirm · Esc back · I bag · J journal · H hint · M map · F fullscreen · Gamepad: D-pad/stick, A confirm, B back, X bag, Y journal, Start settings",
   journalTitle: "Keeper's Journal", settingsTitle: "Settings", mapTitle: "Room Map",
-  lang: "Language / שפה", sound: "Sound and music", assist: "Sparkle markers on hotspots",
+  lang: "Language / שפה", sound: "Game sounds", music: "Quiet background music (off by default)", soundBtn: "Sound", assist: "Sparkle markers on hotspots",
   motion: "Reduce motion", difficulty: "Difficulty", textSize: "Text size",
   diffNames: { assist: "Kids' assist 🐱", normal: "Normal", challenge: "Challenge" },
   textNames: ["Normal", "Large"], slots: "Save slots (tap to load)",
@@ -2157,7 +2157,7 @@ en: {
 
 /* ================= state ================= */
 function defaultSettings() {
-  return { lang: "he", sound: true, sparkles: true, motion: false,
+  return { lang: "he", sound: true, music: false, sparkles: true, motion: false,
            difficulty: "normal", textLarge: false };
 }
 function validEpisode(id) {
@@ -2480,45 +2480,72 @@ function sfx(name, arg) {
 var lastClackAt = 0;
 var lastStarChimeAt = 0;
 function observatoryChime(now) {
-  if (S.episode !== "ep3" || !S.started || !S.settings.sound) return;
+  if (S.episode !== "ep3" || !S.started || !S.settings.sound || !S.settings.music) return;
   if (now - lastStarChimeAt < 7000) return;
   lastStarChimeAt = now;
-  tone([784, 587, 659, 880][Math.floor(now / 7000) % 4], 2.2, "sine", 0.022);
+  tone([784, 587, 659, 880][Math.floor(now / 7000) % 4], 2.2, "sine", 0.012);
 }
 var lastSeasonAmbientAt = 0;
 function seasonAmbient(now) {
-  if (!S.started || !S.settings.sound) return;
+  if (!S.started || !S.settings.sound || !S.settings.music) return;
   if (S.episode === "ep4") {
     if (now - lastSeasonAmbientAt < 9000) return;
     lastSeasonAmbientAt = now;
-    tone([784, 659, 587, 523][Math.floor(now / 9000) % 4], 1.6, "sine", 0.02);
+    tone([784, 659, 587, 523][Math.floor(now / 9000) % 4], 1.6, "sine", 0.011);
   } else if (S.episode === "ep5") {
-    if (now - lastSeasonAmbientAt < 3400) return;
+    if (now - lastSeasonAmbientAt < 8000) return;
     lastSeasonAmbientAt = now;
-    if (S.flags.clockForward) tone(520, 0.3, "sine", 0.018);
-    else tone(460, 0.35, "sine", 0.018, 0, 320);
+    if (S.flags.clockForward) tone(520, 0.3, "sine", 0.01);
+    else tone(460, 0.35, "sine", 0.01, 0, 320);
   }
 }
 function trainClack(now) {
-  if (S.episode !== "ep2" || !S.started || !S.settings.sound) return;
-  if (now - lastClackAt < 2600) return;
+  if (S.episode !== "ep2" || !S.started || !S.settings.sound || !S.settings.music) return;
+  if (now - lastClackAt < 6000) return;
   lastClackAt = now;
   [0, 170, 560, 730].forEach(function (w) {
-    setTimeout(function () { noiseBurst(0.045, 0.028, 850); }, w);
+    setTimeout(function () { noiseBurst(0.045, 0.013, 850); }, w);
   });
 }
+/* Background music is OFF by default (Shahar, 28 Dec 2026: the old
+   always-on triangle-chord drone was an annoying background noise).
+   Only when the player explicitly enables "quiet background music" in
+   settings does this play: two soft sine notes (root + fifth) through
+   a low-pass filter, very low gain, slow breathing fade in/out. */
 function startPad() {
+  if (!S.settings.sound || !S.settings.music) return;
   var ac = audio(); if (!ac || padNodes) return;
-  var g = ac.createGain(); g.gain.value = 0.016; g.connect(ac.destination);
-  var chord = S.episode === "ep5" ? [147, 196, 262, 311] :
-    S.episode === "ep4" ? [262, 330, 392, 494] :
-    S.episode === "ep3" ? [147, 220, 262, 349] :
-    S.episode === "ep2" ? [174, 220, 262, 330] : [196, 247, 294];
+  var g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0045, ac.currentTime + 2.5);
+  var flt = ac.createBiquadFilter(); flt.type = "lowpass";
+  flt.frequency.value = 520; flt.Q.value = 0.4;
+  g.connect(flt); flt.connect(ac.destination);
+  var chord = S.episode === "ep5" ? [147, 220] :
+    S.episode === "ep4" ? [262, 392] :
+    S.episode === "ep3" ? [165, 247] :
+    S.episode === "ep2" ? [174, 262] : [196, 294];
   var os = chord.map(function (f) {
-    var o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = f;
+    var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f;
     o.connect(g); o.start(); return o;
   });
-  padNodes = { g: g, os: os };
+  var lfo = ac.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 0.07;
+  var lfoGain = ac.createGain(); lfoGain.gain.value = 0.0016;
+  lfo.connect(lfoGain); lfoGain.connect(g.gain); lfo.start();
+  padNodes = { g: g, os: os, lfo: lfo };
+}
+function stopPad() {
+  if (!padNodes) return;
+  var nodes = padNodes; padNodes = null;
+  try {
+    var t0 = AC ? AC.currentTime : 0;
+    nodes.g.gain.cancelScheduledValues(t0);
+    nodes.g.gain.setValueAtTime(Math.max(nodes.g.gain.value, 0.0001), t0);
+    nodes.g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+    nodes.os.concat([nodes.lfo]).forEach(function (o) {
+      try { o.stop(t0 + 0.45); } catch (e) {}
+    });
+  } catch (e) {}
 }
 var capTimer = null;
 function caption(txt) {
@@ -4224,6 +4251,9 @@ function refreshUI() {
   $("settingsTitle").textContent = L.settingsTitle;
   $("mapTitle").textContent = L.mapTitle;
   $("lblLang").textContent = L.lang; $("lblSound").textContent = L.sound;
+  $("lblMusic").textContent = L.music;
+  $("btnSound").textContent = (S.settings.sound ? "🔊 " : "🔇 ") + L.soundBtn;
+  $("btnSound").setAttribute("aria-pressed", S.settings.sound ? "true" : "false");
   $("lblAssist").textContent = L.assist; $("lblMotion").textContent = L.motion;
   $("lblDifficulty").textContent = L.difficulty; $("lblTextSize").textContent = L.textSize;
   $("lblSlots").textContent = L.slots;
@@ -4231,6 +4261,7 @@ function refreshUI() {
   $("btnDifficulty").textContent = L.diffNames[S.settings.difficulty];
   $("btnTextSize").textContent = L.textNames[S.settings.textLarge ? 1 : 0];
   $("chkSound").checked = S.settings.sound;
+  $("chkMusic").checked = !!S.settings.music;
   $("chkAssist").checked = S.settings.sparkles;
   $("chkMotion").checked = S.settings.motion;
   $("lblSync").textContent = L.syncLabel;
@@ -7727,8 +7758,21 @@ $("btnTextSize").addEventListener("click", function () {
   S.settings.textLarge = !S.settings.textLarge; save(); refreshUI();
 });
 $("chkSound").addEventListener("change", function (e) {
-  S.settings.sound = e.target.checked; save();
-  if (S.settings.sound) { audio(); startPad(); }
+  S.settings.sound = e.target.checked; save(); refreshUI();
+  if (S.settings.sound) { audio(); startPad(); } else stopPad();
+});
+$("chkMusic").addEventListener("change", function (e) {
+  S.settings.music = e.target.checked; save();
+  if (S.settings.music && S.settings.sound) { audio(); startPad(); }
+  else stopPad();
+});
+$("btnSound").addEventListener("click", function () {
+  S.settings.sound = !S.settings.sound; save(); refreshUI();
+  if (S.settings.sound) { audio(); startPad(); } else stopPad();
+});
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) stopPad();
+  else if (S.settings.sound && S.settings.music) startPad();
 });
 $("chkAssist").addEventListener("change", function (e) {
   S.settings.sparkles = e.target.checked; save(); refreshUI();
