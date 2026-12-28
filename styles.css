@@ -4,6 +4,11 @@
    27 Dec 2026 screenshot). Contrast vs the darkest panel (#21150a):
    --ink 14.9:1, --ink-soft 12.4:1, --muted 9.6:1, --gold 11.3:1, --link 12.1:1 */
 :root{
+  /* The game ships its own dark design. Declaring ONLY dark stops
+     WebView2/Edge auto-dark (WebContentsForceDark) and Windows dark
+     mode from algorithmically recoloring text into invisibility —
+     Shahar's 28 Dec 2026 EXE screenshot: blank buttons, blank HUD. */
+  color-scheme:dark;
   --ink:#fff3d6;
   --ink-soft:#f6e3b4;
   --muted:#e8cf96;
@@ -17,8 +22,9 @@
   --btn-hover:#5a4020;
   --border:#c99b45;
 }
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:#14100c;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box;forced-color-adjust:none}
+html{color-scheme:dark;forced-color-adjust:none}
+html,body{margin:0;padding:0;background:#14100c;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;forced-color-adjust:none}
 #app{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;background:#14100c;color:var(--ink)}
 /* Explicit text color on every text-bearing element inside the app, so no
    host stylesheet can dim or darken labels, objectives or panel text. */
@@ -41,7 +47,7 @@ html,body{margin:0;padding:0;background:#14100c;color:var(--ink);font-family:"Se
 button{font:inherit;font-size:16px;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--border);background:var(--btn);color:var(--ink)!important;-webkit-text-fill-color:var(--ink);padding:10px 14px;min-height:48px;line-height:1.25}
 button:hover,button:focus-visible,.invItem:focus-visible{outline:3px solid var(--gold);outline-offset:2px;background:var(--btn-hover);color:#fff8e6!important;-webkit-text-fill-color:#fff8e6}
 button:active{background:#6b4c22}
-button.primary{background:linear-gradient(#c99b45,#9a7226);color:#fff8e6!important;-webkit-text-fill-color:#fff8e6;font-weight:800;font-size:17px;padding:12px 26px;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+button.primary{background:linear-gradient(#e8c26a,#c99b45);color:#241708!important;-webkit-text-fill-color:#241708;font-weight:800;font-size:17px;padding:12px 26px;text-shadow:none}
 button.secondary{background:#3a2817;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)}
 button:disabled,button[disabled]{background:#4a3826;color:var(--ink-soft)!important;-webkit-text-fill-color:var(--ink-soft);border-color:#8a6a2f;cursor:not-allowed;opacity:1}
 
@@ -118,7 +124,7 @@ button:disabled,button[disabled]{background:#4a3826;color:var(--ink-soft)!import
 /* ---------- episode 1 additions (same explicit tokens, no inheritance) ---------- */
 #zoneBar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:linear-gradient(var(--bar),var(--well));border-bottom:2px solid var(--border);flex-wrap:wrap}
 #zoneBar .zoneBtn{flex:1 1 auto;min-width:96px;padding:9px 8px;font-size:15px}
-#zoneBar .zoneBtn.active{background:linear-gradient(#c99b45,#9a7226);color:#fff8e6!important;-webkit-text-fill-color:#fff8e6;font-weight:800}
+#zoneBar .zoneBtn.active{background:linear-gradient(#e8c26a,#c99b45);color:#241708!important;-webkit-text-fill-color:#241708;font-weight:800}
 #zoneBar .navBtn{min-width:52px;font-size:20px}
 #mapPanel .zoneBtn{display:block;width:min(360px,92%);margin:8px auto}
 #dialoguePanel .panel{text-align:start}
@@ -177,3 +183,16 @@ body.ep5 .panel{background:linear-gradient(#2e3a5e,#171f38)}
 body.ep5 .episodeRow{background:#141a2e}
 body.ep5 .journalEntry{background:#141a2e}
 body.ep5 .journalEntry.meta{background:#10231f}
+
+/* ---------- readability hardening (v1.3.1, WebView2/Windows dark) ---------- */
+input,select,textarea{color-scheme:dark;forced-color-adjust:none;color:var(--ink)!important;-webkit-text-fill-color:var(--ink);background:var(--well)}
+button{opacity:1}
+@media (forced-colors:active){
+  #app,#app :where(div,span,p,small,strong,b,label,h1,h2,button,a,li){
+    forced-color-adjust:none;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)}
+  button.primary,#zoneBar .zoneBtn.active{color:#241708!important;-webkit-text-fill-color:#241708}
+}
+@media (prefers-color-scheme:light){
+  /* Design is dark in both OS modes — never follow the OS into light. */
+  html,body,#app{background:#14100c;color:var(--ink)}
+}

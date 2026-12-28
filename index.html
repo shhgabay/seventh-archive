@@ -6,6 +6,7 @@
 <title>הארכיון השביעי — פרק 1: חדר השען · פרק 2: קרון הרכבת של חצות · פרק 3: מצפה הכוכבים · פרק 4: חדר הילדים · פרק 5: החדר השביעי</title>
 <meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה לילדים ולמבוגרים. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים. פרק 5: החדר השביעי.">
 <meta name="theme-color" content="#2b1a4d">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%232b1e12'/%3E%3Ccircle cx='50' cy='58' r='30' fill='%237a2e2e'/%3E%3Ctext x='50' y='70' font-size='34' text-anchor='middle' fill='%23ffd166' font-family='serif'%3EVII%3C/text%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -15,16 +16,16 @@
 <body>
 <div id="app">
   <header id="topbar">
-    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle"></strong><small id="roomName"></small></div></div>
-    <div id="objectiveBox"><span id="objectiveLabel"></span><span id="objectiveText"></span></div>
+    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle">הארכיון השביעי</strong><small id="roomName">פרק 1 · חדר השען</small></div></div>
+    <div id="objectiveBox"><span id="objectiveLabel">המטרה:</span><span id="objectiveText">להיכנס לארכיון ולהשלים את הרגע הקפוא</span></div>
     <nav id="topButtons">
-      <button id="btnInventory" type="button"></button>
-      <button id="btnJournal" type="button"></button>
-      <button id="btnHint" type="button"></button>
-      <button id="btnMap" type="button"></button>
-      <button id="btnSettings" type="button"></button>
-      <button id="btnRestart" type="button"></button>
-      <button id="btnFullscreen" type="button"></button>
+      <button id="btnInventory" type="button">🎒 תיק</button>
+      <button id="btnJournal" type="button">📓 יומן</button>
+      <button id="btnHint" type="button">💡 רמז</button>
+      <button id="btnMap" type="button">🗺️ מפה</button>
+      <button id="btnSettings" type="button">⚙️ הגדרות</button>
+      <button id="btnRestart" type="button">↻ התחלה מחדש</button>
+      <button id="btnFullscreen" type="button">⛶ מסך מלא</button>
     </nav>
   </header>
   <nav id="zoneBar" aria-label="zones"></nav>
@@ -32,7 +33,7 @@
   <main id="stageWrap">
     <canvas id="scene" width="1280" height="720" aria-label="The clockmaker room"></canvas>
     <div id="hoverLabel" class="hidden"></div>
-    <button id="btnBack" type="button" class="hidden"></button>
+    <button id="btnBack" type="button" class="hidden">↩ חזרה</button>
     <div id="toast" class="hidden" role="status"></div>
     <div id="caption" class="hidden"></div>
     <div id="sceneError" class="hidden" role="alert"><p>החדר לא נטען כמו שצריך.</p><button id="btnSceneRetry" type="button" class="primary">לנסות שוב</button></div>
@@ -40,12 +41,12 @@
     <section id="startScreen" class="overlay">
       <div class="panel startPanel">
         <div class="sealMark">VII</div>
-        <h1 id="startTitle"></h1>
-        <p id="startText"></p>
-        <button id="btnStart" type="button" class="primary"></button>
-        <button id="btnContinue" type="button" class="secondary hidden"></button>
-        <button id="btnEpisodes" type="button" class="secondary"></button>
-        <p class="controlsNote" id="controlsNote"></p>
+        <h1 id="startTitle">הארכיון השביעי</h1>
+        <p id="startText">מתחת לעיר שוכן ארכיון של חדרים שנעלמו מהזמן. מצאו מה סבא השאיר כאן, והשלימו את הרגע הקפוא.</p>
+        <button id="btnStart" type="button" class="primary">🗝️ להיכנס לארכיון</button>
+        <button id="btnContinue" type="button" class="secondary hidden">המשך מאיפה שעצרנו</button>
+        <button id="btnEpisodes" type="button" class="secondary">🚪 פרקי הסדרה</button>
+        <p class="controlsNote" id="controlsNote">עכבר או טאץ׳ לבחינה · Enter אישור · Esc חזרה · F מסך מלא</p>
         <a class="worldsLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ העולמות של שחר — shaharworlds.win</a>
       </div>
     </section>
@@ -54,7 +55,7 @@
       <div class="panel">
         <h2 id="episodesTitle"></h2>
         <div id="episodeList"></div>
-        <button class="closePanel primary" type="button" data-close="episodesPanel"></button>
+        <button class="closePanel primary" type="button" data-close="episodesPanel">סגירה</button>
       </div>
     </section>
 
@@ -70,7 +71,7 @@
       <div class="panel">
         <h2 id="mapTitle"></h2>
         <div id="mapZones"></div>
-        <button class="closePanel primary" type="button" data-close="mapPanel"></button>
+        <button class="closePanel primary" type="button" data-close="mapPanel">סגירה</button>
       </div>
     </section>
 
@@ -78,7 +79,7 @@
       <div class="panel">
         <h2 id="journalTitle"></h2>
         <div id="journalEntries"></div>
-        <button class="closePanel primary" type="button" data-close="journalPanel"></button>
+        <button class="closePanel primary" type="button" data-close="journalPanel">סגירה</button>
       </div>
     </section>
 
@@ -95,7 +96,7 @@
         <div class="row"><span id="lblSync"></span><button id="btnSync" type="button" class="secondary"></button></div>
         <p id="syncStatus"></p>
         <p class="controlsNote" id="settingsControls"></p>
-        <button class="closePanel primary" type="button" data-close="settingsPanel"></button>
+        <button class="closePanel primary" type="button" data-close="settingsPanel">סגירה</button>
       </div>
     </section>
 
@@ -104,7 +105,7 @@
         <div id="detailArt"></div>
         <h2 id="detailTitle"></h2>
         <p id="detailText"></p>
-        <button class="closePanel primary" type="button" data-close="detailPanel"></button>
+        <button class="closePanel primary" type="button" data-close="detailPanel">סגירה</button>
       </div>
     </section>
 
@@ -131,7 +132,7 @@
         <div id="codeDisplay">· · · ·</div>
         <div class="codeBtns" id="codeBtns"></div>
         <button id="btnCodeClear" type="button" class="secondary"></button>
-        <button class="closePanel primary" type="button" data-close="codePanel"></button>
+        <button class="closePanel primary" type="button" data-close="codePanel">סגירה</button>
       </div>
     </section>
 
@@ -152,7 +153,7 @@
   <footer id="bottombar">
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
-    <span id="versionStamp">v1.3.0</span>
+    <span id="versionStamp">v1.3.1</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>

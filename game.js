@@ -1,6 +1,6 @@
 "use strict";
 /* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות +
-   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.0).
+   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.1).
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
    Adding an episode = one registry entry + its zones/puzzles/scene data;
    the engine (inventory, journal, hints, controls, save) is shared.

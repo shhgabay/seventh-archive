@@ -33,11 +33,24 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 PORT = 8831  # fixed desktop port; if busy, next in 8832..8840 (never random: localStorage is port-keyed)
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
                   "sync.js", "firebase-config.js", "manifest.webmanifest"]
+
+
+def disable_webview_auto_dark():
+    """The game has its own dark design (color-scheme: dark). Stop
+    WebView2/Edge auto-dark (WebContentsForceDark) from recoloring it
+    when Windows is in dark mode — that made button/HUD text invisible
+    in Shahar's 28 Dec 2026 EXE screenshot. Must run before pywebview
+    creates the WebView2 environment; preserves any existing args."""
+    key = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
+    flag = "--disable-features=WebContentsForceDark"
+    existing = os.environ.get(key, "")
+    if "WebContentsForceDark" not in existing:
+        os.environ[key] = (existing + " " + flag).strip()
 
 
 def data_dir():
@@ -136,8 +149,9 @@ def missing_files(root):
 
 ERROR_HTML = """<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <title>הארכיון השביעי — שגיאה</title>
-<style>body{font-family:"Segoe UI",Arial,sans-serif;background:#1a120c;
+<style>:root{color-scheme:dark}*{forced-color-adjust:none}body{font-family:"Segoe UI",Arial,sans-serif;background:#1a120c;
 color:#fff3d6;display:flex;align-items:center;justify-content:center;
 height:100vh;margin:0}.card{background:#2b1e12;border-radius:22px;
 padding:28px 34px;max-width:520px;text-align:center;
@@ -293,6 +307,7 @@ def selftest(root):
 
 
 def show_error_window(detail):
+    disable_webview_auto_dark()
     log("startup error: " + detail)
     html = ERROR_HTML.replace("__VERSION__", VERSION)
     try:
@@ -310,6 +325,7 @@ def show_error_window(detail):
 
 
 def main(argv):
+    disable_webview_auto_dark()
     root = bundled_dir()
     log("start version=%s frozen=%s root=%s" %
         (VERSION, bool(getattr(sys, "frozen", False)), root))
