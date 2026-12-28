@@ -40,7 +40,7 @@ ok(!!primary && !primary[1].includes("#fff8e6"),
 ok(!/<button id="btn(Start|Episodes|Inventory|Journal|Hint|Map|Settings|Fullscreen)"[^>]*><\/button>/.test(index),
    "no empty HUD/start buttons in index");
 ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link retained");
-ok(index.includes("v1.3.2"), "version stamp v1.3.2");
+ok(index.includes("v1.3.3"), "version stamp v1.3.3");
 
 /* desktop: WebView2 auto-dark disabled before the window opens */
 ok(desk.includes("--disable-features=WebContentsForceDark"),
@@ -49,7 +49,7 @@ ok(desk.includes("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"),
    "desktop sets WebView2 browser arguments env");
 ok(desk.includes("disable_webview_auto_dark()"),
    "desktop calls auto-dark guard");
-ok(desk.includes('VERSION = "1.3.2"'), "desktop version 1.3.2");
+ok(desk.includes('VERSION = "1.3.3"'), "desktop version 1.3.3");
 /* offline save file untouched by the readability fix */
 ok(desk.includes("archive-save.json") && desk.includes("PORT = 8831"),
    "offline save file + fixed port retained");

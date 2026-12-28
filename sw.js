@@ -1,4 +1,4 @@
-/* sw.js — offline shell for "הארכיון השביעי" (v1.3.2, episodes 1-5).
+/* sw.js — offline shell for "הארכיון השביעי" (v1.3.3, episodes 1-5).
  *
  * Rules that keep this safe:
  * - Versioned cache: bump CACHE_VERSION on every release that changes
@@ -15,7 +15,7 @@
  */
 "use strict";
 
-const CACHE_VERSION = "seventh-archive-v1.3.2-1";
+const CACHE_VERSION = "seventh-archive-v1.3.3-1";
 const SHELL = [
   "./",
   "./index.html",

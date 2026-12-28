@@ -460,8 +460,8 @@ ok(bundle.includes("__archiveDefaultEpisode='ep3'"), "bundle: starts at ep3");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v1.3.2") && bundle.includes("מצפה הכוכבים"),
-  "bundle: version 1.3.2 + observatory");
+ok(bundle.includes("v1.3.3") && bundle.includes("מצפה הכוכבים"),
+  "bundle: version 1.3.3 + observatory");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);

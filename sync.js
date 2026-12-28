@@ -438,7 +438,12 @@
      redirect must be picked up); file:// and test hosts stay quiet
      until the player explicitly signs in. */
   try {
-    if (config && window.location && /^https?:$/.test(window.location.protocol)) {
+    /* Desktop EXE serves from loopback: fully offline, no SDK load and
+       no Google sign-in attempt there. Cloud sync is web-only. */
+    var host = (window.location && window.location.hostname) || "";
+    var loopback = host === "127.0.0.1" || host === "localhost";
+    if (config && !loopback && window.location &&
+        /^https?:$/.test(window.location.protocol)) {
       init();
     }
   } catch (e) {}

@@ -11,6 +11,46 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%232b1e12'/%3E%3Ccircle cx='50' cy='58' r='30' fill='%237a2e2e'/%3E%3Ctext x='50' y='70' font-size='34' text-anchor='middle' fill='%23ffd166' font-family='serif'%3EVII%3C/text%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>
+/* Service worker: hosted site only. The desktop EXE serves the bundled
+   game from 127.0.0.1 and is already fully offline; a service worker
+   there only serves STALE cached files from the persistent WebView2
+   profile (old game.js + new index.html = dead buttons, 28 Dec 2026).
+   On loopback: unregister any old worker, clear its caches, and reload
+   once so this load also gets the fresh bundled files. */
+(function () {
+  try {
+    var host = location.hostname || "";
+    var loopback = host === "127.0.0.1" || host === "localhost";
+    if (!("serviceWorker" in navigator)) return;
+    if (loopback) {
+      var controlled = !!navigator.serviceWorker.controller;
+      var done = function () {
+        try {
+          if (controlled && !sessionStorage.getItem("archive-sw-cleaned")) {
+            sessionStorage.setItem("archive-sw-cleaned", "1");
+            location.reload();
+          }
+        } catch (e) {}
+      };
+      var jobs = [];
+      if (navigator.serviceWorker.getRegistrations)
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).catch(function () {}));
+      if (window.caches && caches.keys)
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }).catch(function () {}));
+      if (jobs.length) Promise.all(jobs).then(done, done); else done();
+    } else if (/^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
+    }
+  } catch (e) {}
+})();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -155,7 +195,7 @@
   <footer id="bottombar">
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
-    <span id="versionStamp">v1.3.2</span>
+    <span id="versionStamp">v1.3.3</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>
@@ -164,12 +204,72 @@
 <script src="sync.js"></script>
 <script src="game.js"></script>
 <script>
-/* PWA offline shell: only on the hosted site (http/https), never file:// */
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+/* Button bootstrap: every button must respond (mouse, keyboard Enter/
+   Space and touch all fire click) even if game.js is still loading,
+   hung, or failed. Clicks before window.__archiveReady are queued and
+   replayed once the game is ready; if it never wakes, a visible retry
+   (cache cleanup + reload) is offered instead of dead buttons. */
+(function () {
+  var queued = null, timer = null, tries = 0;
+  window.__archiveBootErrors = [];
+  window.addEventListener("error", function (e) {
+    try { window.__archiveBootErrors.push(String((e && e.message) || "error")); } catch (x) {}
   });
-}
+  function ready() { return !!window.__archiveReady; }
+  function wakeToast() {
+    var t = document.getElementById("toast");
+    if (t) { t.textContent = "רגע, הארכיון מתעורר…"; t.classList.remove("hidden"); }
+  }
+  function showFail() {
+    var se = document.getElementById("sceneError");
+    if (!se) return;
+    var p = se.querySelector ? se.querySelector("p") : null;
+    if (p) p.textContent = "המשחק לא התעורר כמו שצריך. ההתקדמות שמורה — לחצו לנסות שוב.";
+    se.classList.remove("hidden");
+  }
+  function hardRetry() {
+    var go = function () {
+      try {
+        var u = location.pathname + "?v=" + Date.now();
+        location.replace(u);
+      } catch (e) { location.reload(); }
+    };
+    try {
+      var jobs = [];
+      if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations)
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).catch(function () {}));
+      if (window.caches && caches.keys)
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }).catch(function () {}));
+      if (jobs.length) Promise.all(jobs).then(go, go); else go();
+    } catch (e) { go(); }
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (!b) return;
+    if (b.id === "btnSceneRetry" && !ready()) {
+      ev.preventDefault(); ev.stopPropagation(); hardRetry(); return;
+    }
+    if (ready()) return; /* game's own handlers take it from here */
+    ev.preventDefault(); ev.stopPropagation();
+    queued = b; wakeToast();
+    if (timer) return;
+    timer = setInterval(function () {
+      tries++;
+      if (ready()) {
+        clearInterval(timer); timer = null;
+        var q = queued; queued = null;
+        if (q && q.click) q.click();
+      } else if (tries > 40) { /* ~6s: never leave dead buttons */
+        clearInterval(timer); timer = null; queued = null; showFail();
+      }
+    }, 150);
+  }, true);
+  setTimeout(function () { if (!ready()) showFail(); }, 8000);
+})();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 "use strict";
-/* Audio regression (v1.3.2): Shahar, 28 Dec 2026 — the game worked
+/* Audio regression (v1.3.3): Shahar, 28 Dec 2026 — the game worked
    great but an annoying background noise played constantly. Cause:
    startPad() ran an always-on triangle-chord drone (gain 0.016, no
    filter, never stopped — not even when sound was toggled off), plus
@@ -50,14 +50,14 @@ ok(index.includes('id="btnSound"') && index.includes("🔊 צליל"),
    "top-bar sound button with static label");
 ok(index.includes('id="chkMusic"') && index.includes("מוזיקת רקע שקטה (כבויה כברירת מחדל)"),
    "settings music row, off by default label");
-ok(game.includes('$("btnSound").addEventListener("click"'),
+ok(game.includes('bind("btnSound", "click"'),
    "sound button toggles master sound");
 ok(game.includes("מוזיקת רקע שקטה") && game.includes("Quiet background music"),
    "music label bilingual");
 
 /* identity preserved */
 ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link retained");
-ok(index.includes("v1.3.2"), "version stamp v1.3.2");
+ok(index.includes("v1.3.3"), "version stamp v1.3.3");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

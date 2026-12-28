@@ -1,6 +1,6 @@
 # הארכיון השביעי — גרסת דסקטופ (EXE) / Desktop version
 
-אותה אפליקציה בדיוק כמו באתר (גרסה 1.3.2, פרקים 1–5), ארוזה בקובץ EXE אחד ועובדת לגמרי
+אותה אפליקציה בדיוק כמו באתר (גרסה 1.3.3, פרקים 1–5), ארוזה בקובץ EXE אחד ועובדת לגמרי
 אופליין, בלי התחברות Google. ההתקדמות נשמרת בקובץ אמיתי
 `%APPDATA%\SeventhArchive\saves\archive-save.json` (עם גיבוי לידו),
 גם ביציאה מהמשחק, ולא נמחקת בין הפעלות — גם אם הפורט הקבוע 8831
@@ -17,7 +17,7 @@
 
 אם הבנייה נכשלה: צילום מסך של חלון הבנייה + `desktop.log`.
 
-The exact same web app as the site (version 1.3.2, episodes 1-5), bundled into one EXE, fully
+The exact same web app as the site (version 1.3.3, episodes 1-5), bundled into one EXE, fully
 offline, no Google sign-in needed. Progress persists in a real file,
 `%APPDATA%\SeventhArchive\saves\archive-save.json` (with a backup
 beside it), saved on exit too and never lost between launches — even

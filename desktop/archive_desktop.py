@@ -33,7 +33,7 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.3.2"
+VERSION = "1.3.3"
 PORT = 8831  # fixed desktop port; if busy, next in 8832..8840 (never random: localStorage is port-keyed)
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",

@@ -1,6 +1,6 @@
 "use strict";
 /* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות +
-   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.2).
+   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.3).
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
    Adding an episode = one registry entry + its zones/puzzles/scene data;
    the engine (inventory, journal, hints, controls, save) is shared.
@@ -4251,9 +4251,11 @@ function refreshUI() {
   $("settingsTitle").textContent = L.settingsTitle;
   $("mapTitle").textContent = L.mapTitle;
   $("lblLang").textContent = L.lang; $("lblSound").textContent = L.sound;
-  $("lblMusic").textContent = L.music;
-  $("btnSound").textContent = (S.settings.sound ? "🔊 " : "🔇 ") + L.soundBtn;
-  $("btnSound").setAttribute("aria-pressed", S.settings.sound ? "true" : "false");
+  if ($("lblMusic")) $("lblMusic").textContent = L.music;
+  if ($("btnSound")) {
+    $("btnSound").textContent = (S.settings.sound ? "🔊 " : "🔇 ") + L.soundBtn;
+    $("btnSound").setAttribute("aria-pressed", S.settings.sound ? "true" : "false");
+  }
   $("lblAssist").textContent = L.assist; $("lblMotion").textContent = L.motion;
   $("lblDifficulty").textContent = L.difficulty; $("lblTextSize").textContent = L.textSize;
   $("lblSlots").textContent = L.slots;
@@ -4261,7 +4263,7 @@ function refreshUI() {
   $("btnDifficulty").textContent = L.diffNames[S.settings.difficulty];
   $("btnTextSize").textContent = L.textNames[S.settings.textLarge ? 1 : 0];
   $("chkSound").checked = S.settings.sound;
-  $("chkMusic").checked = !!S.settings.music;
+  if ($("chkMusic")) $("chkMusic").checked = !!S.settings.music;
   $("chkAssist").checked = S.settings.sparkles;
   $("chkMotion").checked = S.settings.motion;
   $("lblSync").textContent = L.syncLabel;
@@ -7692,6 +7694,13 @@ function canvasPos(ev) {
   var cy = (ev.touches ? ev.touches[0].clientY : ev.clientY);
   return { x: (cx - r.left) / r.width * 1280, y: (cy - r.top) / r.height * 720 };
 }
+function bind(id, ev, fn) {
+  /* One missing element (stale cached index.html mixed with a new
+     game.js, or vice versa) must never kill every binding after it —
+     Shahar, 28 Dec 2026: ALL buttons dead in the 1.3.3 EXE. */
+  try { var el = $(id); if (el && el.addEventListener) el.addEventListener(ev, fn); }
+  catch (e) {}
+}
 cv.addEventListener("pointermove", function (ev) {
   var p = canvasPos(ev); pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
   if (!S.started || anyPanelOpen()) return;
@@ -7721,52 +7730,52 @@ cv.addEventListener("touchend", function (ev) {
   if (Math.abs(dx) > 90) stepZone(dx < 0 ? 1 : -1);
 }, { passive: true });
 
-$("btnBack").addEventListener("click", zoomOut);
+bind("btnBack", "click", zoomOut);
 var retryBtn = $("btnSceneRetry");
 if (retryBtn) retryBtn.addEventListener("click", function () {
   $("sceneError").classList.add("hidden"); drawErrors = 0;
   try { refreshUI(); } catch (e) {}
 });
-$("btnHint").addEventListener("click", function () { audio(); hint(); });
-$("btnJournal").addEventListener("click", function () { openPanel("journalPanel"); });
-$("btnMap").addEventListener("click", function () { openPanel("mapPanel"); });
-$("btnSettings").addEventListener("click", function () { openPanel("settingsPanel"); });
-$("btnInventory").addEventListener("click", function () {
+bind("btnHint", "click", function () { audio(); hint(); });
+bind("btnJournal", "click", function () { openPanel("journalPanel"); });
+bind("btnMap", "click", function () { openPanel("mapPanel"); });
+bind("btnSettings", "click", function () { openPanel("settingsPanel"); });
+bind("btnInventory", "click", function () {
   toast(S.inventory.length ?
     t().selected + S.inventory.map(function (i) { return t().items[i]; }).join(", ") :
     t().emptyInv);
   var f = document.querySelector ? document.querySelector(".invItem") : null;
   if (f && f.focus) f.focus();
 });
-$("btnRestart").addEventListener("click", restart);
-$("btnFullscreen").addEventListener("click", toggleFullscreen);
-$("btnEpisodes").addEventListener("click", function () { openPanel("episodesPanel"); });
-$("btnDialogueNext").addEventListener("click", advanceDialogue);
+bind("btnRestart", "click", restart);
+bind("btnFullscreen", "click", toggleFullscreen);
+bind("btnEpisodes", "click", function () { openPanel("episodesPanel"); });
+bind("btnDialogueNext", "click", advanceDialogue);
 document.querySelectorAll(".closePanel").forEach(function (b) {
   b.addEventListener("click", function () { $(b.getAttribute("data-close")).classList.add("hidden"); });
 });
-$("btnLang").addEventListener("click", function () {
+bind("btnLang", "click", function () {
   S.settings.lang = S.settings.lang === "he" ? "en" : "he"; save(); refreshUI();
 });
-$("btnDifficulty").addEventListener("click", function () {
+bind("btnDifficulty", "click", function () {
   var order = ["assist", "normal", "challenge"];
   var i = order.indexOf(S.settings.difficulty);
   S.settings.difficulty = order[(i + 1) % 3];
   catLead(); save(); refreshUI();
 });
-$("btnTextSize").addEventListener("click", function () {
+bind("btnTextSize", "click", function () {
   S.settings.textLarge = !S.settings.textLarge; save(); refreshUI();
 });
-$("chkSound").addEventListener("change", function (e) {
+bind("chkSound", "change", function (e) {
   S.settings.sound = e.target.checked; save(); refreshUI();
   if (S.settings.sound) { audio(); startPad(); } else stopPad();
 });
-$("chkMusic").addEventListener("change", function (e) {
+bind("chkMusic", "change", function (e) {
   S.settings.music = e.target.checked; save();
   if (S.settings.music && S.settings.sound) { audio(); startPad(); }
   else stopPad();
 });
-$("btnSound").addEventListener("click", function () {
+bind("btnSound", "click", function () {
   S.settings.sound = !S.settings.sound; save(); refreshUI();
   if (S.settings.sound) { audio(); startPad(); } else stopPad();
 });
@@ -7774,34 +7783,34 @@ document.addEventListener("visibilitychange", function () {
   if (document.hidden) stopPad();
   else if (S.settings.sound && S.settings.music) startPad();
 });
-$("chkAssist").addEventListener("change", function (e) {
+bind("chkAssist", "change", function (e) {
   S.settings.sparkles = e.target.checked; save(); refreshUI();
 });
-$("chkMotion").addEventListener("change", function (e) {
+bind("chkMotion", "change", function (e) {
   S.settings.motion = e.target.checked; save(); refreshUI();
 });
-$("btnStart").addEventListener("click", function () { begin(false); });
-$("btnContinue").addEventListener("click", function () { begin(true); });
-$("btnFreeRoam").addEventListener("click", function () {
+bind("btnStart", "click", function () { begin(false); });
+bind("btnContinue", "click", function () { begin(true); });
+bind("btnFreeRoam", "click", function () {
   $("completeScreen").classList.add("hidden"); toast(objective());
 });
-$("btnPlayAgain").addEventListener("click", restart);
-$("btnNextEpisode").addEventListener("click", function () {
+bind("btnPlayAgain", "click", restart);
+bind("btnNextEpisode", "click", function () {
   if (S.episode === "ep1") { beginEpisode("ep2"); return; }
   if (S.episode === "ep2") { beginEpisode("ep3"); return; }
   if (S.episode === "ep3") { beginEpisode("ep4"); return; }
   if (S.episode === "ep4") { beginEpisode("ep5"); return; }
   toast(t().msg.galleryNext, 6400); openPanel("episodesPanel");
 });
-$("btnHourMinus").addEventListener("click", function () { adjustClock(-1, 0); });
-$("btnHourPlus").addEventListener("click", function () { adjustClock(1, 0); });
-$("btnMinMinus").addEventListener("click", function () { adjustClock(0, -1); });
-$("btnMinPlus").addEventListener("click", function () { adjustClock(0, 1); });
-$("btnClockConfirm").addEventListener("click", confirmClock);
-$("btnClockCancel").addEventListener("click", function () {
+bind("btnHourMinus", "click", function () { adjustClock(-1, 0); });
+bind("btnHourPlus", "click", function () { adjustClock(1, 0); });
+bind("btnMinMinus", "click", function () { adjustClock(0, -1); });
+bind("btnMinPlus", "click", function () { adjustClock(0, 1); });
+bind("btnClockConfirm", "click", confirmClock);
+bind("btnClockCancel", "click", function () {
   $("clockPanel").classList.add("hidden"); clockUI.mode = null;
 });
-$("btnCodeClear").addEventListener("click", function () {
+bind("btnCodeClear", "click", function () {
   S.codeProgress = []; renderCode();
 });
 
@@ -8000,7 +8009,7 @@ try {
     });
   }
 } catch (e) {}
-$("btnSync").addEventListener("click", function () {
+bind("btnSync", "click", function () {
   if (!window.ArchiveSync) return;
   var p = window.ArchiveSync.isSignedIn()
     ? window.ArchiveSync.signOut() : window.ArchiveSync.signIn();
@@ -8012,6 +8021,7 @@ if (hadSave) $("btnContinue").classList.remove("hidden");
 catLead(); catPos = { x: catTarget.x, y: catTarget.y };
 requestAnimationFrame(frame);
 try { refreshUI(); } catch (e) { drawFallbackScene(); }
+window.__archiveReady = true; /* bootstrap in index.html queues clicks until this */
 /* test hooks */
 window.__archive = {
   getState: function () { return S; }, activate: activate, selectItem: selectItem,
