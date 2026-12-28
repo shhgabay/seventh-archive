@@ -13,6 +13,7 @@ Usage:
       --out ../episode3/play-in-chat.html            # ep3 bundle, starts at ep3
 """
 import argparse
+import re
 import pathlib
 
 here = pathlib.Path(__file__).resolve().parent.parent
@@ -24,9 +25,10 @@ args = ap.parse_args()
 html = (here / "index.html").read_text(encoding="utf-8")
 css = (here / "styles.css").read_text(encoding="utf-8")
 
-html = html.replace(
-    '<link rel="stylesheet" href="styles.css">',
-    "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
+html = re.sub(
+    r'<link rel="stylesheet" href="styles\.css(\?[^"]*)?">',
+    lambda m: "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
+    html,
 )
 default_ep = (
     "window.__archiveDefaultEpisode='%s';" % args.episode
@@ -43,7 +45,7 @@ for name in ("firebase-config.js", "save.js", "sync.js", "game.js"):
     js = (here / name).read_text(encoding="utf-8")
     js = js.replace("window.localStorage", "window.__archiveStore")
     scripts += "<script>\n" + js + "\n</script>\n"
-    html = html.replace(f'<script src="{name}"></script>\n', "")
+    html = re.sub(r'<script src="' + re.escape(name) + r'(\?[^"]*)?"></script>\n', "", html)
 html = html.replace("</body>", shim + scripts + "</body>")
 
 assert "localStorage" not in html, "bundle must not contain the storage string"
@@ -58,15 +60,15 @@ if args.episode == "ep2":
 if args.episode == "ep3":
     assert "__archiveDefaultEpisode='ep3'" in html, "ep3 bundle must start at ep3"
     assert "מצפה הכוכבים" in html
-    assert "v1.3.3" in html
+    assert "v1.3.4" in html
 if args.episode == "ep4":
     assert "__archiveDefaultEpisode='ep4'" in html, "ep4 bundle must start at ep4"
     assert "חדר הילדים" in html
-    assert "v1.3.3" in html
+    assert "v1.3.4" in html
 if args.episode == "ep5":
     assert "__archiveDefaultEpisode='ep5'" in html, "ep5 bundle must start at ep5"
     assert "החדר השביעי" in html
-    assert "v1.3.3" in html
+    assert "v1.3.4" in html
 assert len(html.encode("utf-8")) < 1024 * 1024, "bundle over 1MB"
 
 out = pathlib.Path(args.out) if args.out else here / "play-in-chat.html"

@@ -1,6 +1,6 @@
 "use strict";
 /* הארכיון השביעי — פרק 1: חדר השען + פרק 2: קרון הרכבת של חצות +
-   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.3).
+   פרק 3: מצפה הכוכבים + פרק 4: חדר הילדים + פרק 5: החדר השביעי (v1.3.4).
    Series foundation: EPISODES registry + zone/hotspot data + one engine.
    Adding an episode = one registry entry + its zones/puzzles/scene data;
    the engine (inventory, journal, hints, controls, save) is shared.
@@ -4543,9 +4543,47 @@ function catLead() {
 }
 
 /* ================= scene painting ================= */
-var cv = $("scene"), ctx = cv.getContext("2d");
-if (!cv.width || cv.width < 320) cv.width = 1280;
-if (!cv.height || cv.height < 180) cv.height = 720;
+/* Stale-cache mix guard (v1.3.4): if an old cached index.html is
+   missing elements this game.js expects, create hidden stubs so
+   refreshUI/bindings can never throw and kill every button. */
+(function ensureDom() {
+  try {
+    var ids = ["btnBack","btnClockCancel","btnClockConfirm","btnCodeClear",
+      "btnContinue","btnDialogueNext","btnDifficulty","btnEpisodes",
+      "btnFreeRoam","btnFullscreen","btnHint","btnHourMinus","btnHourPlus",
+      "btnInventory","btnJournal","btnLang","btnMap","btnMinMinus",
+      "btnMinPlus","btnNextEpisode","btnPlayAgain","btnRestart",
+      "btnSceneRetry","btnSettings","btnSound","btnStart","btnSync",
+      "btnTextSize","caption","chkAssist","chkMotion","chkMusic","chkSound",
+      "clockDisplay","clockPanel","clockText","clockTitle","codeBtns",
+      "codeDisplay","codePanel","codeText","codeTitle","completeScreen",
+      "completeStats","completeText","completeTitle","controlsNote",
+      "detailArt","detailText","detailTitle","dialoguePanel",
+      "dialogueSpeaker","dialogueText","episodeList","episodesPanel",
+      "episodesTitle","gameTitle","hoverLabel","inventoryBar",
+      "journalEntries","journalTitle","lblAssist","lblDifficulty","lblLang",
+      "lblMotion","lblMusic","lblSlots","lblSound","lblSync","lblTextSize",
+      "mapPanel","mapTitle","mapZones","objectiveLabel","objectiveText",
+      "roomName","scene","sceneError","selectedInfo","settingsControls",
+      "settingsPanel","settingsTitle","slotBtns","stageWrap","startScreen",
+      "startText","startTitle","syncStatus","toast","zoneBar"];
+    ids.forEach(function (id) {
+      if (document.getElementById(id)) return;
+      var tag = id === "scene" ? "canvas" :
+        id.indexOf("btn") === 0 ? "button" :
+        id.indexOf("chk") === 0 ? "input" : "div";
+      var el = document.createElement(tag);
+      el.id = id; el.className = "hidden";
+      if (tag === "input") el.type = "checkbox";
+      if (tag === "button") el.type = "button";
+      (document.body || document.documentElement).appendChild(el);
+    });
+  } catch (e) {}
+})();
+var cv = $("scene"), ctx = null;
+try { ctx = cv && cv.getContext ? cv.getContext("2d") : null; } catch (e) { ctx = null; }
+if (cv && (!cv.width || cv.width < 320)) cv.width = 1280;
+if (cv && (!cv.height || cv.height < 180)) cv.height = 720;
 var drawErrors = 0;
 function drawFallbackScene() {
   try {
@@ -7697,11 +7735,11 @@ function canvasPos(ev) {
 function bind(id, ev, fn) {
   /* One missing element (stale cached index.html mixed with a new
      game.js, or vice versa) must never kill every binding after it —
-     Shahar, 28 Dec 2026: ALL buttons dead in the 1.3.3 EXE. */
+     Shahar, 28 Dec 2026: ALL buttons dead in the 1.3.2/1.3.3 EXE. */
   try { var el = $(id); if (el && el.addEventListener) el.addEventListener(ev, fn); }
   catch (e) {}
 }
-cv.addEventListener("pointermove", function (ev) {
+if (cv) cv.addEventListener("pointermove", function (ev) {
   var p = canvasPos(ev); pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
   if (!S.started || anyPanelOpen()) return;
   var s = toScene(p.x, p.y), id = hotspotAt(s.x, s.y);
@@ -7710,20 +7748,20 @@ cv.addEventListener("pointermove", function (ev) {
     showLabel(id, h); cv.style.cursor = "pointer";
   } else { hideLabel(); cv.style.cursor = "default"; }
 });
-cv.addEventListener("pointerdown", function (ev) {
+if (cv) cv.addEventListener("pointerdown", function (ev) {
   ev.preventDefault(); audio(); startPad();
   if (!S.started || anyPanelOpen()) return;
   var p = canvasPos(ev), s = toScene(p.x, p.y), id = hotspotAt(s.x, s.y);
   if (id) activate(id);
   else if (view.target.scale > 1) zoomOut();
 });
-cv.addEventListener("pointerleave", function () { pointer.inside = false; hideLabel(); });
+if (cv) cv.addEventListener("pointerleave", function () { pointer.inside = false; hideLabel(); });
 /* swipe between zones on touch */
 var swipeX = null;
-cv.addEventListener("touchstart", function (ev) {
+if (cv) cv.addEventListener("touchstart", function (ev) {
   swipeX = ev.touches[0].clientX;
 }, { passive: true });
-cv.addEventListener("touchend", function (ev) {
+if (cv) cv.addEventListener("touchend", function (ev) {
   if (swipeX === null || !S.started || anyPanelOpen()) return;
   var dx = ev.changedTouches[0].clientX - swipeX;
   swipeX = null;
@@ -7751,9 +7789,14 @@ bind("btnRestart", "click", restart);
 bind("btnFullscreen", "click", toggleFullscreen);
 bind("btnEpisodes", "click", function () { openPanel("episodesPanel"); });
 bind("btnDialogueNext", "click", advanceDialogue);
-document.querySelectorAll(".closePanel").forEach(function (b) {
-  b.addEventListener("click", function () { $(b.getAttribute("data-close")).classList.add("hidden"); });
-});
+try {
+  document.querySelectorAll(".closePanel").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = $(b.getAttribute("data-close"));
+      if (t) t.classList.add("hidden");
+    });
+  });
+} catch (e) {}
 bind("btnLang", "click", function () {
   S.settings.lang = S.settings.lang === "he" ? "en" : "he"; save(); refreshUI();
 });
@@ -8017,11 +8060,19 @@ bind("btnSync", "click", function () {
 });
 
 /* ================= init ================= */
-if (hadSave) $("btnContinue").classList.remove("hidden");
-catLead(); catPos = { x: catTarget.x, y: catTarget.y };
-requestAnimationFrame(frame);
-try { refreshUI(); } catch (e) { drawFallbackScene(); }
-window.__archiveReady = true; /* bootstrap in index.html queues clicks until this */
+/* Buttons are bound above: declare ready NOW, before any painting or
+   UI refresh that could throw in an old WebView2 / stale-cache mix.
+   The head bootstrap queues clicks until this flag. */
+window.__archiveReady = true;
+try { if (hadSave) $("btnContinue").classList.remove("hidden"); } catch (e) {}
+try { catLead(); catPos = { x: catTarget.x, y: catTarget.y }; } catch (e) {}
+try { requestAnimationFrame(frame); } catch (e) {}
+try { refreshUI(); } catch (e) {
+  try { drawFallbackScene(); } catch (x) {}
+  if (window.__archiveShowDiagnostic) {
+    try { window.__archiveBootErrors.push(String(e && e.message || e)); } catch (x) {}
+  }
+}
 /* test hooks */
 window.__archive = {
   getState: function () { return S; }, activate: activate, selectItem: selectItem,

@@ -12,29 +12,43 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <script>
-/* Service worker: hosted site only. The desktop EXE serves the bundled
-   game from 127.0.0.1 and is already fully offline; a service worker
-   there only serves STALE cached files from the persistent WebView2
-   profile (old game.js + new index.html = dead buttons, 28 Dec 2026).
-   On loopback: unregister any old worker, clear its caches, and reload
-   once so this load also gets the fresh bundled files. */
+/* BOOTSTRAP FIRST (v1.3.4) — installed in <head>, before ANY external
+   script, so buttons respond and failures are VISIBLE even if game.js
+   hangs, throws, or is served stale by an old service-worker cache
+   (Shahar, 28 Dec 2026: all buttons dead, no message, twice).
+   - Clicks before window.__archiveReady: visible toast + queued and
+     replayed when the game wakes; episodes/settings/close/sound also
+     work as a static fallback without the game at all.
+   - Watchdog: if the game is not ready in ~4s, clear service workers
+     + caches and reload ONCE with a cache-busting URL. If it is still
+     dead after that, show a Hebrew diagnostic overlay with the real
+     error and a working retry button — never silent dead buttons.
+   - Loopback (desktop EXE): no service worker ever; an old worker
+     from a previous version is unregistered and its caches cleared. */
 (function () {
-  try {
-    var host = location.hostname || "";
-    var loopback = host === "127.0.0.1" || host === "localhost";
-    if (!("serviceWorker" in navigator)) return;
-    if (loopback) {
-      var controlled = !!navigator.serviceWorker.controller;
-      var done = function () {
-        try {
-          if (controlled && !sessionStorage.getItem("archive-sw-cleaned")) {
-            sessionStorage.setItem("archive-sw-cleaned", "1");
-            location.reload();
-          }
-        } catch (e) {}
-      };
-      var jobs = [];
-      if (navigator.serviceWorker.getRegistrations)
+  var queued = null, poll = null, tries = 0, recovered = false;
+  window.__archiveBootErrors = [];
+  function noteError(msg) {
+    try { if (msg && window.__archiveBootErrors.length < 8)
+      window.__archiveBootErrors.push(String(msg).slice(0, 300)); } catch (e) {}
+  }
+  window.addEventListener("error", function (e) {
+    noteError((e && e.message) || "שגיאת טעינה");
+    if (e && e.target && e.target.src) noteError("לא נטען: " + e.target.src);
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    noteError(e && e.reason && e.reason.message || e && e.reason);
+  });
+  function ready() { return !!window.__archiveReady; }
+  function el(id) { try { return document.getElementById(id); } catch (e) { return null; } }
+  function toast(msg) {
+    var t = el("toast");
+    if (t) { t.textContent = msg; t.classList.remove("hidden"); }
+  }
+  function clearWorkersAndCaches() {
+    var jobs = [];
+    try {
+      if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations)
         jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
           return Promise.all(rs.map(function (r) { return r.unregister(); }));
         }).catch(function () {}));
@@ -42,16 +56,130 @@
         jobs.push(caches.keys().then(function (ks) {
           return Promise.all(ks.map(function (k) { return caches.delete(k); }));
         }).catch(function () {}));
-      if (jobs.length) Promise.all(jobs).then(done, done); else done();
-    } else if (/^https?:$/.test(location.protocol)) {
-      window.addEventListener("load", function () {
-        navigator.serviceWorker.register("sw.js").catch(function () {});
-      });
+    } catch (e) {}
+    return jobs.length ? Promise.all(jobs) : Promise.resolve();
+  }
+  function recoverUrl() {
+    return location.pathname + "?archiveRecover=1&v=" + Date.now();
+  }
+  function hardRetry() {
+    clearWorkersAndCaches().then(function () {
+      try { location.replace(recoverUrl()); } catch (e) { location.reload(); }
+    }, function () { location.reload(); });
+  }
+  window.__archiveHardRetry = hardRetry;
+  function showDiagnostic() {
+    if (ready() || el("archiveDiagnostic")) return;
+    var box = document.createElement("div");
+    box.id = "archiveDiagnostic";
+    box.setAttribute("role", "alert");
+    box.style.cssText = "position:fixed;inset:auto 16px 16px 16px;z-index:9999;" +
+      "background:#241708;color:#fff3d6;border:2px solid #ffd166;border-radius:14px;" +
+      "padding:16px 18px;text-align:center;font-family:'Segoe UI',Arial,sans-serif;" +
+      "box-shadow:0 14px 44px rgba(0,0,0,.65)";
+    var errs = window.__archiveBootErrors.join(" · ");
+    box.innerHTML = "<div style='font-size:19px;font-weight:800;margin-bottom:6px'>" +
+      "המשחק לא התעורר כמו שצריך</div>" +
+      "<div style='font-size:16px;line-height:1.6'>ההתקדמות שלכם שמורה בקובץ במחשב ולא אבדה. " +
+      "לחצו על הכפתור כדי לנקות מטמון ישן ולטעון מחדש.</div>" +
+      (errs ? "<div style='font-size:13px;color:#e8cf96;margin-top:8px;direction:ltr'>" +
+        errs.replace(/</g, "&lt;") + "</div>" : "") +
+      "<button id='archiveRetryBtn' type='button' style='margin-top:12px;min-height:52px;" +
+      "padding:12px 28px;font-size:17px;font-weight:800;border-radius:10px;" +
+      "border:1px solid #c99b45;background:linear-gradient(#e8c26a,#c99b45);color:#241708;cursor:pointer'>" +
+      "לנקות מטמון ולנסות שוב</button>";
+    (document.body || document.documentElement).appendChild(box);
+    var rb = el("archiveRetryBtn");
+    if (rb) rb.addEventListener("click", hardRetry);
+  }
+  window.__archiveShowDiagnostic = showDiagnostic;
+  function fallback(b) {
+    /* Static fallback: these respond even with no game at all. */
+    var panel = { btnEpisodes: "episodesPanel", btnSettings: "settingsPanel",
+                  btnJournal: "journalPanel", btnMap: "mapPanel" }[b.id];
+    if (panel && el(panel)) { el(panel).classList.remove("hidden"); return true; }
+    if (b.classList && b.classList.contains("closePanel")) {
+      var target = el(b.getAttribute("data-close"));
+      if (target) { target.classList.add("hidden"); return true; }
     }
-  } catch (e) {}
+    if (b.id === "btnSound") {
+      var on = b.getAttribute("aria-pressed") !== "false";
+      b.setAttribute("aria-pressed", on ? "false" : "true");
+      b.textContent = on ? "🔇 צליל" : "🔊 צליל";
+      return true;
+    }
+    return false;
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (!b) return;
+    if (b.id === "archiveRetryBtn") return; /* its own handler */
+    if (ready()) return; /* game's own handlers take it from here */
+    ev.preventDefault(); ev.stopPropagation();
+    if (b.id === "btnSceneRetry") { hardRetry(); return; }
+    var acted = fallback(b);
+    queued = acted ? null : b;
+    toast(acted ? "רגע, הארכיון מתעורר…" :
+      "רגע, הארכיון מתעורר… הלחיצה נשמרה ותתבצע מיד.");
+    startPoll();
+  }, true);
+  function startPoll() {
+    if (poll) return;
+    poll = setInterval(function () {
+      tries++;
+      if (ready()) {
+        clearInterval(poll); poll = null;
+        var q = queued; queued = null;
+        var diag = el("archiveDiagnostic");
+        if (diag && diag.parentNode) diag.parentNode.removeChild(diag);
+        if (q && q.click) q.click();
+      } else if (tries > 40) { /* ~6s of clicking: never dead buttons */
+        clearInterval(poll); poll = null; queued = null; showDiagnostic();
+      }
+    }, 150);
+  }
+  /* Watchdog from page start, click or no click. */
+  setTimeout(function () {
+    if (ready()) return;
+    var alreadyRecovered = /[?&]archiveRecover=1/.test(location.search || "");
+    if (!alreadyRecovered && !recovered) {
+      recovered = true;
+      toast("רגע, מנקים מטמון ישן וטוענים מחדש…");
+      hardRetry();
+    } else {
+      showDiagnostic();
+    }
+  }, 4000);
+  /* Service worker: hosted site only, never loopback desktop. */
+  try {
+    var host = location.hostname || "";
+    var loopback = host === "127.0.0.1" || host === "localhost";
+    if ("serviceWorker" in navigator) {
+      if (loopback) {
+        if (navigator.serviceWorker.controller) {
+          /* Old worker controls this page and may serve a stale mix:
+             clear it and reload once (URL guard prevents a loop). */
+          if (!/[?&]archiveRecover=1/.test(location.search || "")) {
+            recovered = true;
+            clearWorkersAndCaches().then(function () {
+              try { location.replace(recoverUrl()); } catch (e) {}
+            });
+          } else {
+            clearWorkersAndCaches();
+          }
+        } else {
+          clearWorkersAndCaches();
+        }
+      } else if (/^https?:$/.test(location.protocol)) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+    }
+  } catch (e) { noteError(e && e.message); }
 })();
 </script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=1.3.4">
 </head>
 <body>
 <div id="app">
@@ -94,8 +222,14 @@
 
     <section id="episodesPanel" class="overlay hidden">
       <div class="panel">
-        <h2 id="episodesTitle"></h2>
-        <div id="episodeList"></div>
+        <h2 id="episodesTitle">פרקי הסדרה</h2>
+        <div id="episodeList">
+          <div class="episodeRow"><div><b>פרק 1 · חדר השען</b></div></div>
+          <div class="episodeRow"><div><b>פרק 2 · קרון הרכבת של חצות</b></div></div>
+          <div class="episodeRow"><div><b>פרק 3 · מצפה הכוכבים</b></div></div>
+          <div class="episodeRow"><div><b>פרק 4 · חדר הילדים</b></div></div>
+          <div class="episodeRow"><div><b>פרק 5 · החדר השביעי</b></div></div>
+        </div>
         <button class="closePanel primary" type="button" data-close="episodesPanel">סגירה</button>
       </div>
     </section>
@@ -195,81 +329,13 @@
   <footer id="bottombar">
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
-    <span id="versionStamp">v1.3.3</span>
+    <span id="versionStamp">v1.3.4</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>
-<script src="firebase-config.js"></script>
-<script src="save.js"></script>
-<script src="sync.js"></script>
-<script src="game.js"></script>
-<script>
-/* Button bootstrap: every button must respond (mouse, keyboard Enter/
-   Space and touch all fire click) even if game.js is still loading,
-   hung, or failed. Clicks before window.__archiveReady are queued and
-   replayed once the game is ready; if it never wakes, a visible retry
-   (cache cleanup + reload) is offered instead of dead buttons. */
-(function () {
-  var queued = null, timer = null, tries = 0;
-  window.__archiveBootErrors = [];
-  window.addEventListener("error", function (e) {
-    try { window.__archiveBootErrors.push(String((e && e.message) || "error")); } catch (x) {}
-  });
-  function ready() { return !!window.__archiveReady; }
-  function wakeToast() {
-    var t = document.getElementById("toast");
-    if (t) { t.textContent = "רגע, הארכיון מתעורר…"; t.classList.remove("hidden"); }
-  }
-  function showFail() {
-    var se = document.getElementById("sceneError");
-    if (!se) return;
-    var p = se.querySelector ? se.querySelector("p") : null;
-    if (p) p.textContent = "המשחק לא התעורר כמו שצריך. ההתקדמות שמורה — לחצו לנסות שוב.";
-    se.classList.remove("hidden");
-  }
-  function hardRetry() {
-    var go = function () {
-      try {
-        var u = location.pathname + "?v=" + Date.now();
-        location.replace(u);
-      } catch (e) { location.reload(); }
-    };
-    try {
-      var jobs = [];
-      if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations)
-        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-          return Promise.all(rs.map(function (r) { return r.unregister(); }));
-        }).catch(function () {}));
-      if (window.caches && caches.keys)
-        jobs.push(caches.keys().then(function (ks) {
-          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
-        }).catch(function () {}));
-      if (jobs.length) Promise.all(jobs).then(go, go); else go();
-    } catch (e) { go(); }
-  }
-  document.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
-    if (!b) return;
-    if (b.id === "btnSceneRetry" && !ready()) {
-      ev.preventDefault(); ev.stopPropagation(); hardRetry(); return;
-    }
-    if (ready()) return; /* game's own handlers take it from here */
-    ev.preventDefault(); ev.stopPropagation();
-    queued = b; wakeToast();
-    if (timer) return;
-    timer = setInterval(function () {
-      tries++;
-      if (ready()) {
-        clearInterval(timer); timer = null;
-        var q = queued; queued = null;
-        if (q && q.click) q.click();
-      } else if (tries > 40) { /* ~6s: never leave dead buttons */
-        clearInterval(timer); timer = null; queued = null; showFail();
-      }
-    }, 150);
-  }, true);
-  setTimeout(function () { if (!ready()) showFail(); }, 8000);
-})();
-</script>
+<script src="firebase-config.js?v=1.3.4"></script>
+<script src="save.js?v=1.3.4"></script>
+<script src="sync.js?v=1.3.4"></script>
+<script src="game.js?v=1.3.4"></script>
 </body>
 </html>

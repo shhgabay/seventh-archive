@@ -33,7 +33,7 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "1.3.3"
+VERSION = "1.3.4"
 PORT = 8831  # fixed desktop port; if busy, next in 8832..8840 (never random: localStorage is port-keyed)
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
@@ -61,6 +61,19 @@ def data_dir():
     except OSError:
         path = os.path.expanduser("~")
     return path
+
+
+def webview_profile():
+    """Fresh WebView2 profile per release (v1.3.4 root fix).
+
+    The persistent profile from older versions can hold a service
+    worker + cache that serves a stale mix of files (old game.js with
+    new index.html) and kills every button — Shahar, 28 Dec 2026,
+    twice. A versioned profile starts clean: no worker, no cache.
+    The old profile folder is left untouched (never deleted), and
+    progress is safe regardless: the authoritative save is the file
+    in %APPDATA%\\SeventhArchive\\saves\\, read back on startup."""
+    return os.path.join(data_dir(), "webview-v" + VERSION.replace(".", ""))
 
 
 def save_file():
@@ -177,8 +190,33 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/__archive_save__":
+        path = self.path.split("?")[0]
+        if path == "/__archive_save__":
             self._json(200, read_save_file())
+            return
+        if path == "/sw.js":
+            # Desktop must NEVER have a service worker (bundled files +
+            # no-store are already offline). Serve a kill-switch worker
+            # so any worker installed by an older version unregisters
+            # itself and clears its caches on its next update check,
+            # instead of serving a stale file mix forever.
+            body = (
+                "self.addEventListener('install',function(e){"
+                "e.waitUntil(self.skipWaiting());});"
+                "self.addEventListener('activate',function(e){"
+                "e.waitUntil(caches.keys().then(function(ks){"
+                "return Promise.all(ks.map(function(k){"
+                "return caches.delete(k);}));})"
+                ".then(function(){return self.registration.unregister();})"
+                ".then(function(){return self.clients.matchAll();})"
+                ".then(function(cs){cs.forEach(function(c){"
+                "c.navigate(c.url);});}));});"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
         super().do_GET()
 
@@ -313,7 +351,7 @@ def show_error_window(detail):
     try:
         import webview
         webview.create_window(TITLE, html=html, width=760, height=560)
-        webview.start(storage_path=os.path.join(data_dir(), "webview"),
+        webview.start(storage_path=webview_profile(),
                       private_mode=False)
     except Exception:  # noqa: BLE001 - last resort: console / browser
         print("שגיאה בהפעלת המשחק. פרטים ב-desktop.log")
@@ -371,7 +409,7 @@ def main(argv):
             min_size=(860, 540), resizable=True, confirm_close=False)
         icon = os.path.join(root, "icons", "archive.ico")
         start_kwargs = dict(
-            storage_path=os.path.join(data_dir(), "webview"),
+            storage_path=webview_profile(),
             private_mode=False)  # saves/settings persist between launches
         if os.path.isfile(icon):
             try:

@@ -28,7 +28,7 @@
 לעונה שנייה.
 
 **איך משחקים:** כל חמשת הפרקים באתר https://seventh-archive.vercel.app
-(גרסה 1.1.0). פרקים 3–5 בנויים מקומית בגרסה 1.3.3 ו**טרם נדחפו או
+(גרסה 1.1.0). פרקים 3–5 בנויים מקומית בגרסה 1.3.4 ו**טרם נדחפו או
 פורסמו** — ממתינים לאישור שחר אחרי משחק. פותחים את `index.html` בדפדפן,
 או את חבילות הצ׳אט של הפרקים.
 גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`).
@@ -104,7 +104,7 @@ in one album, and an eighth socket appearing in the great door with
 Shaonit's star key — a door to season two.
 
 **How to play:** all five episodes are at https://seventh-archive.vercel.app
-(version 1.1.0). Episodes 3-5 are built locally at version 1.3.3 and
+(version 1.1.0). Episodes 3-5 are built locally at version 1.3.4 and
 **not yet pushed or deployed** — awaiting Shahar's approval after playing.
 Open `index.html` in a browser, or the episode chat bundles. Desktop EXE:
 `desktop/build_exe.bat` (see `desktop/README.md`). Six zones per episode,

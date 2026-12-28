@@ -1,5 +1,5 @@
 "use strict";
-/* Audio regression (v1.3.3): Shahar, 28 Dec 2026 — the game worked
+/* Audio regression (v1.3.4): Shahar, 28 Dec 2026 — the game worked
    great but an annoying background noise played constantly. Cause:
    startPad() ran an always-on triangle-chord drone (gain 0.016, no
    filter, never stopped — not even when sound was toggled off), plus
@@ -57,7 +57,7 @@ ok(game.includes("מוזיקת רקע שקטה") && game.includes("Quiet backgro
 
 /* identity preserved */
 ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link retained");
-ok(index.includes("v1.3.3"), "version stamp v1.3.3");
+ok(index.includes("v1.3.4"), "version stamp v1.3.4");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
