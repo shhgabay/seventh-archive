@@ -183,3 +183,5 @@ body.ep5 .journalEntry.meta{background:#14302a}
 #creditsText,#completeCredits{white-space:pre-line;text-align:start;line-height:1.8}
 #creditsPanel .closePanel{display:block;margin:16px auto 0;width:min(300px,90%)}
 #startSeriesLine{font-weight:700}
+
+#savedIndicator{color:#8ff0e4;font-size:13px;white-space:nowrap}

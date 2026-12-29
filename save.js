@@ -22,13 +22,67 @@
     backend.removeItem(probe);
   } catch (e) { backend = null; }
 
+  /* Desktop file bridge: the EXE serves the game from 127.0.0.1 and
+     exposes /__archive_store__, backed by a real file in
+     %APPDATA%\SeventhArchive\save-store.json. browser storage alone is
+     NOT enough on desktop: it is scoped to the origin (host:port),
+     so any port change looks like a brand-new empty browser and the
+     save "resets". The file store survives every launch. Synchronous
+     XHR keeps the game's synchronous load/save shape. On the hosted
+     site the endpoint does not exist and this stays inert. */
+  var fileStore = null;
+  try {
+    if (/^(127\.0\.0\.1|localhost)$/.test(window.location.hostname) &&
+        typeof XMLHttpRequest !== "undefined") {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "/__archive_store__", false);
+      xhr.send(null);
+      if (xhr.status === 200) fileStore = JSON.parse(xhr.responseText || "{}");
+    }
+  } catch (e) { fileStore = null; }
+  function fileSet(k, v) {
+    if (!fileStore) return;
+    fileStore[k] = v;
+    try {
+      var x = new XMLHttpRequest();
+      x.open("POST", "/__archive_store__", false);
+      x.setRequestHeader("Content-Type", "application/json");
+      x.send(JSON.stringify({ k: k, v: v }));
+    } catch (e) {}
+  }
   function rawGet(k) {
+    if (fileStore && Object.prototype.hasOwnProperty.call(fileStore, k))
+      return fileStore[k];
     try { if (backend) return backend.getItem(k); } catch (e) {}
     return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
   }
   function rawSet(k, v) {
     mem[k] = v;
+    fileSet(k, v);
     try { if (backend) backend.setItem(k, v); } catch (e) {}
+  }
+  function exportAll() {
+    var out = {};
+    [1, 2, 3].forEach(function (n) {
+      var raw = rawGet(slotKey(n)); if (raw) out["slot" + n] = raw;
+    });
+    ["best", "unlocked"].forEach(function (k) {
+      var raw = rawGet(PREFIX + k); if (raw) out[k] = raw;
+    });
+    return JSON.stringify({ app: "seventh-archive", exportedAt: Date.now(), data: out });
+  }
+  function importAll(text) {
+    var parsed = JSON.parse(text);
+    if (!parsed || parsed.app !== "seventh-archive" || !parsed.data)
+      throw new Error("not a Seventh Archive backup");
+    Object.keys(parsed.data).forEach(function (k) {
+      var key = k.indexOf("slot") === 0 ? PREFIX + k : PREFIX + k;
+      /* keep a backup of whatever is replaced, never delete */
+      var old = rawGet(key);
+      if (old) rawSet(PREFIX + "pre-import:" + k + ":" + Date.now(), old);
+      rawSet(key, String(parsed.data[k]));
+    });
+    return true;
   }
   function slotKey(slot) { return PREFIX + "slot" + slot; }
 
@@ -217,7 +271,8 @@
     migratePrototype: migratePrototype, migrateV2: migrateV2,
     migrateV3: migrateV3, migrateV4: migrateV3, migrateV5: migrateV3,
     snapshotOf: snapshotOf,
-    persistent: !!backend, PREFIX: PREFIX, PROTO_KEY: PROTO_KEY,
+    persistent: !!backend || !!fileStore, fileBacked: !!fileStore,
+    exportAll: exportAll, importAll: importAll, PREFIX: PREFIX, PROTO_KEY: PROTO_KEY,
     _rawGet: rawGet, _rawSet: rawSet
   };
 })();

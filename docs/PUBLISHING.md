@@ -1,6 +1,6 @@
 # פרסום הארכיון השביעי / Publishing
 
-מצב: הסדרה המלאה, פרקים 1–5, בגרסה 2.0.0 נבנתה מקומית וטרם נדחפה או
+מצב: הסדרה המלאה, פרקים 1–5, בגרסה 2.0.1 נבנתה מקומית וטרם נדחפה או
 פורסמה — דחיפה ופריסה רק באישור שחר אחרי שישחק. כללי Firestore שפורסמו
 לא השתנו; ה־payload של פרק 5 תואם אותם (אותם שדות, `episode` מבדיל,
 לוח זמנים ב־`leaderboard/ep5/entries`). שמירה מקומית גרסה 6 עם מיגרציה
@@ -11,7 +11,7 @@ https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 מורשים ו־redirect URIs הוגדרו). חיווט הענן בקוד הושלם; אימות
 התחברות Google אמיתית של שחר עדיין ממתין — עד אז לא מכריזים
 שהסנכרון אומת. EXE: שחר בונה ובודק במחשבו; הבנייה מייצרת Windows Version Info
-(ShaharWorlds, 2.0.0, הארכיון השביעי) דרך `--version-file`.
+(ShaharWorlds, 2.0.1, הארכיון השביעי) דרך `--version-file`.
 
 ## צעדים
 
@@ -47,7 +47,7 @@ https://seventh-archive.vercel.app , Firebase `seventh-archive-40218`
 - אחרי כל פרק עוצרים לאישור שחר; הפרק הבא נבנה באישור נפרד.
 - כל שחרור שמשנה את מעטפת האתר מעלה `CACHE_VERSION` ב־`sw.js`.
 
-Status: the complete series, episodes 1-5, at v2.0.0 is built locally
+Status: the complete series, episodes 1-5, at v2.0.1 is built locally
 and not yet pushed or deployed — push/deploy only with Shahar's approval
 after playing. Published Firestore rules are unchanged; the ep5 payload
 matches them (same fields, `episode` distinguishes, leaderboard at

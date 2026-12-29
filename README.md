@@ -27,13 +27,13 @@
 ובחירת סיום אחת משתי דרכים טובות נותנת סוף אחר לכל דרך, עם שקע שמיני
 שמחכה לעונה שנייה.
 
-**איך משחקים:** הסדרה המלאה, פרקים 1–5, בגרסה 2.0.0 נבנתה מקומית
+**איך משחקים:** הסדרה המלאה, פרקים 1–5, בגרסה 2.0.1 נבנתה מקומית
 ו**טרם נדחפה או פורסמה** — ממתינה לאישור שחר אחרי משחק. האתר החי:
 https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן, או את
 חבילת הצ׳אט של פרק 5.
 גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`),
 עם פרטי קובץ Windows (Version Info): תיאור, חברה ShaharWorlds, גרסה
-2.0.0, שם מוצר הארכיון השביעי וזכויות.
+2.0.1, שם מוצר הארכיון השביעי וזכויות.
 לכל פרק שישה אזורים — לשוניות למעלה, חצים, מפה (M) או החלקה בטאץ׳.
 בחירת פרק: כל חמשת הפרקים ניתנים למשחק (לפרקים 2–5 אפשר להתחיל גם ישר,
 עם תקציר והחפצים העוברים בתיק), עם סיכום סדרה: זמן כולל, סודות וחותמות.
@@ -101,12 +101,12 @@ they assemble one key with four memory teeth. The great clock turns
 forward, Grandfather wakes, and a choice between two good ways gives each
 way a different ending, with an eighth socket waiting for a second season.
 
-**How to play:** the complete series, episodes 1-5, at version 2.0.0 is
+**How to play:** the complete series, episodes 1-5, at version 2.0.1 is
 built locally and **not yet pushed or deployed** — awaiting Shahar's
 approval after playing. Live site: https://seventh-archive.vercel.app .
 Open `index.html` in a browser, or the episode-5 chat bundle. Desktop EXE:
 `desktop/build_exe.bat` (see `desktop/README.md`), with Windows Version
-Info: description, CompanyName ShaharWorlds, version 2.0.0, ProductName
+Info: description, CompanyName ShaharWorlds, version 2.0.1, ProductName
 הארכיון השביעי and LegalCopyright. Six zones per episode, via tabs,
 arrows, the map (M), or touch swipe. Chapter select: all five episodes
 playable (episodes 2-5 also by direct start, with a recap and the carry

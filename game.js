@@ -1,5 +1,5 @@
 "use strict";
-/* הארכיון השביעי — הסדרה המלאה (v2.0.0): פרק 1 חדר השען, פרק 2 קרון
+/* הארכיון השביעי — הסדרה המלאה (v2.0.1): פרק 1 חדר השען, פרק 2 קרון
    הרכבת של חצות, פרק 3 מצפה הכוכבים, פרק 4 חדר הילדים, פרק 5 החדר
    השביעי — סיום שבו כל החפצים העוברים מרכיבים מפתח אחד, סבא אליהו
    משתחרר, ובחירת סיום אחת משתי דרכים טובות פותחת שקע שמיני.
@@ -429,7 +429,10 @@ he: { dir: "rtl", title: "הארכיון השביעי", room: "פרק 1 · חד�
   settings: "⚙️ הגדרות", restart: "↻ התחלה מחדש", back: "↩ חזרה", close: "סגירה",
   startTitle: "הארכיון השביעי",
   startText: "מתחת לעיר שוכן ארכיון של חדרים שנעלמו מהזמן. החדר הראשון הוא סדנת השען של מורהו של סבא, וכל השעונים בו עומדים על 00:07. שעונית החתולה כבר מחכה בפנים. מצאו מה סבא השאיר כאן, והשלימו את הרגע הקפוא.",
-  start: "🗝️ להיכנס לארכיון", cont: "המשך מאיפה שעצרנו", episodes: "🚪 פרקי הסדרה",
+  start: "🗝️ להיכנס לארכיון", cont: "המשך מאיפה שעצרנו", newGame: "משחק חדש מההתחלה",
+  savedAt: "✓ נשמר", exportSave: "ייצוא שמירה", importSave: "ייבוא שמירה",
+  importOk: "השמירה יובאה. ברוכים השבים לארכיון.", importBad: "הקובץ לא נראה כמו שמירה של הארכיון.",
+  newGameConfirm: "להתחיל את הפרק הזה מההתחלה? ההתקדמות בפרק הזה תתאפס.", episodes: "🚪 פרקי הסדרה",
   episodesTitle: "דלתות הארכיון", locked: "נעול — הפרק עדיין בבנייה", directStart: "אפשר להתחיל גם ישר מכאן, עם תקציר", completedMark: "הושלם ✓", epShort: "פרק ",
   comingSoon: "הפרק בבנייה. החותם הקודם כבר בכיסכם.",
   playEp: "לשחק", bestTime: "הזמן המיטבי: ",
@@ -629,7 +632,10 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
   settings: "⚙️ Settings", restart: "↻ Restart", back: "↩ Back", close: "Close",
   startTitle: "The Seventh Archive",
   startText: "Beneath the city lies an archive of rooms lost from time. The first room is the workshop of Grandfather's teacher, and every clock stands at 00:07. Shaonit the cat is already waiting inside. Find what Grandfather left here, and complete the frozen moment.",
-  start: "🗝️ Enter the archive", cont: "Continue where we left off", episodes: "🚪 Episodes",
+  start: "🗝️ Enter the archive", cont: "Continue where we left off", newGame: "New game from the start",
+  savedAt: "✓ Saved", exportSave: "Export save", importSave: "Import save",
+  importOk: "Save imported. Welcome back to the archive.", importBad: "That file does not look like an Archive save.",
+  newGameConfirm: "Start this episode from the beginning? Progress in this episode will reset.", episodes: "🚪 Episodes",
   episodesTitle: "Doors of the Archive", locked: "Locked — still being built", directStart: "You can also start right here, with a recap", completedMark: "Completed ✓", epShort: "Ep. ",
   comingSoon: "This episode is being built. The previous seal is already in your pocket.",
   playEp: "Play", bestTime: "Best time: ",
@@ -2043,9 +2049,9 @@ he: {
     colourNames: { gold: "זהב ★", blue: "כחול ●", rose: "ורוד ▲", green: "ירוק ■" },
     creditsLabel: "⭐ קרדיטים",
     creditsTitle: "קרדיטים — הארכיון השביעי",
-    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.0.0.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
+    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.0.1.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
     seriesLine: function (done, total) {
-      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.0.0"; },
+      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.0.1"; },
     totals: function (time, secrets, seals, done) {
       return "סיכום הסדרה — זמן כולל: " + time + " · סודות: " + secrets +
         " · חותמות: " + seals + "/7 · פרקים שהושלמו: " + done + "/5"; },
@@ -2233,9 +2239,9 @@ en: {
     colourNames: { gold: "Gold ★", blue: "Blue ●", rose: "Rose ▲", green: "Green ■" },
     creditsLabel: "⭐ Credits",
     creditsTitle: "Credits — The Seventh Archive",
-    creditsText: "The Seventh Archive — the complete five-episode series, version 2.0.0.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
+    creditsText: "The Seventh Archive — the complete five-episode series, version 2.0.1.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
     seriesLine: function (done, total) {
-      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.0.0"; },
+      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.0.1"; },
     totals: function (time, secrets, seals, done) {
       return "Series totals — total time: " + time + " · secrets: " + secrets +
         " · seals: " + seals + "/7 · episodes completed: " + done + "/5"; },
@@ -2418,9 +2424,28 @@ function save() {
   S.version = 6;
   stashProgress();
   S.updatedAt = Date.now();
-  try { window.ArchiveSave.save(slot, S); } catch (e) {}
+  var okSave = false;
+  try { okSave = window.ArchiveSave.save(slot, S); } catch (e) {}
   try { window.ArchiveSync.enqueueSave(slot, S); } catch (e) {}
+  try {
+    var ind = $("savedIndicator");
+    if (ind && okSave) {
+      var d = new Date(S.updatedAt);
+      ind.textContent = t().savedAt + " " +
+        ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    }
+  } catch (e) {}
+  return okSave;
 }
+/* Never lose progress on close: save on hide/close too, not only on
+   puzzle actions. */
+try {
+  window.addEventListener("beforeunload", function () { if (S.started) save(); });
+  window.addEventListener("pagehide", function () { if (S.started) save(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && S.started) save();
+  });
+} catch (e) {}
 function has(item) { return S.inventory.indexOf(item) >= 0; }
 function give(item) { if (!has(item)) S.inventory.push(item); }
 function take(item) { S.inventory = S.inventory.filter(function (i) { return i !== item; });
@@ -4511,9 +4536,9 @@ function refreshUI() {
   $("startTitle").textContent = L.startTitle;
   $("startText").textContent = epText(startEpisodeId()) ?
     epText(startEpisodeId()).startText : L.startText;
-  $("btnStart").textContent = epText(startEpisodeId()) ?
-    epText(startEpisodeId()).start : L.start;
-  $("btnContinue").textContent = L.cont;
+  $("btnStart").textContent = hasProgress() ? L.cont :
+    (epText(startEpisodeId()) ? epText(startEpisodeId()).start : L.start);
+  $("btnContinue").textContent = L.newGame;
   var contSnap = S.progress && S.progress[startEpisodeId()];
   if (hadSave || S.started || (contSnap && contSnap.started))
     $("btnContinue").classList.remove("hidden");
@@ -4540,6 +4565,8 @@ function refreshUI() {
   $("lblAssist").textContent = L.assist; $("lblMotion").textContent = L.motion;
   $("lblDifficulty").textContent = L.difficulty; $("lblTextSize").textContent = L.textSize;
   $("lblSlots").textContent = L.slots;
+  $("btnExportSave").textContent = L.exportSave;
+  $("btnImportSave").textContent = L.importSave;
   $("btnLang").textContent = S.settings.lang === "he" ? "English" : "עברית";
   $("btnDifficulty").textContent = L.diffNames[S.settings.difficulty];
   $("btnTextSize").textContent = L.textNames[S.settings.textLarge ? 1 : 0];
@@ -4773,10 +4800,26 @@ function beginEpisode(episode, fresh) {
   if (episode === "ep5") setTimeout(function () { sfx("reverseTick"); }, 600);
   save(); refreshUI();
 }
+function hasProgress(episode) {
+  var snap = S.progress && S.progress[episode || S.episode];
+  return !!(hadSave || S.started ||
+    (snap && (snap.started || (snap.inventory || []).length > 1 ||
+     Object.keys(snap.flags || {}).length || snap.completed)));
+}
 function begin(cont) {
-  if (cont && S.started) { beginEpisode(S.episode); return; }
-  if (cont && hadSave) { beginEpisode(S.episode); return; }
-  beginEpisode(startEpisodeId(), !cont);
+  /* The big start button used to mean "fresh" and silently reset the
+     current episode — a child tapping it lost everything. Now start
+     ALWAYS continues existing progress; a fresh start is only the
+     explicit new-game button, with confirmation. */
+  if (cont === "new") {
+    if (hasProgress() && typeof confirm === "function" &&
+        !confirm(t().newGameConfirm)) return;
+    beginEpisode(startEpisodeId(), true);
+    return;
+  }
+  if (hasProgress(S.episode)) { beginEpisode(S.episode); return; }
+  if (hasProgress(startEpisodeId())) { beginEpisode(startEpisodeId()); return; }
+  beginEpisode(startEpisodeId(), false);
 }
 
 /* ================= view / hotspots / cat ================= */
@@ -8183,6 +8226,35 @@ $("btnDialogueNext").addEventListener("click", advanceDialogue);
 document.querySelectorAll(".closePanel").forEach(function (b) {
   b.addEventListener("click", function () { $(b.getAttribute("data-close")).classList.add("hidden"); });
 });
+$("btnExportSave").addEventListener("click", function () {
+  try {
+    save();
+    var blob = new Blob([window.ArchiveSave.exportAll()],
+      { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "seventh-archive-save.json";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  } catch (e) {}
+});
+$("btnImportSave").addEventListener("click", function () {
+  var inp = $("importSaveFile"); if (inp) inp.click();
+});
+$("importSaveFile").addEventListener("change", function (e) {
+  var file = e.target.files && e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      window.ArchiveSave.importAll(String(reader.result));
+      var r = window.ArchiveSave.load(slot);
+      if (r.state) { S = normalizeState(r.state); hadSave = true; }
+      save(); refreshUI(); toast(t().importOk, 5600);
+    } catch (err) { toast(t().importBad, 5600); }
+  };
+  reader.readAsText(file);
+});
 $("btnLang").addEventListener("click", function () {
   S.settings.lang = S.settings.lang === "he" ? "en" : "he"; save(); refreshUI();
 });
@@ -8206,7 +8278,7 @@ $("chkMotion").addEventListener("change", function (e) {
   S.settings.motion = e.target.checked; save(); refreshUI();
 });
 $("btnStart").addEventListener("click", function () { begin(false); });
-$("btnContinue").addEventListener("click", function () { begin(true); });
+$("btnContinue").addEventListener("click", function () { begin("new"); });
 $("btnFreeRoam").addEventListener("click", function () {
   $("completeScreen").classList.add("hidden"); toast(objective());
 });

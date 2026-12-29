@@ -24,6 +24,7 @@ Usage:
                                       asset, print a report, exit
 """
 import functools
+import json
 import http.server
 import os
 import sys
@@ -32,7 +33,7 @@ import traceback
 import urllib.request
 import webbrowser
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 REQUIRED_FILES = ["index.html", "styles.css", "game.js", "save.js",
                   "sync.js", "firebase-config.js", "manifest.webmanifest"]
@@ -101,6 +102,34 @@ def data_dir():
     return path
 
 
+def store_path():
+    return os.path.join(data_dir(), "save-store.json")
+
+
+def load_store():
+    try:
+        with open(store_path(), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception:  # corrupt: keep a backup copy, never delete
+        try:
+            import shutil, time
+            shutil.copyfile(store_path(),
+                            store_path() + ".corrupt-%d" % int(time.time()))
+        except Exception:
+            pass
+        return {}
+
+
+def save_store(store):
+    tmp = store_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False)
+    os.replace(tmp, store_path())
+
+
 def log(message):
     line = "[%s] %s" % (VERSION, message)
     for folder in (data_dir(), os.path.dirname(os.path.abspath(sys.argv[0]))):
@@ -150,6 +179,35 @@ p{font-size:17px;line-height:1.6}.small{font-size:13px;color:#e8cf96}</style>
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.split("?")[0] == "/__archive_store__":
+            body = json.dumps(load_store(), ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
+    def do_POST(self):
+        if self.path.split("?")[0] != "/__archive_store__":
+            self.send_error(404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            store = load_store()
+            store[str(payload["k"])] = str(payload["v"])
+            save_store(store)
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+        except Exception:
+            log("store write failed:\n" + traceback.format_exc())
+            self.send_error(500)
+
     def log_message(self, fmt, *args):
         log("http: " + (fmt % args))
 
@@ -164,9 +222,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().guess_type(path)
 
 
+FIXED_PORT = 8831  # stable origin: localStorage is scoped to host:port,
+# so a random port each launch looked like an empty browser and the
+# save "reset". The file store above is the real guarantee; the fixed
+# port keeps localStorage/cloud queue stable too.
+
+
 def start_server(root):
     handler = functools.partial(Handler, directory=root)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", FIXED_PORT),
+                                                 handler)
+    except OSError:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, "http://127.0.0.1:%d/index.html" % server.server_address[1]
@@ -195,6 +263,15 @@ def selftest(root):
                 print("  FAIL %-24s %s" % (name, exc))
     finally:
         server.shutdown()
+    try:
+        store = load_store()
+        store["__selftest__"] = "1"
+        save_store(store)
+        ok = ok and load_store().get("__selftest__") == "1"
+        print("  OK  save-store roundtrip", store_path())
+    except Exception as exc:
+        ok = False
+        print("  FAIL save-store", exc)
     print("SELFTEST", "PASS" if ok else "FAIL", "version", VERSION,
           "company", VERSION_INFO["CompanyName"],
           "product", VERSION_INFO["ProductName"])

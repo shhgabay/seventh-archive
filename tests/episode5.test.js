@@ -125,7 +125,7 @@ ok(A.EPISODES[4].implemented && A.EPISODES[4].directStart &&
 ok(w.els.btnStart.textContent.includes("שביעי"), "bundle default: start button is ep5");
 ok(w.els.startText.textContent.includes("גלגל הנגינה"),
   "ep5 start text mentions music-cylinder carry");
-ok(w.els.startSeriesLine.textContent.includes("2.0.0") &&
+ok(w.els.startSeriesLine.textContent.includes("2.0.1") &&
    w.els.episodesSummary.textContent.includes("חותמות"),
   "start + chapter select show series line/totals");
 const rows = w.els.episodeList.children;
@@ -149,7 +149,7 @@ ok(w.els.episodesPanel.classList.contains("hidden"),
 w.els.btnCredits.click();
 ok(!w.els.creditsPanel.classList.contains("hidden") &&
    w.els.creditsText.textContent.includes("shaharworlds.win") &&
-   w.els.creditsText.textContent.includes("2.0.0"),
+   w.els.creditsText.textContent.includes("2.0.1"),
   "credits panel: version + ShaharWorlds");
 w.key("Escape");
 ok(w.els.creditsPanel.classList.contains("hidden"), "credits Esc closes");
@@ -376,7 +376,7 @@ ok(w.els.completeStats.textContent.includes("/7") &&
 ok(w.els.completeSeriesTotals.textContent.includes("חותמות") &&
    w.els.completeSeriesTotals.textContent.includes("פרקים"),
   "series totals: time/secrets/seals/episodes");
-ok(w.els.completeCredits.textContent.includes("2.0.0"),
+ok(w.els.completeCredits.textContent.includes("2.0.1"),
   "complete screen credits");
 const totals = A.seriesTotals();
 ok(totals.completed === 1 && totals.seals === 2 && totals.episodes === 5,
@@ -620,8 +620,8 @@ ok(bundle.includes("__archiveDefaultEpisode='ep5'"), "bundle: starts at ep5");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v2.0.0") && bundle.includes("החדר השביעי"),
-  "bundle: version 2.0.0 + seventh room");
+ok(bundle.includes("v2.0.1") && bundle.includes("החדר השביעי"),
+  "bundle: version 2.0.1 + seventh room");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);
