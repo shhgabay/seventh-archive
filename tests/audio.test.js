@@ -57,7 +57,7 @@ ok(game.includes("מוזיקת רקע שקטה") && game.includes("Quiet backgro
 
 /* identity preserved */
 ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link retained");
-ok(index.includes("v1.3.4"), "version stamp v1.3.4");
+ok(index.includes("v2.1.0"), "version stamp v2.1.0");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

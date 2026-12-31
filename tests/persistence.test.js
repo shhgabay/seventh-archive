@@ -173,13 +173,14 @@ ok(w8.store._d["seventh-archive:v2:slot1"]==="{broken json" ||
 
 /* desktop file bridge + fixed port (source-level guards) */
 const saveSrc = fs.readFileSync(__dirname+"/../save.js","utf8");
-ok(saveSrc.includes("/__archive_store__") && saveSrc.includes("fileBacked"),
-   "save.js: desktop file-store bridge present");
-const desk = fs.readFileSync(__dirname+"/../desktop/archive_desktop.py","utf8");
-ok(desk.includes("FIXED_PORT = 8831") && desk.includes("save-store.json") &&
-   desk.includes("/__archive_store__") && desk.includes("os.replace"),
-   "desktop: fixed port + atomic file store in %APPDATA%");
-ok(desk.includes('VERSION = "2.0.1"'), "desktop version 2.0.1");
+ok(saveSrc.includes("__CT_STORE__") && saveSrc.includes("fileBacked") &&
+   saveSrc.includes("נשמר לקובץ ✓"),
+   "save.js: embedded desktop file bridge present");
+const desk = fs.readFileSync(__dirname+"/../desktop/main.py","utf8");
+ok(desk.includes("build_embedded_html") && desk.includes("save.json") &&
+   desk.includes("os.replace") && !desk.includes("http.server"),
+   "desktop: embedded app, atomic save file in %APPDATA%, no server/port");
+ok(desk.includes('VERSION = "2.1.0"'), "desktop version 2.1.0");
 const gameSrc2 = fs.readFileSync(__dirname+"/../game.js","utf8");
 ok(gameSrc2.includes("beforeunload") && gameSrc2.includes("pagehide") &&
    gameSrc2.includes("visibilitychange"),

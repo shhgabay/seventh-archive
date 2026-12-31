@@ -13,7 +13,7 @@ function read(p) { return fs.readFileSync(path.join(root, p), "utf8"); }
 
 const index = read("index.html");
 const css = read("styles.css");
-const desk = read("desktop/archive_desktop.py");
+const desk = read("desktop/main.py");
 
 /* explicit dark scheme everywhere */
 ok(index.includes('<meta name="color-scheme" content="dark">'),
@@ -35,24 +35,25 @@ ok(!!primary && !primary[1].includes("#fff8e6"),
 
 /* static labels: HUD + start screen readable with zero JS */
 ["🎒 תיק", "📓 יומן", "💡 רמז", "🗺️ מפה", "⚙️ הגדרות", "⛶ מסך מלא",
- "הארכיון השביעי", "🗝️ להיכנס לארכיון", "🚪 פרקי הסדרה", "המטרה:"]
+ "הארכיון השביעי", "▶ המשך מאיפה שעצרנו", "🚪 פרקי הסדרה", "המטרה:"]
   .forEach(t => ok(index.includes(t), "static label in index: " + t));
 ok(!/<button id="btn(Start|Episodes|Inventory|Journal|Hint|Map|Settings|Fullscreen)"[^>]*><\/button>/.test(index),
    "no empty HUD/start buttons in index");
 ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link retained");
-ok(index.includes("v1.3.4"), "version stamp v1.3.4");
+ok(index.includes("v2.1.0"), "version stamp v2.1.0");
 
 /* desktop: WebView2 auto-dark disabled before the window opens */
 ok(desk.includes("--disable-features=WebContentsForceDark"),
    "desktop disables WebContentsForceDark");
 ok(desk.includes("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"),
    "desktop sets WebView2 browser arguments env");
-ok(desk.includes("disable_webview_auto_dark()"),
-   "desktop calls auto-dark guard");
-ok(desk.includes('VERSION = "1.3.4"'), "desktop version 1.3.4");
-/* offline save file untouched by the readability fix */
-ok(desk.includes("archive-save.json") && desk.includes("PORT = 8831"),
-   "offline save file + fixed port retained");
+ok(desk.includes("AutoDarkMode"),
+   "desktop disables auto-dark mode too");
+ok(desk.includes('VERSION = "2.1.0"'), "desktop version 2.1.0");
+/* offline save file in the simple embedded EXE: no server, no port */
+ok(desk.includes('"saves"') && desk.includes("save.json") &&
+   !desk.includes("http.server"),
+   "offline save file, embedded app, no local server/port");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -443,7 +443,7 @@ ok(bundle.includes("__archiveDefaultEpisode='ep2'"), "bundle: starts at ep2");
 ok(bundle.includes("height:640px") && bundle.includes("__archiveStore"),
   "bundle: 640px + memory shim");
 ok(bundle.includes("https://shaharworlds.win/"), "bundle: ShaharWorlds link");
-ok(bundle.includes("v2.0.1"), "bundle: version 2.0.1");
+ok(bundle.includes("v2.1.0"), "bundle: version 2.1.0");
 ["game.js", "save.js", "sync.js", "firebase-config.js", "sw.js"].forEach(f => {
   require("child_process").execFileSync("node", ["--check", __dirname + "/../" + f]);
   ok(true, "syntax ok " + f);

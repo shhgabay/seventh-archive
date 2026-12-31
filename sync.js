@@ -177,8 +177,31 @@
     return sdkPromise;
   }
 
+  /* No automatic sign-in (v2.1.0): the Firebase SDK loads and auth
+     starts only after the player clicks sign-in on the web, or when
+     returning from that click's Google redirect (auth-pending flag).
+     In the desktop EXE there is no SDK/network sign-in at all; the
+     game is complete offline and progress lives in the save file. */
+  var ctActivated = false;
+  function ctDesktop() { return !!window.__CT_DESKTOP__; }
+  function ctAuthPending() {
+    try { return !!window.localStorage.getItem("seventh-archive:v2:auth-pending"); }
+    catch (e) { return false; }
+  }
+  function ctSetAuthPending(on) {
+    try {
+      if (on) window.localStorage.setItem("seventh-archive:v2:auth-pending", "1");
+      else window.localStorage.removeItem("seventh-archive:v2:auth-pending");
+    } catch (e) {}
+  }
+
   function init() {
+    if (ctDesktop()) { setStatus("local-only"); return Promise.resolve({ status: status }); }
     if (!config) { setStatus("local-only"); return Promise.resolve({ status: status }); }
+    if (!ctActivated && !ctAuthPending()) {
+      setStatus("configured-not-signed-in");
+      return Promise.resolve({ status: status });
+    }
     if (initPromise) return initPromise;
     if (!isOnline()) { setStatus("offline"); return Promise.resolve({ status: status }); }
     setStatus("syncing");
@@ -196,7 +219,9 @@
         : Promise.resolve();
       return p.then(function () {
         return auth.getRedirectResult
-          ? auth.getRedirectResult().catch(function (err) {
+          ? auth.getRedirectResult().then(function (r) {
+              ctSetAuthPending(false); return r;
+            }).catch(function (err) { ctSetAuthPending(false);
               setStatus("error", { code: (err && err.code) || "auth/unknown" });
               return null;
             })
@@ -222,7 +247,11 @@
   }
 
   function signIn() {
+    if (ctDesktop()) return Promise.resolve({ ok: false, status: status,
+      reason: "desktop-web-only",
+      message: "התחברות Google זמינה באתר. כאן ההתקדמות נשמרת בקובץ במחשב, גם בלי אינטרנט." });
     if (!config) return Promise.resolve({ ok: false, status: status, reason: "local-only" });
+    ctActivated = true; ctSetAuthPending(true);
     return init().then(function () {
       if (!auth || !window.firebase) return { ok: false, status: status, reason: "no-sdk" };
       var provider = new window.firebase.auth.GoogleAuthProvider();
@@ -400,7 +429,7 @@
   try {
     if (typeof window.addEventListener === "function" && config) {
       window.addEventListener("online", function () {
-        if (user) syncNow(); else init();
+        if (user) syncNow(); else if (ctActivated) init();
       });
       window.addEventListener("offline", function () { setStatus("offline"); });
     }
@@ -434,12 +463,12 @@
     _payload: payload, _bestPending: readBestPending
   };
 
-  /* Auto-init only on a real hosted page (returning from Google
-     redirect must be picked up); file:// and test hosts stay quiet
-     until the player explicitly signs in. */
+  /* Init on load only when returning from the player's own Google
+     sign-in click (auth-pending); never automatically. */
   try {
-    if (config && window.location && /^https?:$/.test(window.location.protocol)) {
-      init();
+    if (config && ctAuthPending() && window.location &&
+        /^https?:$/.test(window.location.protocol)) {
+      ctActivated = true; init();
     }
   } catch (e) {}
 })();

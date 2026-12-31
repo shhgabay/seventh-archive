@@ -1,4 +1,4 @@
-/* sw.js — offline shell for "הארכיון השביעי" (v2.0.1, complete series, episodes 1-5).
+/* sw.js — offline shell for "הארכיון השביעי" (v2.1.0, complete series, episodes 1-5).
  *
  * Rules that keep this safe:
  * - Versioned cache: bump CACHE_VERSION on every release that changes
@@ -15,7 +15,7 @@
  */
 "use strict";
 
-const CACHE_VERSION = "seventh-archive-v2.0.1-1";
+const CACHE_VERSION = "seventh-archive-v2.1.0";
 const SHELL = [
   "./",
   "./index.html",
@@ -69,6 +69,23 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("./index.html", { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  /* NETWORK-FIRST for code assets (isCode): a stale mix of old
+     index/game/save scripts caused dead buttons; online always
+     gets fresh code, offline falls back to the cache. */
+  const isCode = /\.(?:js|css|html)$/.test(url.pathname);
+  if (isCode) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }

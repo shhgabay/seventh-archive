@@ -12,6 +12,7 @@
    are found in place. */
 (function () {
   var PREFIX = "seventh-archive:v2:";
+  var global = window;
   var PROTO_KEY = "seventh-archive:prototype:v1";
   var mem = {};
   var backend = null;
@@ -22,44 +23,127 @@
     backend.removeItem(probe);
   } catch (e) { backend = null; }
 
-  /* Desktop file bridge: the EXE serves the game from 127.0.0.1 and
-     exposes /__archive_store__, backed by a real file in
-     %APPDATA%\SeventhArchive\save-store.json. browser storage alone is
-     NOT enough on desktop: it is scoped to the origin (host:port),
-     so any port change looks like a brand-new empty browser and the
-     save "resets". The file store survives every launch. Synchronous
-     XHR keeps the game's synchronous load/save shape. On the hosted
-     site the endpoint does not exist and this stays inert. */
-  var fileStore = null;
-  try {
-    if (/^(127\.0\.0\.1|localhost)$/.test(window.location.hostname) &&
-        typeof XMLHttpRequest !== "undefined") {
-      var xhr = new XMLHttpRequest();
-      xhr.open("GET", "/__archive_store__", false);
-      xhr.send(null);
-      if (xhr.status === 200) fileStore = JSON.parse(xhr.responseText || "{}");
-    }
-  } catch (e) { fileStore = null; }
-  function fileSet(k, v) {
-    if (!fileStore) return;
-    fileStore[k] = v;
-    try {
-      var x = new XMLHttpRequest();
-      x.open("POST", "/__archive_store__", false);
-      x.setRequestHeader("Content-Type", "application/json");
-      x.send(JSON.stringify({ k: k, v: v }));
-    } catch (e) {}
+  /* Desktop file bridge (v2.1.0, simple single-file EXE): the whole
+     app is embedded, no local server and no port. Python preloads
+     window.__CT_STORE__ (key -> raw string) from the real save file
+     %APPDATA%\SeventhArchive\saves\save.json before this script runs,
+     so load is synchronous and the start screen is honest. Every set
+     persists the whole map immediately through the pywebview bridge
+     (seq-guarded; Python locks, writes tmp+replace, keeps a backup
+     and refuses an empty save over real progress). Browser storage
+     is only a guarded mirror / device-merge source, never the truth on
+     desktop: in the embedded document it may be blocked entirely. */
+  var ctDesktop = !!(global.__CT_DESKTOP__);
+  var ctStore = (ctDesktop && global.__CT_STORE__ &&
+      typeof global.__CT_STORE__ === "object") ? global.__CT_STORE__ : null;
+  var ctSeq = 0;
+  function ctNonEmpty(map) {
+    return !!map && Object.keys(map).some(function (k) {
+      return map[k] != null && map[k] !== "";
+    });
   }
+  var ctLoadedNonEmpty = ctNonEmpty(ctStore);
+  function ctIndicator(text) {
+    try { if (global.__ctIndicator) global.__ctIndicator(text); } catch (e) {}
+  }
+  function ctReason(r) {
+    if (!r) return "אין תשובה מהגשר";
+    if (r.reason === "too-large") return "השמירה גדולה מדי";
+    if (r.reason === "bad-shape") return "מבנה שמירה לא תקין";
+    if (r.reason === "empty-over-existing")
+      return "שמירה ריקה נדחתה כדי לא למחוק התקדמות";
+    if (r.error) return String(r.error).slice(0, 80);
+    return r.reason || "סיבה לא ידועה";
+  }
+  function ctPersist() {
+    if (!ctStore) return false;
+    if (!ctNonEmpty(ctStore) && ctLoadedNonEmpty) return false;
+    var seq = ++ctSeq;
+    var payload = JSON.stringify({
+      version: global.__CT_VERSION__ || "2.1.0", seq: seq, data: ctStore });
+    var stamp = new Date().toLocaleTimeString("he-IL");
+    (function attempt(tries) {
+      if (global.pywebview && global.pywebview.api &&
+          global.pywebview.api.save_save) {
+        global.pywebview.api.save_save(payload).then(function (r) {
+          if (seq !== ctSeq) return;
+          ctIndicator(r && r.ok ? "נשמר לקובץ ✓ " + stamp
+            : "השמירה לקובץ נכשלה (" + ctReason(r) + "), נשמר במכשיר");
+        }).catch(function (e) {
+          if (seq !== ctSeq) return;
+          ctIndicator("השמירה לקובץ נכשלה (גשר: " +
+            String(e && e.message || e).slice(0, 80) + "), נשמר במכשיר");
+        });
+      } else if (tries < 300) {
+        setTimeout(function () { attempt(tries + 1); }, 100);
+      } else if (seq === ctSeq) {
+        ctIndicator("נשמר במכשיר (גשר הקובץ לא זמין) ✓ " + stamp);
+      }
+    })(0);
+    return true;
+  }
+  global.__ctFlush = function () { ctPersist(); };
+  try {
+    global.addEventListener("visibilitychange", function () {
+      if (global.document && global.document.hidden) ctPersist();
+    });
+    global.addEventListener("pagehide", ctPersist);
+    global.addEventListener("beforeunload", ctPersist);
+  } catch (e) {}
+  function ctStamp(raw) {
+    try {
+      var o = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (!o || typeof o !== "object") return 0;
+      var v = o.updatedAt != null ? o.updatedAt : o.savedAt;
+      if (typeof v === "number") return v;
+      var t = Date.parse(v || "");
+      return isNaN(t) ? 0 : t;
+    } catch (e) { return 0; }
+  }
+  /* Device merge: mirror values left in this profile (e.g. a session
+     whose file write failed) join the file store, newest per key.
+     A null tombstone (explicit new game) is never resurrected. */
+  function ctMergeDevice() {
+    if (!ctStore) return;
+    var changed = false;
+    try {
+      var ls = global.localStorage;
+      if (!ls) return;
+      for (var i = 0; i < ls.length; i++) {
+        var k = ls.key(i);
+        if (!k || k.indexOf(PREFIX) !== 0) continue;
+        if (Object.prototype.hasOwnProperty.call(ctStore, k) &&
+            ctStore[k] === null) continue;
+        var v = ls.getItem(k);
+        if (v == null) continue;
+        if (!Object.prototype.hasOwnProperty.call(ctStore, k) ||
+            ctStamp(v) > ctStamp(ctStore[k])) {
+          ctStore[k] = v; changed = true;
+        }
+      }
+    } catch (e) { /* blocked storage: file store is the truth */ }
+    if (changed) ctPersist();
+    if (global.__CT_SAVE_RECOVERED__)
+      ctIndicator("השמירה שוחזרה מגיבוי ✓");
+  }
+
   function rawGet(k) {
-    if (fileStore && Object.prototype.hasOwnProperty.call(fileStore, k))
-      return fileStore[k];
+    if (ctStore && Object.prototype.hasOwnProperty.call(ctStore, k))
+      return ctStore[k];
     try { if (backend) return backend.getItem(k); } catch (e) {}
     return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
   }
   function rawSet(k, v) {
     mem[k] = v;
-    fileSet(k, v);
+    if (ctStore) { ctStore[k] = v; ctPersist(); }
     try { if (backend) backend.setItem(k, v); } catch (e) {}
+    if (!ctDesktop)
+      ctIndicator("נשמר ✓ " + new Date().toLocaleTimeString("he-IL"));
+  }
+  function rawRemove(k) {
+    delete mem[k];
+    if (ctStore) { ctStore[k] = null; ctPersist(); }
+    try { if (backend) backend.removeItem(k); } catch (e) {}
   }
   function exportAll() {
     var out = {};
@@ -264,6 +348,8 @@
     return u;
   }
 
+  ctMergeDevice();
+
   window.ArchiveSave = {
     load: load, save: save, slotInfo: slotInfo,
     bestTimes: bestTimes, recordBest: recordBest,
@@ -271,8 +357,8 @@
     migratePrototype: migratePrototype, migrateV2: migrateV2,
     migrateV3: migrateV3, migrateV4: migrateV3, migrateV5: migrateV3,
     snapshotOf: snapshotOf,
-    persistent: !!backend || !!fileStore, fileBacked: !!fileStore,
+    persistent: !!backend || !!ctStore, fileBacked: !!ctStore,
     exportAll: exportAll, importAll: importAll, PREFIX: PREFIX, PROTO_KEY: PROTO_KEY,
-    _rawGet: rawGet, _rawSet: rawSet
+    _rawGet: rawGet, _rawSet: rawSet, _rawRemove: rawRemove
   };
 })();

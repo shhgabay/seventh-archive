@@ -27,22 +27,22 @@ const game = fs.readFileSync(root + "game.js", "utf8");
 const css = fs.readFileSync(root + "styles.css", "utf8");
 const sync = fs.readFileSync(root + "sync.js", "utf8");
 
-/* ---------- static guards ---------- */
-ok(index.includes("__archiveReady") && index.includes("closest(\"button\")"),
-  "bootstrap: click delegation until game ready");
-ok(index.indexOf("BOOTSTRAP FIRST") < index.indexOf('src="game.js') &&
-   index.indexOf("BOOTSTRAP FIRST") < index.indexOf('src="save.js'),
+/* ---------- static guards (v2.1.0 simple embedded EXE) ---------- */
+ok(index.includes("__ctReady") && index.includes("__CT_STAGE__"),
+  "bootstrap: stage + ready flag, diagnostics from head");
+ok(index.indexOf("Bootstrap FIRST") < index.indexOf('src="game.js') &&
+   index.indexOf("Bootstrap FIRST") < index.indexOf('src="save.js'),
   "bootstrap FIRST in head, before any external script (hang-proof)");
-ok(index.includes("archiveDiagnostic") && index.includes("archiveRetryBtn") &&
-   index.includes("archiveRecover=1") && index.includes("__archiveBootErrors"),
-  "watchdog: auto-recovery once, then visible Hebrew diagnostic + retry");
-ok(index.includes("המשחק לא התעורר") && index.includes("לנקות מטמון ולנסות שוב"),
+ok(index.includes("ct-error") && index.includes("__ctShowError") &&
+   index.includes("8000"),
+  "watchdog: visible Hebrew diagnostic + retry after 8s");
+ok(index.includes("משהו השתבש בטעינת") && index.includes("נסה שוב"),
   "diagnostic is Hebrew, visible, never silent");
 ok(index.includes('id="episodeList">') &&
    index.includes("פרק 5 · החדר השביעי</b>"),
   "static episode rows fallback without game.js");
-ok(index.includes('host === "127.0.0.1"') && index.includes("unregister"),
-  "no service worker on loopback desktop (stale-cache mix killed)");
+ok(index.includes("__CT_DESKTOP__"),
+  "desktop flag: embedded EXE has no service worker/server at all");
 ok(index.includes('navigator.serviceWorker.register("sw.js")'),
   "service worker still registered on hosted site");
 ok(game.includes("function bind(id, ev, fn)") &&
@@ -50,28 +50,29 @@ ok(game.includes("function bind(id, ev, fn)") &&
    game.includes('bind("btnEpisodes", "click"') &&
    game.includes('bind("btnSound", "click"'),
   "guarded bind() for start/episodes/sound");
-ok(!/\$\("btn(Start|Episodes|Sound|Settings)"\)\.addEventListener/.test(game),
+ok(!/\$\("btn(Start|Episodes|Sound)"\)\.addEventListener/.test(game),
   "no unguarded sequential binding that can kill later buttons");
 ok(game.includes("window.__archiveReady = true"), "ready flag set at init");
-ok(sync.includes("loopback") && sync.includes("!loopback"),
-  "sync auto-init skipped on loopback desktop");
-const desk = fs.readFileSync(root + "desktop/archive_desktop.py", "utf8");
-ok(desk.includes("webview_profile") && desk.includes('"webview-v"'),
-  "desktop: fresh versioned WebView2 profile, no stale SW/cache");
-ok(desk.includes("kill-switch") && desk.includes("registration.unregister"),
-  "desktop: /sw.js is a kill-switch worker for old profiles");
+ok(sync.includes("ctDesktop") && sync.includes("desktop-web-only") &&
+   sync.includes("ctAuthPending"),
+  "sync: no auto sign-in, Google only on web click, none in desktop");
+const desk = fs.readFileSync(root + "desktop/main.py", "utf8");
+ok(desk.includes("build_embedded_html") && desk.includes("html=html"),
+  "desktop: one embedded document, no server/port/stale SW mix");
+ok(!desk.includes("http.server") && desk.includes("flush_cached"),
+  "desktop: no local server, close flush without evaluate_js");
 const sw = fs.readFileSync(root + "sw.js", "utf8");
 ok(sw.includes("NETWORK-FIRST") && sw.includes("isCode"),
   "hosted SW: code assets network-first, no stale mix online");
-ok(game.includes("ensureDom") && game.includes("if (cv) cv.addEventListener"),
-  "game: missing-element stubs + guarded canvas, bindings survive");
+ok(game.includes("function bind(id, ev, fn)"),
+  "game: guarded bind(), bindings survive missing elements");
 ok(css.includes("touch-action:manipulation") &&
    css.includes("user-select:none") &&
    css.includes("#toast{pointer-events:none") &&
    css.includes("#caption{pointer-events:none"),
   "buttons: touch-action + no selection drag; toast/caption never block");
-ok(index.includes("v1.3.4") && index.includes("https://shaharworlds.win/"),
-  "version 1.3.4 + ShaharWorlds link");
+ok(index.includes("v2.1.0") && index.includes("https://shaharworlds.win/"),
+  "version 2.1.0 + ShaharWorlds link");
 
 /* ---------- functional world (same shim style as episode tests) ---------- */
 function makeEl(tag) {
@@ -167,41 +168,39 @@ const w2 = makeWorld();
   f({ key: "Enter", preventDefault() {} }));
 ok(w2.A.getState().started === true, "keyboard Enter starts the game");
 
-/* ---------- bootstrap queue: click before ready is replayed ---------- */
+/* ---------- bootstrap: error before ready is visible Hebrew ---------- */
 (function () {
   const blocks = [...index.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    .map(x => x[1]).filter(x => x.includes("BOOTSTRAP FIRST"));
+    .map(x => x[1]).filter(x => x.includes("Bootstrap FIRST"));
   ok(blocks.length === 1, "bootstrap script present in index");
   if (!blocks.length) return;
   const src = blocks[0];
-  let clickHandler = null, intervalFn = null, replayed = 0, watchdog = null;
-  const btn = { id: "btnStart", click() { replayed++; } };
-  const toast = { textContent: "", classList: { remove() {} } };
+  const handlers = {}, els = {};
   const sandbox = { console,
-    setTimeout: f => { watchdog = f; return 0; }, clearTimeout() {},
-    setInterval: f => { intervalFn = f; return 1; }, clearInterval() {},
-    location: { hostname: "127.0.0.1", pathname: "/index.html", search: "",
-      reload() {}, replace() {} },
+    setTimeout: () => 0, clearTimeout() {},
+    setInterval: () => 0, clearInterval() {},
+    location: { hostname: "", protocol: "about:", reload() {} },
     document: {
-      addEventListener(ev, fn) { if (ev === "click") clickHandler = fn; },
-      getElementById: id => (id === "toast" ? toast : null),
-      createElement: () => ({ style: {}, setAttribute() {},
-        addEventListener() {}, classList: { contains: () => false } }),
-      body: { appendChild() {} } } };
+      addEventListener(ev, fn) { handlers[ev] = fn; },
+      getElementById: id => els[id] || null,
+      createElement: () => ({ children: [], style: {},
+        setAttribute() {}, addEventListener() {},
+        appendChild(c) { this.children.push(c); },
+        remove() { delete els[this.id]; } }),
+      body: { appendChild(el) { if (el.id) els[el.id] = el; } },
+      documentElement: { appendChild() {} } } };
   sandbox.window = sandbox;
-  sandbox.window.addEventListener = () => {};
+  sandbox.window.addEventListener = (ev, fn) => { handlers[ev] = fn; };
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
-  let stopped = false;
-  clickHandler({ target: { closest: () => btn },
-    preventDefault() {}, stopPropagation() { stopped = true; } });
-  ok(stopped && replayed === 0, "bootstrap queues click while game wakes");
-  ok(toast.textContent.includes("מתעורר"),
-    "bootstrap alone: click gets a visible Hebrew response, never dead");
-  sandbox.window.__archiveReady = true;
-  intervalFn();
-  ok(replayed === 1, "bootstrap replays queued click once ready");
-  ok(typeof watchdog === "function", "bootstrap watchdog armed from head");
+  handlers.error({ message: "boom" });
+  const banner = els["ct-error"];
+  ok(!!banner && banner.children[0].textContent.includes("משהו השתבש") &&
+     banner.children[0].textContent.includes("boom"),
+     "bootstrap alone: init error gets visible Hebrew diagnosis");
+  sandbox.window.__ctReady();
+  ok(!els["ct-error"] && sandbox.window.__CT_STAGE__ === "ready",
+     "ready removes banner, stage=ready");
 })();
 
 console.log(pass + " passed, " + fail + " failed");

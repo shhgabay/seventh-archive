@@ -27,13 +27,23 @@
 ובחירת סיום אחת משתי דרכים טובות נותנת סוף אחר לכל דרך, עם שקע שמיני
 שמחכה לעונה שנייה.
 
-**איך משחקים:** הסדרה המלאה, פרקים 1–5, בגרסה 2.0.1 נבנתה מקומית
-ו**טרם נדחפה או פורסמה** — ממתינה לאישור שחר אחרי משחק. האתר החי:
-https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן, או את
-חבילת הצ׳אט של פרק 5.
-גרסת EXE לדסקטופ: `desktop/build_exe.bat` (ראו `desktop/README.md`),
-עם פרטי קובץ Windows (Version Info): תיאור, חברה ShaharWorlds, גרסה
-2.0.1, שם מוצר הארכיון השביעי וזכויות.
+**איך משחקים:** הסדרה המלאה, פרקים 1–5, גרסה 2.1.0. האתר החי:
+https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן,
+או את קובץ ה־EXE. הכפתור הגדול ״▶ המשך מאיפה שעצרנו״ ממשיך
+מההתקדמות השמורה ולעולם לא מוחק; משחק חדש הוא כפתור נפרד עם
+אישור וגיבוי לפני. מוזיקת הרקע כבויה כברירת מחדל (אפשר להדליק
+בהגדרות; צלילי המשחק נפרדים ממנה).
+גרסת EXE לדסקטופ מגרסה 2.1.0 היא קובץ אחד מוטמע: נפתח בלחיצה,
+בלי שרת, בלי פורט, בלי המתנה ובלי רענון, עובד לגמרי אופליין,
+והשמירה היא קובץ אמיתי ב־`%APPDATA%\SeventhArchive\saves\save.json`
+(עם גיבוי `save.json.bak` ומחוון ״נשמר לקובץ ✓״) ששורד סגירה
+ופתיחה גם בלי אינטרנט. שמירות ישנות מהגרסאות הקודמות מתמזגות
+אוטומטית בלי למחוק את הישנות. ב־EXE אין התחברות Google — היא
+רק באתר, ורק בלחיצה על כפתור ההתחברות (אין התחברות אוטומטית).
+בונים בלחיצה כפולה על `build.bat` בשורש המאגר (צריך רק Python 3
+עם "Add to PATH"); הקובץ יוצא ב־`dist\SeventhArchive.exe` עם
+פרטי קובץ Windows: תיאור, חברה, גרסה 2.1.0, שם מוצר וזכויות.
+פירוט: `desktop/README.md`.
 לכל פרק שישה אזורים — לשוניות למעלה, חצים, מפה (M) או החלקה בטאץ׳.
 בחירת פרק: כל חמשת הפרקים ניתנים למשחק (לפרקים 2–5 אפשר להתחיל גם ישר,
 עם תקציר והחפצים העוברים בתיק), עם סיכום סדרה: זמן כולל, סודות וחותמות.
@@ -64,9 +74,10 @@ https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן
 
 **קבצים:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
-(אופליין), `tools/make_icons.py` (אייקונים), `desktop/` (EXE),
+(אופליין), `tools/make_icons.py` (אייקונים), `build.bat` +
+`version_info.txt` + `desktop/main.py` (EXE אחד מוטמע, בלי שרת/פורט),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/episode5.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/episode5.test.js && node tests/publish.test.js && node tests/test_init_ready.js && python3 tests/test_desktop_save.py`).
 
 חלק מ־[העולמות של שחר](https://shaharworlds.win/).
 
@@ -101,13 +112,26 @@ they assemble one key with four memory teeth. The great clock turns
 forward, Grandfather wakes, and a choice between two good ways gives each
 way a different ending, with an eighth socket waiting for a second season.
 
-**How to play:** the complete series, episodes 1-5, at version 2.0.1 is
-built locally and **not yet pushed or deployed** — awaiting Shahar's
-approval after playing. Live site: https://seventh-archive.vercel.app .
-Open `index.html` in a browser, or the episode-5 chat bundle. Desktop EXE:
-`desktop/build_exe.bat` (see `desktop/README.md`), with Windows Version
-Info: description, CompanyName ShaharWorlds, version 2.0.1, ProductName
-הארכיון השביעי and LegalCopyright. Six zones per episode, via tabs,
+**How to play:** the complete series, episodes 1-5, version 2.1.0.
+Live site: https://seventh-archive.vercel.app . Open `index.html`
+in a browser, or the EXE file. The big "▶ Continue where we left
+off" button continues from saved progress and never wipes; new
+game is a separate confirmed button with a backup first.
+Background music is off by default (turn it on in Settings; game
+sounds are separate).
+Since 2.1.0 the desktop EXE is one embedded file: opens on click,
+no server, no port, no waiting, no refresh, fully offline, and
+the save is a real file in
+`%APPDATA%\SeventhArchive\saves\save.json` (with a `save.json.bak`
+backup and a "נשמר לקובץ ✓" indicator) that survives close/reopen
+fully offline. Older saves migrate in automatically without
+deleting the old ones. The EXE has no Google sign-in — that lives
+on the website only, and only on clicking the sign-in button
+(never automatic). Build by double-clicking `build.bat` at the
+repo root (only prerequisite: Python 3 with "Add to PATH"); the
+result is `dist\SeventhArchive.exe` with Windows file details:
+description, company, version 2.1.0, product name and copyright.
+Details: `desktop/README.md`. Six zones per episode, via tabs,
 arrows, the map (M), or touch swipe. Chapter select: all five episodes
 playable (episodes 2-5 also by direct start, with a recap and the carry
 items in your bag), with a series summary: total time, secrets and seals.
@@ -145,8 +169,9 @@ items in your bag), with a series summary: total time, secrets and seals.
 
 **Files:** `index.html`, `styles.css`, `game.js`, `save.js`, `sync.js`,
 `firebase-config.js`, `firestore.rules`, `manifest.webmanifest`, `sw.js`
-(offline), `tools/make_icons.py` (icons), `desktop/` (EXE),
+(offline), `tools/make_icons.py` (icons), `build.bat` +
+`version_info.txt` + `desktop/main.py` (one embedded EXE, no server/port),
 `vercel.json`, `portfolio-data.json`, `docs/`, `tests/`
-(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/episode5.test.js && node tests/publish.test.js`).
+(`node tests/episode1.test.js && node tests/episode2.test.js && node tests/episode3.test.js && node tests/episode4.test.js && node tests/episode5.test.js && node tests/publish.test.js && node tests/test_init_ready.js && python3 tests/test_desktop_save.py`).
 
 Part of [ShaharWorlds](https://shaharworlds.win/).

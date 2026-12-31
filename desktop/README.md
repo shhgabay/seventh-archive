@@ -1,35 +1,114 @@
-# הארכיון השביעי — גרסת דסקטופ (EXE) / Desktop version
+# הארכיון השביעי — גרסת דסקטופ (EXE) 🐘😎
 
-אותה אפליקציה בדיוק כמו באתר (גרסה 2.0.1, הסדרה המלאה — פרקים 1–5), ארוזה בקובץ EXE אחד ועובדת לגמרי
-אופליין. שמירות והגדרות נשמרות ב־`%APPDATA%\SeventhArchive\`, ושם גם
-`desktop.log` לאבחון. אם משהו לא עולה, מוצג דף שגיאה בעברית במקום
-חלון ריק.
+אותה אפליקציה בדיוק כמו באתר — אותו משחק, אותו עיצוב, אותן שמירות —
+בחלון משלה על המחשב, ועובדת **לגמרי בלי אינטרנט**. מגרסה 2.1.0
+ה־EXE הוא **קובץ אחד מוטמע**: נפתח בלחיצה, בלי שרת מקומי, בלי
+פורט, בלי המתנה ובלי רענון. אפשר להעתיק אותו לבדו לכל מקום.
 
-## בנייה (במחשב של שחר)
+## איך בונים את ה־EXE (לחיצה אחת)
 
-1. מוודאים ש־Python 3 מותקן ומסומן "Add python.exe to PATH".
-2. לחיצה כפולה על `build_exe.bat`.
-3. מחכים לסוף (החלון נשאר פתוח עם pause). ה־EXE מוכן ב־
-   `desktop/dist/SeventhArchive.exe`.
-4. לחיצה כפולה עליו — ומשחקים, גם בלי אינטרנט.
+**הדבר היחיד שצריך מראש:** Python 3 מותקן, עם הסימון
+"Add python.exe to PATH" בהתקנה (מ־https://www.python.org/downloads/).
 
-אם הבנייה נכשלה: צילום מסך של חלון הבנייה + `desktop.log`.
+1. לחיצה כפולה על `build.bat` בשורש המאגר.
+2. החלון יתקין את כלי הבנייה, ייצור את האייקונים ויבנה את ה־EXE,
+   ומראה כל שלב בעברית. זה לוקח כמה דקות בפעם הראשונה.
+3. בסוף תיפתח תיקיית `dist` עם `SeventhArchive.exe`. לחיצה כפולה עליו — ומשחקים.
 
-The exact same web app as the site (version 2.0.1, the complete series — episodes 1-5), bundled into one EXE, fully
-offline. Saves/settings persist in `%APPDATA%\SeventhArchive\`
-(`desktop.log` lives there too). Build: install Python 3 with
-"Add to PATH", double-click `build_exe.bat`, run
-`desktop/dist/SeventhArchive.exe`.
+אם משהו נכשל, החלון **לא** נסגר ולא מדפיס הצלחה: הוא נשאר פתוח
+עם הודעת שגיאה בעברית. צילום מסך שלו מספיק כדי לאבחן.
+
+## שמירה, המשך ומשחק חדש
+
+- השמירה היא קובץ אמיתי: `%APPDATA%\SeventhArchive\saves\save.json`,
+  עם גיבוי `save.json.bak`, כתיבה אטומית ומחוון ״נשמר לקובץ ✓״.
+  ההתקדמות שורדת סגירה ופתיחה גם בלי אינטרנט, והשמירה נכתבת
+  בכל פעולה וגם בסגירת החלון.
+- הכפתור הגדול ״▶ המשך מאיפה שעצרנו״ ממשיך מההתקדמות ולעולם
+  לא מוחק. משחק חדש הוא כפתור נפרד, עם אישור וגיבוי לפני.
+- שמירות ישנות מהגרסאות הקודמות מתמזגות אוטומטית לתוך הקובץ
+  החדש; הקבצים הישנים לא נמחקים.
+- מוזיקת הרקע כבויה כברירת מחדל; אפשר להדליק אותה בהגדרות.
+  צלילי המשחק נפרדים ממנה.
+- ב־EXE אין התחברות Google ואין התחברות אוטומטית: התחברות
+  לענן היא רק באתר, ורק בלחיצה על כפתור ההתחברות.
+- ל־EXE יש פרטי קובץ Windows מלאים (תיאור, חברה, גרסת קובץ
+  ומוצר 2.1.0, שם מוצר, זכויות) — נראים בריחוף עכבר ובמאפייני
+  הקובץ. מספר הגרסה מופיע גם במסך הפתיחה.
+- אם משהו נכשל בהפעלה, מוצגת הודעת אבחון בעברית מיד (לא חלון
+  ריק), וההתקדמות השמורה לא נמחקת. לוג: `%APPDATA%\SeventhArchive\logs\archive.log`.
+
+## בדיקה עצמית בלי לבנות
+
+```
+python desktop/main.py --selftest
+```
+
+בונה את המסמך המוטמע, בודק שמירה/מיגרציה ומדפיס דוח.
+
+הקובץ הישן `desktop/archive_desktop.py` נשאר במאגר כמזכרת מהשיטה הקודמת (שרת מקומי)
+ואינו בשימוש בבנייה הנוכחית; לא מוחקים אותו.
+
+חלק מ־[העולמות של שחר](https://shaharworlds.win/).
+
+---
+
+# The Seventh Archive — Desktop (EXE) 🐘😎
+
+The exact same app as the website — same game, same design, same
+saves — in its own window, working **fully offline**. Since 2.1.0
+the EXE is **one embedded file**: opens on click, no local server,
+no port, no waiting, no refresh. Copy it anywhere on its own.
+
+## Build the EXE (one click)
+
+**The only prerequisite:** Python 3 installed with
+"Add python.exe to PATH" ticked (https://www.python.org/downloads/).
+
+1. Double-click `build.bat` at the repo root.
+2. It installs the build tools, generates the icons and builds the
+   EXE, printing every step in Hebrew. First run takes a few minutes.
+3. The `dist` folder opens with `SeventhArchive.exe` inside. Double-click, play.
+
+If anything fails the window **stays open** and never prints
+success: it shows a Hebrew error message. A screenshot is enough
+to diagnose.
+
+## Saving, continue and new game
+
+- The save is a real file: `%APPDATA%\SeventhArchive\saves\save.json`,
+  with a `save.json.bak` backup, atomic writes and a
+  "נשמר לקובץ ✓" indicator. Progress survives close/reopen fully
+  offline; saving happens on every action and on window close.
+- The big "▶ Continue where we left off" button continues and
+  never wipes. New game is a separate button, with confirmation
+  and a backup first.
+- Older saves from previous versions migrate into the new file
+  automatically; the old files are never deleted.
+- Background music is off by default; turn it on in Settings.
+  Game sounds are separate from it.
+- The EXE has no Google sign-in and never signs in automatically:
+  cloud sign-in lives on the website only, and only on clicking
+  the sign-in button.
+- The EXE carries full Windows file details (description, company,
+  FileVersion/ProductVersion 2.1.0, product name, copyright),
+  visible on Explorer hover and in file properties. The version
+  stamp also shows on the start screen.
+- A startup failure shows an immediate Hebrew diagnosis (never a
+  blank window) and saved progress is not deleted. Log:
+  `%APPDATA%\SeventhArchive\logs\archive.log`.
+
+## Self-test without building
+
+```
+python desktop/main.py --selftest
+```
+
+Builds the embedded document, checks saving/migration, prints a
+report.
+
+The old `desktop/archive_desktop.py` file stays in the repo as a keepsake of the
+previous method (local server); the current build does not use
+it, and it is not deleted.
 
 Part of [ShaharWorlds](https://shaharworlds.win/).
-
-פרטי קובץ Windows (Version Info): הבנייה מייצרת `version_info.txt`
-מ־`archive_desktop.py` ומעבירה אותו ל־PyInstaller עם `--version-file`,
-כך שבריחוף עכבר ובמאפייני הקובץ מופיעים תיאור, חברה (ShaharWorlds),
-גרסת קובץ ומוצר 2.0.1, שם מוצר (הארכיון השביעי) וזכויות.
-
-Windows Version Info: the build generates `version_info.txt` from
-`archive_desktop.py` and passes it to PyInstaller with
-`--version-file`, so Explorer hover/properties show the description,
-CompanyName (ShaharWorlds), FileVersion/ProductVersion 2.0.1,
-ProductName (הארכיון השביעי) and LegalCopyright.

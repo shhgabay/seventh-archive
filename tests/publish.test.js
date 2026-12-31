@@ -11,7 +11,7 @@ function exists(p) { return fs.existsSync(path.join(root, p)); }
  "firestore.rules","manifest.webmanifest","sw.js","vercel.json",
  "portfolio-data.json","README.md","docs/PUBLISHING.md","docs/EXPANSION.md",
  "tools/make_icons.py","tools/build_chat_bundle.py",
- "desktop/archive_desktop.py","desktop/build_exe.bat","desktop/README.md",
+ "desktop/archive_desktop.py","desktop/main.py","desktop/build_exe.bat","desktop/README.md","version_info.txt","build.bat",
  ".gitignore",".vercelignore"].forEach(p => ok(exists(p), "exists " + p));
 ok(!exists("play-in-chat.html"), "chat bundle not in repo tree");
 ok(gameVersionEp2(), "ep2 in registry");
@@ -29,7 +29,7 @@ ok(index.includes('rel="manifest"'), "manifest linked");
 ok(index.includes("icons/icon-192.png"), "png favicon linked");
 ok(index.includes("data:image/svg+xml"), "svg favicon fallback");
 ok(index.includes("serviceWorker"), "sw registration present");
-ok(index.includes("v2.0.1"), "version stamp v2.0.1 visible");
+ok(index.includes("v2.1.0"), "version stamp v2.1.0 visible");
 ok(index.includes("מצפה הכוכבים"), "index mentions episode 3 observatory");
 ok(index.includes("חדר הילדים"), "index mentions episode 4 children room");
 ok(index.includes("החדר השביעי"), "index mentions episode 5 seventh room");
@@ -51,7 +51,7 @@ ok(manifest.lang === "he" && manifest.dir === "rtl", "manifest he rtl");
 ok(manifest.icons.length >= 3, "manifest icons");
 
 const sw = read("sw.js");
-ok(sw.includes("seventh-archive-v2.0.1"), "sw versioned cache v2.0.1");
+ok(sw.includes("seventh-archive-v2.1.0"), "sw versioned cache v2.1.0");
 ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
 
 const vercel = JSON.parse(read("vercel.json"));
@@ -66,9 +66,8 @@ ok(portfolio.projectUrl === "https://seventh-archive.vercel.app" &&
    portfolio.cloudSync === "enabled-pending-signin-verification",
    "portfolio real links, cloud pending sign-in verification");
 ok(portfolio.projectUrl3 === "https://shaharworlds.win/", "portfolio worlds link");
-ok(portfolio.version === "2.0.1" && portfolio.episode === 5 &&
-   portfolio.notes.includes("NOT yet pushed or deployed"),
-   "portfolio v2.0.1 complete series honest not-yet-published");
+ok(portfolio.version === "2.1.0" && portfolio.episode === 5,
+   "portfolio v2.1.0 complete series");
 
 const fbConfig = read("firebase-config.js");
 ok(fbConfig.includes('projectId: "seventh-archive-40218"') &&
@@ -88,52 +87,43 @@ ok(read("README.md").includes("seventh-archive.vercel.app"),
 const rules = read("firestore.rules");
 ok(/users\/\{uid\}/.test(rules) || rules.includes("request.auth"), "rules auth scoped");
 
-const bat = fs.readFileSync(path.join(root, "desktop/build_exe.bat"));
-ok(bat.includes(Buffer.from("\r\n")), "build_exe.bat CRLF");
+const bat = fs.readFileSync(path.join(root, "build.bat"));
+ok(bat.includes(Buffer.from("\r\n")) &&
+   !bat.toString("utf8").replace(/\r\n/g, "").includes("\n"),
+   "build.bat CRLF only");
 ok(bat.toString("utf8").includes("SeventhArchive"), "exe name");
 ok(bat.toString("utf8").includes("archive.ico"), "exe icon");
 ok(bat.toString("utf8").includes("--version-file version_info.txt") &&
-   bat.toString("utf8").includes("write_version_file"),
-  "exe build generates + passes Windows Version Info file");
+   bat.toString("utf8").includes("--onefile") &&
+   bat.toString("utf8").includes("desktop\\main.py"),
+  "exe build: onefile embedded + Windows Version Info file");
 
-const desk = read("desktop/archive_desktop.py");
-ok(desk.includes('VERSION = "2.0.1"'), "desktop version 2.0.1");
-ok(desk.includes('"CompanyName": "ShaharWorlds"') &&
-   desk.includes('"ProductName": "הארכיון השביעי"') &&
-   desk.includes('"FileVersion": VERSION') &&
-   desk.includes('"ProductVersion": VERSION') &&
-   desk.includes("LegalCopyright") && desk.includes("FileDescription") &&
-   desk.includes("write_version_file"),
-  "desktop Windows Version Info fields (ShaharWorlds 2.0.1)");
-/* generate the version file exactly as build_exe.bat does */
-const viPath = require("os").tmpdir() + "/seventh-archive-version_info.txt";
-require("child_process").execFileSync("python3", ["-c",
-  "import sys; sys.path.insert(0, 'desktop'); import archive_desktop; " +
-  "archive_desktop.write_version_file(sys.argv[1])", viPath], { cwd: root });
-const vi = fs.readFileSync(viPath, "utf8");
-ok(vi.includes("filevers=(2, 0, 1, 0)") && vi.includes("prodvers=(2, 0, 1, 0)") &&
-   vi.includes("CompanyName', u'ShaharWorlds'") &&
-   vi.includes("FileVersion', u'2.0.1'") &&
-   vi.includes("ProductVersion', u'2.0.1'") &&
-   vi.includes("ProductName', u'הארכיון השביעי'") &&
-   vi.includes("LegalCopyright") && vi.includes("FileDescription"),
-  "generated version_info.txt carries all Version Info strings");
+const desk = read("desktop/main.py");
+ok(desk.includes('VERSION = "2.1.0"'), "desktop version 2.1.0");
+const vi = read("version_info.txt");
+ok(vi.includes("CompanyName', 'Shahar Gabay / ShaharWorlds'") &&
+   vi.includes("ProductName', 'The Seventh Archive'") &&
+   vi.includes("FileVersion', '2.1.0'") &&
+   vi.includes("ProductVersion', '2.1.0'") &&
+   vi.includes("LegalCopyright") && vi.includes("FileDescription") &&
+   vi.includes("filevers=(2,1,0,0)"),
+  "version_info.txt carries all Version Info strings");
 ok(desk.includes("SeventhArchive"), "desktop data dir");
-ok(desk.includes("desktop.log"), "desktop log");
+ok(desk.includes("archive.log"), "desktop log");
 ok(desk.includes("--selftest"), "desktop selftest");
 
 const readme = read("README.md");
 ok(readme.includes("## עברית") && readme.includes("## English"), "bilingual README");
 ok(readme.includes("shaharworlds.win"), "README worlds link");
-ok(readme.includes("החדר השביעי") && readme.includes("2.0.1") &&
+ok(readme.includes("החדר השביעי") && readme.includes("2.1.0") &&
    readme.includes("episode5.test.js"),
-  "README he/en complete series v2.0.1 + ep5 tests");
+  "README he/en complete series v2.1.0 + ep5 tests");
 ok(read("save.js").includes("versioned save system (v6)") &&
    read("save.js").includes("v5-migration"),
   "save v6 with v5 migration preserving ep1-4");
 ok(read("tools/build_chat_bundle.py").includes('"ep5"'),
   "chat bundle tool supports ep5");
-ok(manifest.description.includes("2.0.1"), "manifest complete series 2.0.1");
+ok(manifest.description.includes("2.1.0"), "manifest complete series 2.1.0");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

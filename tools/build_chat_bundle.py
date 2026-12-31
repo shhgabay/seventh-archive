@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import pathlib
+import re
 
 here = pathlib.Path(__file__).resolve().parent.parent
 ap = argparse.ArgumentParser()
@@ -28,8 +29,10 @@ args = ap.parse_args()
 html = (here / "index.html").read_text(encoding="utf-8")
 css = (here / "styles.css").read_text(encoding="utf-8")
 
-html = html.replace(
-    '<link rel="stylesheet" href="styles.css">',
+html = re.sub(r'<link rel="stylesheet" href="styles\.css(\?[^"]*)?">',
+    lambda _m: "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
+    html, count=1) if False else html.replace(
+    '<link rel="stylesheet" href="styles.css?v=2.1.0">',
     "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
 )
 default_ep = (
@@ -40,14 +43,16 @@ shim = (
     "<script>" + default_ep + "window.__archiveStore={_d:{},"
     "getItem:function(k){return Object.prototype.hasOwnProperty.call(this._d,k)?this._d[k]:null;},"
     "setItem:function(k,v){this._d[k]=String(v);},"
-    "removeItem:function(k){delete this._d[k];}};</script>\n"
+    "removeItem:function(k){delete this._d[k];},key:function(i){return Object.keys(this._d)[i]||null;},get length(){return Object.keys(this._d).length;}};</script>\n"
 )
 scripts = ""
 for name in ("firebase-config.js", "save.js", "sync.js", "game.js"):
     js = (here / name).read_text(encoding="utf-8")
     js = js.replace("window.localStorage", "window.__archiveStore")
+    js = js.replace("global.localStorage", "window.__archiveStore")
     scripts += "<script>\n" + js + "\n</script>\n"
-    html = html.replace(f'<script src="{name}"></script>\n', "")
+    html = re.sub(r'<script src="' + re.escape(name) +
+                  r'(\?[^"]*)?"></script>\n?', "", html)
 html = html.replace("</body>", shim + scripts + "</body>")
 
 assert "localStorage" not in html, "bundle must not contain the storage string"
@@ -62,15 +67,15 @@ if args.episode == "ep2":
 if args.episode == "ep3":
     assert "__archiveDefaultEpisode='ep3'" in html, "ep3 bundle must start at ep3"
     assert "מצפה הכוכבים" in html
-    assert "v2.0.1" in html
+    assert "v2.1.0" in html
 if args.episode == "ep4":
     assert "__archiveDefaultEpisode='ep4'" in html, "ep4 bundle must start at ep4"
     assert "חדר הילדים" in html
-    assert "v2.0.1" in html
+    assert "v2.1.0" in html
 if args.episode == "ep5":
     assert "__archiveDefaultEpisode='ep5'" in html, "ep5 bundle must start at ep5"
     assert "החדר השביעי" in html
-    assert "v2.0.1" in html
+    assert "v2.1.0" in html
 assert len(html.encode("utf-8")) < 1024 * 1024, "bundle over 1MB"
 
 out = pathlib.Path(args.out) if args.out else here / "play-in-chat.html"

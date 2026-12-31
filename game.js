@@ -1,5 +1,6 @@
 "use strict";
-/* הארכיון השביעי — הסדרה המלאה (v2.0.1): פרק 1 חדר השען, פרק 2 קרון
+try { if (window.__ctStage) window.__ctStage("app-start"); } catch (e) {}
+/* הארכיון השביעי — הסדרה המלאה (v2.1.0): פרק 1 חדר השען, פרק 2 קרון
    הרכבת של חצות, פרק 3 מצפה הכוכבים, פרק 4 חדר הילדים, פרק 5 החדר
    השביעי — סיום שבו כל החפצים העוברים מרכיבים מפתח אחד, סבא אליהו
    משתחרר, ובחירת סיום אחת משתי דרכים טובות פותחת שקע שמיני.
@@ -438,7 +439,7 @@ he: { dir: "rtl", title: "הארכיון השביעי", room: "פרק 1 · חד�
   playEp: "לשחק", bestTime: "הזמן המיטבי: ",
   controls: "עכבר או טאץ׳ לבחינה · חצים ו־Tab לניווט · Enter אישור · Esc חזרה · I תיק · J יומן · H רמז · M מפה · ג׳ויסטיק: D-pad/סטיק, A אישור, B חזרה, X תיק, Y יומן, Start הגדרות",
   journalTitle: "יומן השומר", settingsTitle: "הגדרות", mapTitle: "מפת החדר",
-  lang: "שפה / Language", sound: "צליל ומוזיקה", assist: "סימון נצנוץ לנקודות עניין",
+  lang: "שפה / Language", sound: "צלילי משחק", music: "מוזיקת רקע שקטה (כבויה כברירת מחדל)", assist: "סימון נצנוץ לנקודות עניין",
   motion: "הפחתת תנועה", difficulty: "רמת קושי", textSize: "גודל טקסט",
   diffNames: { assist: "עזרה לילדים 🐱", normal: "רגיל", challenge: "אתגר" },
   textNames: ["רגיל", "גדול"], slots: "מקומות שמירה (לחיצה = טעינה)",
@@ -641,7 +642,7 @@ en: { dir: "ltr", title: "The Seventh Archive", room: "Episode 1 · The Clockmak
   playEp: "Play", bestTime: "Best time: ",
   controls: "Mouse or touch to examine · Arrows and Tab to navigate · Enter confirm · Esc back · I bag · J journal · H hint · M map · Gamepad: D-pad/stick, A confirm, B back, X bag, Y journal, Start settings",
   journalTitle: "Keeper's Journal", settingsTitle: "Settings", mapTitle: "Room Map",
-  lang: "Language / שפה", sound: "Sound and music", assist: "Sparkle markers on hotspots",
+  lang: "Language / שפה", sound: "Game sounds", music: "Quiet background music (off by default)", assist: "Sparkle markers on hotspots",
   motion: "Reduce motion", difficulty: "Difficulty", textSize: "Text size",
   diffNames: { assist: "Kids' assist 🐱", normal: "Normal", challenge: "Challenge" },
   textNames: ["Normal", "Large"], slots: "Save slots (tap to load)",
@@ -2049,9 +2050,9 @@ he: {
     colourNames: { gold: "זהב ★", blue: "כחול ●", rose: "ורוד ▲", green: "ירוק ■" },
     creditsLabel: "⭐ קרדיטים",
     creditsTitle: "קרדיטים — הארכיון השביעי",
-    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.0.1.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
+    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.1.0.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
     seriesLine: function (done, total) {
-      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.0.1"; },
+      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.1.0"; },
     totals: function (time, secrets, seals, done) {
       return "סיכום הסדרה — זמן כולל: " + time + " · סודות: " + secrets +
         " · חותמות: " + seals + "/7 · פרקים שהושלמו: " + done + "/5"; },
@@ -2239,9 +2240,9 @@ en: {
     colourNames: { gold: "Gold ★", blue: "Blue ●", rose: "Rose ▲", green: "Green ■" },
     creditsLabel: "⭐ Credits",
     creditsTitle: "Credits — The Seventh Archive",
-    creditsText: "The Seventh Archive — the complete five-episode series, version 2.0.1.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
+    creditsText: "The Seventh Archive — the complete five-episode series, version 2.1.0.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
     seriesLine: function (done, total) {
-      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.0.1"; },
+      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.1.0"; },
     totals: function (time, secrets, seals, done) {
       return "Series totals — total time: " + time + " · secrets: " + secrets +
         " · seals: " + seals + "/7 · episodes completed: " + done + "/5"; },
@@ -2313,7 +2314,7 @@ en: {
 
 /* ================= state ================= */
 function defaultSettings() {
-  return { lang: "he", sound: true, sparkles: true, motion: false,
+  return { lang: "he", sound: true, music: false, sparkles: true, motion: false,
            difficulty: "normal", textLarge: false };
 }
 function freshState(episode) {
@@ -2420,6 +2421,7 @@ var slot = 1, loadSource = "empty", hadSave = false;
 })();
 function t() { return T[S.settings.lang]; }
 function $(id) { return document.getElementById(id); }
+function bind(id, ev, fn) { var e = $(id); if (e) e.addEventListener(ev, fn); }
 function save() {
   S.version = 6;
   stashProgress();
@@ -2429,7 +2431,9 @@ function save() {
   try { window.ArchiveSync.enqueueSave(slot, S); } catch (e) {}
   try {
     var ind = $("savedIndicator");
-    if (ind && okSave) {
+    if (ind && okSave && window.__CT_DESKTOP__) {
+      ind.textContent = "שומר לקובץ…";
+    } else if (ind && okSave) {
       var d = new Date(S.updatedAt);
       ind.textContent = t().savedAt + " " +
         ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
@@ -2662,38 +2666,55 @@ function seventhTick(now) {
 var lastClackAt = 0;
 var lastStarChimeAt = 0;
 function observatoryChime(now) {
-  if (S.episode !== "ep3" || !S.started || !S.settings.sound) return;
+  if (S.episode !== "ep3" || !S.started || !S.settings.sound || !S.settings.music) return;
   if (now - lastStarChimeAt < 7000) return;
   lastStarChimeAt = now;
   tone([784, 587, 659, 880][Math.floor(now / 7000) % 4], 2.2, "sine", 0.022);
 }
 var lastLullabyAt = 0;
-function lullabyAmbient(now) {
-  if (S.episode !== "ep4" || !S.started || !S.settings.sound) return;
+function seasonAmbient(now) {
+  if (S.episode !== "ep4" || !S.started || !S.settings.sound || !S.settings.music) return;
   if (now - lastLullabyAt < 11000) return;
   lastLullabyAt = now;
   tone(MELODY_COLOURS[Math.floor(now / 11000) % 4].freq, 2.4, "sine", 0.02);
 }
 function trainClack(now) {
-  if (S.episode !== "ep2" || !S.started || !S.settings.sound) return;
+  if (S.episode !== "ep2" || !S.started || !S.settings.sound || !S.settings.music) return;
   if (now - lastClackAt < 2600) return;
   lastClackAt = now;
   [0, 170, 560, 730].forEach(function (w) {
     setTimeout(function () { noiseBurst(0.045, 0.028, 850); }, w);
   });
 }
+function stopPad() {
+  if (!padNodes) return;
+  try {
+    padNodes.os.forEach(function (o) { o.stop(); });
+    padNodes.g.disconnect();
+  } catch (e) {}
+  padNodes = null;
+}
 function startPad() {
+  /* Background music is OFF by default (Shahar, 28 Dec 2026: the
+     ambient pad was annoying noise). Only the settings toggle,
+     explicitly turned on by the player, starts it. */
+  if (!S.settings.sound || !S.settings.music) return;
   var ac = audio(); if (!ac || padNodes) return;
-  var g = ac.createGain(); g.gain.value = 0.016; g.connect(ac.destination);
+  var flt = ac.createBiquadFilter(); flt.type = "lowpass";
+  flt.frequency.value = 420; flt.connect(ac.destination);
+  var g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0045, ac.currentTime + 2.5);
+  g.connect(flt);
   var chord = S.episode === "ep5" ? [196, 262, 330, 392] :
     S.episode === "ep4" ? [262, 330, 392, 494] :
     S.episode === "ep3" ? [147, 220, 262, 349] :
     S.episode === "ep2" ? [174, 220, 262, 330] : [196, 247, 294];
   var os = chord.map(function (f) {
-    var o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = f;
+    var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = f;
     o.connect(g); o.start(); return o;
   });
-  padNodes = { g: g, os: os };
+  padNodes = { g: g, os: os, flt: flt };
 }
 var capTimer = null;
 function caption(txt) {
@@ -4531,7 +4552,11 @@ function refreshUI() {
     (epText(startEpisodeId()) ? epText(startEpisodeId()).startText : L.startText);
   $("btnInventory").textContent = L.inv; $("btnJournal").textContent = L.journal;
   $("btnHint").textContent = L.hint; $("btnMap").textContent = L.map;
-  $("btnSettings").textContent = L.settings; $("btnRestart").textContent = L.restart;
+  $("btnRestart").textContent = L.restart;
+  if ($("btnFullscreen")) $("btnFullscreen").textContent =
+    S.settings.lang === "he" ? "⛶ מסך מלא" : "⛶ Fullscreen";
+  if ($("btnSound")) $("btnSound").textContent =
+    (S.settings.sound ? "🔊 " : "🔇 ") + (S.settings.lang === "he" ? "צליל" : "Sound");
   $("btnBack").textContent = L.back;
   $("startTitle").textContent = L.startTitle;
   $("startText").textContent = epText(startEpisodeId()) ?
@@ -4562,6 +4587,7 @@ function refreshUI() {
   $("settingsTitle").textContent = L.settingsTitle;
   $("mapTitle").textContent = L.mapTitle;
   $("lblLang").textContent = L.lang; $("lblSound").textContent = L.sound;
+  if ($("lblMusic")) $("lblMusic").textContent = L.music;
   $("lblAssist").textContent = L.assist; $("lblMotion").textContent = L.motion;
   $("lblDifficulty").textContent = L.difficulty; $("lblTextSize").textContent = L.textSize;
   $("lblSlots").textContent = L.slots;
@@ -4571,14 +4597,20 @@ function refreshUI() {
   $("btnDifficulty").textContent = L.diffNames[S.settings.difficulty];
   $("btnTextSize").textContent = L.textNames[S.settings.textLarge ? 1 : 0];
   $("chkSound").checked = S.settings.sound;
+  if ($("chkMusic")) $("chkMusic").checked = !!S.settings.music;
   $("chkAssist").checked = S.settings.sparkles;
   $("chkMotion").checked = S.settings.motion;
   $("lblSync").textContent = L.syncLabel;
   $("btnSync").textContent = (window.ArchiveSync && window.ArchiveSync.isSignedIn())
     ? L.signOut : L.signIn;
-  $("btnSync").disabled = !(window.ArchiveSync && window.ArchiveSync.isConfigured());
-  $("syncStatus").textContent = window.ArchiveSync
-    ? window.ArchiveSync.statusLabel(S.settings.lang) : "";
+  $("btnSync").disabled = !!window.__CT_DESKTOP__ ||
+    !(window.ArchiveSync && window.ArchiveSync.isConfigured());
+  $("syncStatus").textContent = window.__CT_DESKTOP__
+    ? (S.settings.lang === "he"
+        ? "בגרסת המחשב ההתקדמות נשמרת בקובץ במחשב, גם בלי אינטרנט. התחברות Google זמינה באתר."
+        : "On desktop, progress is saved to a file on this computer, fully offline. Google sign-in is available on the website.")
+    : window.ArchiveSync
+      ? window.ArchiveSync.statusLabel(S.settings.lang) : "";
   $("codeTitle").textContent = codeMode === "rhythm" ? L.ep5.codeTitle :
     codeMode === "drawing" ? L.ep4.codeTitle :
     codeMode === "letters" ? L.ep3.codeTitle :
@@ -4751,7 +4783,15 @@ function closePanels() {
 function anyPanelOpen() {
   return PANELS.some(function (id) { return !$(id).classList.contains("hidden"); });
 }
+function backupBeforeReset(reason) {
+  try {
+    var raw = window.ArchiveSave._rawGet("seventh-archive:v2:slot" + slot);
+    if (raw) window.ArchiveSave._rawSet(
+      "seventh-archive:v2:backup:" + reason + ":" + Date.now(), raw);
+  } catch (e) {}
+}
 function restart() {
+  backupBeforeReset("pre-restart");
   /* replay current episode only; the other episode snapshot survives */
   var settings = S.settings, progress = S.progress || {}, episode = S.episode;
   S = freshState(episode); S.settings = settings; S.progress = progress;
@@ -4814,6 +4854,7 @@ function begin(cont) {
   if (cont === "new") {
     if (hasProgress() && typeof confirm === "function" &&
         !confirm(t().newGameConfirm)) return;
+    backupBeforeReset("pre-new-game");
     beginEpisode(startEpisodeId(), true);
     return;
   }
@@ -8217,8 +8258,12 @@ $("btnInventory").addEventListener("click", function () {
   var f = document.querySelector ? document.querySelector(".invItem") : null;
   if (f && f.focus) f.focus();
 });
-$("btnRestart").addEventListener("click", restart);
-$("btnEpisodes").addEventListener("click", function () { openPanel("episodesPanel"); });
+$("btnRestart").addEventListener("click", function () {
+  if (S.started && typeof confirm === "function" &&
+      !confirm(t().newGameConfirm)) return;
+  restart();
+});
+bind("btnEpisodes", "click", function () { openPanel("episodesPanel"); });
 $("btnCredits").addEventListener("click", function () { openPanel("creditsPanel"); });
 $("btnChoiceKeeper").addEventListener("click", function () { chooseEnding("keeper"); });
 $("btnChoiceHome").addEventListener("click", function () { chooseEnding("home"); });
@@ -8269,7 +8314,25 @@ $("btnTextSize").addEventListener("click", function () {
 });
 $("chkSound").addEventListener("change", function (e) {
   S.settings.sound = e.target.checked; save();
-  if (S.settings.sound) { audio(); startPad(); }
+  if (S.settings.sound) { audio(); startPad(); } else stopPad();
+});
+bind("btnFullscreen", "click", function () {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen)
+      document.documentElement.requestFullscreen();
+  } catch (e) {}
+});
+bind("btnSound", "click", function () {
+  S.settings.sound = !S.settings.sound; save(); refreshUI();
+  if (S.settings.sound) { audio(); startPad(); } else stopPad();
+});
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) stopPad();
+});
+if ($("chkMusic")) $("chkMusic").addEventListener("change", function (e) {
+  S.settings.music = e.target.checked; save();
+  if (S.settings.music) { audio(); startPad(); } else stopPad();
 });
 $("chkAssist").addEventListener("change", function (e) {
   S.settings.sparkles = e.target.checked; save(); refreshUI();
@@ -8277,7 +8340,7 @@ $("chkAssist").addEventListener("change", function (e) {
 $("chkMotion").addEventListener("change", function (e) {
   S.settings.motion = e.target.checked; save(); refreshUI();
 });
-$("btnStart").addEventListener("click", function () { begin(false); });
+bind("btnStart", "click", function () { begin(false); });
 $("btnContinue").addEventListener("click", function () { begin("new"); });
 $("btnFreeRoam").addEventListener("click", function () {
   $("completeScreen").classList.add("hidden"); toast(objective());
@@ -8507,7 +8570,7 @@ function frame(now) {
     if (lastTickSecond) S.playSeconds++;
     lastTickSecond = now;
   }
-  pollPad(now); trainClack(now); observatoryChime(now); lullabyAmbient(now);
+  pollPad(now); trainClack(now); observatoryChime(now); seasonAmbient(now);
   seventhTick(now);
   try { drawScene(now); drawErrors = 0; }
   catch (e) {
@@ -8557,6 +8620,8 @@ $("btnSync").addEventListener("click", function () {
 
 /* ================= init ================= */
 if (hadSave) $("btnContinue").classList.remove("hidden");
+window.__archiveReady = true;
+try { if (window.__ctReady) window.__ctReady(); } catch (e) {}
 catLead(); catPos = { x: catTarget.x, y: catTarget.y };
 requestAnimationFrame(frame);
 try { refreshUI(); } catch (e) { drawFallbackScene(); }

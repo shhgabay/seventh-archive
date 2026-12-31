@@ -11,3 +11,4 @@ firestore.rules
 .gitignore
 .vercelignore
 # tools/ is NOT ignored: the build command runs tools/make_icons.py.
+version_info.txt

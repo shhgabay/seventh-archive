@@ -1,29 +1,91 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
+<script>
+/* Bootstrap FIRST (v2.1.0): diagnostics before any app script.
+   Hebrew error banner with version+stage immediately on failure,
+   watchdog if the game never signals ready, never a silent window.
+   Desktop flag is flipped to true only inside the embedded EXE. */
+(function(){
+"use strict";
+window.__CT_VERSION__="2.1.0";
+window.__CT_DESKTOP__=/*__CT_DESKTOP__*/false;
+window.__CT_STAGE__="bootstrap";
+window.__CT_APP_STARTED__=false;
+window.__ctStage=function(s){window.__CT_STAGE__=s;};
+window.__ctShowError=function(msg){
+  try{
+    var old=document.getElementById("ct-error"); if(old)old.remove();
+    var d=document.createElement("div"); d.id="ct-error"; d.setAttribute("role","alert");
+    d.style.cssText="position:fixed;inset-inline:16px;top:16px;z-index:99999;background:#1a1207;color:#fff3d6;border:2px solid #e5a93b;border-radius:12px;padding:14px 16px;font-family:'Segoe UI',Arial,sans-serif;direction:rtl;text-align:right;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-text-fill-color:#fff3d6";
+    var t=document.createElement("div");
+    t.textContent="משהו השתבש בטעינת הארכיון השביעי (גרסה "+window.__CT_VERSION__+", שלב: "+window.__CT_STAGE__+"). "+String(msg||"")+" ההתקדמות השמורה לא נמחקה.";
+    var b=document.createElement("button"); b.type="button"; b.textContent="נסה שוב";
+    b.style.cssText="margin-top:10px;background:#e5a93b;color:#111;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;min-height:44px";
+    b.addEventListener("click",function(){location.reload();});
+    d.appendChild(t); d.appendChild(b);
+    (document.body||document.documentElement).appendChild(d);
+  }catch(e){}
+};
+window.addEventListener("error",function(e){
+  if(!window.__CT_APP_STARTED__)window.__ctShowError((e&&e.message)||"שגיאת סקריפט");
+});
+window.addEventListener("unhandledrejection",function(e){
+  if(!window.__CT_APP_STARTED__)window.__ctShowError("שגיאה בטעינה: "+String((e&&e.reason&&e.reason.message)||(e&&e.reason)||"סיבה לא ידועה"));
+});
+window.__ctReady=function(){
+  window.__CT_APP_STARTED__=true;
+  window.__ctStage("ready");
+  var old=document.getElementById("ct-error"); if(old)old.remove();
+};
+window.__ctIndicator=function(text){
+  try{
+    var el=document.getElementById("savedIndicator");
+    if(el){el.textContent=text; el.classList.remove("hidden");}
+  }catch(e){}
+};
+document.addEventListener("click",function(e){
+  var a=e.target&&e.target.closest?e.target.closest('a[href^="https://"]'):null;
+  if(a&&window.__CT_DESKTOP__&&window.pywebview&&window.pywebview.api&&window.pywebview.api.open_external){
+    e.preventDefault();
+    window.pywebview.api.open_external(a.href).catch(function(){});
+  }
+});
+document.addEventListener("DOMContentLoaded",function(){
+  if(!window.__CT_APP_STARTED__)window.__ctStage("dom-ready");
+  setTimeout(function(){
+    if(!window.__CT_APP_STARTED__)window.__ctShowError("המשחק לא סיים להיטען. אפשר לנסות שוב.");
+  },8000);
+});
+})();
+</script>
+<!--__CT_PRELOAD__-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>הארכיון השביעי — הסדרה המלאה · פרק 5: החדר השביעי</title>
-<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה מלאה בחמישה פרקים לילדים ולמבוגרים, גרסה 2.0.1. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים. פרק 5: החדר השביעי — סבא, השעון הגדול שהולך אחורה, ובחירת סיום.">
+<meta name="description" content="הארכיון השביעי — סדרת חדרי בריחה מלאה בחמישה פרקים לילדים ולמבוגרים, גרסה 2.1.0. פרק 1: חדר השען. פרק 2: קרון הרכבת של חצות. פרק 3: מצפה הכוכבים. פרק 4: חדר הילדים. פרק 5: החדר השביעי — סבא, השעון הגדול שהולך אחורה, ובחירת סיום.">
 <meta name="theme-color" content="#2b1a4d">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%232b1e12'/%3E%3Ccircle cx='50' cy='58' r='30' fill='%237a2e2e'/%3E%3Ctext x='50' y='70' font-size='34' text-anchor='middle' fill='%23ffd166' font-family='serif'%3EVII%3C/text%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2.1.0">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
-    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle"></strong><small id="roomName"></small></div></div>
-    <div id="objectiveBox"><span id="objectiveLabel"></span><span id="objectiveText"></span></div>
+    <div id="brand"><span id="brandMark">🗝️</span><div><strong id="gameTitle">הארכיון השביעי</strong><small id="roomName">פרק 1 · חדר השען</small></div></div>
+    <div id="objectiveBox"><span id="objectiveLabel">המטרה:</span><span id="objectiveText">להיכנס לארכיון ולהשלים את הרגע הקפוא</span></div>
     <nav id="topButtons">
-      <button id="btnInventory" type="button"></button>
-      <button id="btnJournal" type="button"></button>
-      <button id="btnHint" type="button"></button>
-      <button id="btnMap" type="button"></button>
-      <button id="btnSettings" type="button"></button>
-      <button id="btnRestart" type="button"></button>
+      <button id="btnInventory" type="button">🎒 תיק</button>
+      <button id="btnJournal" type="button">📓 יומן</button>
+      <button id="btnHint" type="button">💡 רמז</button>
+      <button id="btnMap" type="button">🗺️ מפה</button>
+      <button id="btnSound" type="button">🔊 צליל</button>
+      <button id="btnSettings" type="button">⚙️ הגדרות</button>
+      <button id="btnRestart" type="button">↻ התחלה מחדש</button>
+      <button id="btnFullscreen" type="button">⛶ מסך מלא</button>
     </nav>
   </header>
   <nav id="zoneBar" aria-label="zones"></nav>
@@ -39,11 +101,11 @@
     <section id="startScreen" class="overlay">
       <div class="panel startPanel">
         <div class="sealMark">VII</div>
-        <h1 id="startTitle"></h1>
-        <p id="startText"></p>
-        <button id="btnStart" type="button" class="primary"></button>
-        <button id="btnContinue" type="button" class="secondary hidden"></button>
-        <button id="btnEpisodes" type="button" class="secondary"></button>
+        <h1 id="startTitle">הארכיון השביעי</h1>
+        <p id="startText">מתחת לעיר שוכן ארכיון של חדרים שנעלמו מהזמן. מצאו מה סבא השאיר כאן, והשלימו את הרגע הקפוא.</p>
+        <button id="btnStart" type="button" class="primary">▶ המשך מאיפה שעצרנו</button>
+        <button id="btnContinue" type="button" class="secondary hidden">משחק חדש</button>
+        <button id="btnEpisodes" type="button" class="secondary">🚪 פרקי הסדרה</button>
         <button id="btnCredits" type="button" class="secondary"></button>
         <p id="startSeriesLine" class="controlsNote"></p>
         <p class="controlsNote" id="controlsNote"></p>
@@ -55,7 +117,13 @@
       <div class="panel">
         <h2 id="episodesTitle"></h2>
         <p id="episodesSummary"></p>
-        <div id="episodeList"></div>
+        <div id="episodeList">
+          <div class="episodeRow"><div><b>פרק 1 · חדר השען</b></div></div>
+          <div class="episodeRow"><div><b>פרק 2 · קרון הרכבת של חצות</b></div></div>
+          <div class="episodeRow"><div><b>פרק 3 · מצפה הכוכבים</b></div></div>
+          <div class="episodeRow"><div><b>פרק 4 · חדר הילדים</b></div></div>
+          <div class="episodeRow"><div><b>פרק 5 · החדר השביעי</b></div></div>
+        </div>
         <button class="closePanel primary" type="button" data-close="episodesPanel"></button>
       </div>
     </section>
@@ -89,7 +157,8 @@
         <h2 id="settingsTitle"></h2>
         <label class="row"><span id="lblLang"></span><button id="btnLang" type="button" class="secondary"></button></label>
         <label class="row"><span id="lblDifficulty"></span><button id="btnDifficulty" type="button" class="secondary"></button></label>
-        <label class="row"><span id="lblSound"></span><input id="chkSound" type="checkbox"></label>
+        <label class="row"><span id="lblSound">צלילי משחק</span><input id="chkSound" type="checkbox"></label>
+        <label class="row"><span id="lblMusic">מוזיקת רקע שקטה (כבויה כברירת מחדל)</span><input id="chkMusic" type="checkbox"></label>
         <label class="row"><span id="lblAssist"></span><input id="chkAssist" type="checkbox"></label>
         <label class="row"><span id="lblMotion"></span><input id="chkMotion" type="checkbox"></label>
         <label class="row"><span id="lblTextSize"></span><button id="btnTextSize" type="button" class="secondary"></button></label>
@@ -178,14 +247,14 @@
     <div id="inventoryBar" aria-label="inventory"></div>
     <div id="selectedInfo"></div>
     <span id="savedIndicator" role="status"></span>
-    <span id="versionStamp">v2.0.1</span>
+    <span id="versionStamp">v2.1.0</span>
     <a id="footerLink" href="https://shaharworlds.win/" target="_blank" rel="noopener">◆ shaharworlds.win</a>
   </footer>
 </div>
-<script src="firebase-config.js"></script>
-<script src="save.js"></script>
-<script src="sync.js"></script>
-<script src="game.js"></script>
+<script src="firebase-config.js?v=2.1.0"></script>
+<script src="save.js?v=2.1.0"></script>
+<script src="sync.js?v=2.1.0"></script>
+<script src="game.js?v=2.1.0"></script>
 <script>
 /* PWA offline shell: only on the hosted site (http/https), never file:// */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
