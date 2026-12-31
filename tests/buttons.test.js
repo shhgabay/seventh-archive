@@ -27,7 +27,7 @@ const game = fs.readFileSync(root + "game.js", "utf8");
 const css = fs.readFileSync(root + "styles.css", "utf8");
 const sync = fs.readFileSync(root + "sync.js", "utf8");
 
-/* ---------- static guards (v2.1.0 simple embedded EXE) ---------- */
+/* ---------- static guards (v2.1.1 simple embedded EXE) ---------- */
 ok(index.includes("__ctReady") && index.includes("__CT_STAGE__"),
   "bootstrap: stage + ready flag, diagnostics from head");
 ok(index.indexOf("Bootstrap FIRST") < index.indexOf('src="game.js') &&
@@ -71,8 +71,8 @@ ok(css.includes("touch-action:manipulation") &&
    css.includes("#toast{pointer-events:none") &&
    css.includes("#caption{pointer-events:none"),
   "buttons: touch-action + no selection drag; toast/caption never block");
-ok(index.includes("v2.1.0") && index.includes("https://shaharworlds.win/"),
-  "version 2.1.0 + ShaharWorlds link");
+ok(index.includes("v2.1.1") && index.includes("https://shaharworlds.win/"),
+  "version 2.1.1 + ShaharWorlds link");
 
 /* ---------- functional world (same shim style as episode tests) ---------- */
 function makeEl(tag) {

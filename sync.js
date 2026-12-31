@@ -177,7 +177,7 @@
     return sdkPromise;
   }
 
-  /* No automatic sign-in (v2.1.0): the Firebase SDK loads and auth
+  /* No automatic sign-in (v2.1.1): the Firebase SDK loads and auth
      starts only after the player clicks sign-in on the web, or when
      returning from that click's Google redirect (auth-pending flag).
      In the desktop EXE there is no SDK/network sign-in at all; the

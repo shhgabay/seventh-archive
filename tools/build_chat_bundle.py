@@ -32,7 +32,7 @@ css = (here / "styles.css").read_text(encoding="utf-8")
 html = re.sub(r'<link rel="stylesheet" href="styles\.css(\?[^"]*)?">',
     lambda _m: "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
     html, count=1) if False else html.replace(
-    '<link rel="stylesheet" href="styles.css?v=2.1.0">',
+    '<link rel="stylesheet" href="styles.css?v=2.1.1">',
     "<style>html,body{height:640px;overflow:auto}\n" + css + "</style>",
 )
 default_ep = (
@@ -67,15 +67,15 @@ if args.episode == "ep2":
 if args.episode == "ep3":
     assert "__archiveDefaultEpisode='ep3'" in html, "ep3 bundle must start at ep3"
     assert "מצפה הכוכבים" in html
-    assert "v2.1.0" in html
+    assert "v2.1.1" in html
 if args.episode == "ep4":
     assert "__archiveDefaultEpisode='ep4'" in html, "ep4 bundle must start at ep4"
     assert "חדר הילדים" in html
-    assert "v2.1.0" in html
+    assert "v2.1.1" in html
 if args.episode == "ep5":
     assert "__archiveDefaultEpisode='ep5'" in html, "ep5 bundle must start at ep5"
     assert "החדר השביעי" in html
-    assert "v2.1.0" in html
+    assert "v2.1.1" in html
 assert len(html.encode("utf-8")) < 1024 * 1024, "bundle over 1MB"
 
 out = pathlib.Path(args.out) if args.out else here / "play-in-chat.html"

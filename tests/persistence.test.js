@@ -180,7 +180,7 @@ const desk = fs.readFileSync(__dirname+"/../desktop/main.py","utf8");
 ok(desk.includes("build_embedded_html") && desk.includes("save.json") &&
    desk.includes("os.replace") && !desk.includes("http.server"),
    "desktop: embedded app, atomic save file in %APPDATA%, no server/port");
-ok(desk.includes('VERSION = "2.1.0"'), "desktop version 2.1.0");
+ok(desk.includes('VERSION = "2.1.1"'), "desktop version 2.1.1");
 const gameSrc2 = fs.readFileSync(__dirname+"/../game.js","utf8");
 ok(gameSrc2.includes("beforeunload") && gameSrc2.includes("pagehide") &&
    gameSrc2.includes("visibilitychange"),

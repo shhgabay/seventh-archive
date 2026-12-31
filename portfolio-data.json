@@ -1,16 +1,16 @@
 {
   "category": "games",
   "cloudSync": "enabled-pending-signin-verification",
-  "description": "סדרת חדרי בריחה מלאה בחמישה פרקים לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, שעונית החתולה, ופרק סיום שבו כל החפצים העוברים מרכיבים מפתח אחד וסבא אליהו משתחרר. גרסה 2.1.0: EXE אחד מוטמע לדסקטופ (בלי שרת/פורט), שמירה לקובץ ששורדת סגירה ופתיחה אופליין, מוזיקת רקע כבויה כברירת מחדל.",
-  "descriptionEn": "The complete five-episode escape-room series for kids and adults: an archive of rooms lost from time, seven seals, Shaonit the cat, and a finale where every carry item assembles one key and Grandfather Eliyahu is freed. Version 2.1.0: one embedded desktop EXE (no server/port), file save that survives offline close/reopen, background music off by default.",
+  "description": "סדרת חדרי בריחה מלאה בחמישה פרקים לילדים ולמבוגרים: ארכיון של חדרים שנעלמו מהזמן, שבעה חותמות, שעונית החתולה, ופרק סיום שבו כל החפצים העוברים מרכיבים מפתח אחד וסבא אליהו משתחרר. גרסה 2.1.1: EXE אחד מוטמע לדסקטופ (בלי שרת/פורט), שמירה לקובץ ששורדת סגירה ופתיחה אופליין, מוזיקת רקע כבויה כברירת מחדל.",
+  "descriptionEn": "The complete five-episode escape-room series for kids and adults: an archive of rooms lost from time, seven seals, Shaonit the cat, and a finale where every carry item assembles one key and Grandfather Eliyahu is freed. Version 2.1.1: one embedded desktop EXE (no server/port), file save that survives offline close/reopen, background music off by default.",
   "episode": 5,
-  "notes": "Complete series (episodes 1-5) v2.1.0. Firebase seventh-archive-40218 wired (Google Auth on web only, by click, never automatic; Firestore rules published); real sign-in verification by Shahar pending. Single-file embedded EXE (build.bat at repo root) carries Windows Version Info 2.1.0; save in %APPDATA%\\SeventhArchive\\saves\\save.json with backup and legacy migration. Windows build/run check by Shahar pending. Add to ShaharWorlds portfolio only with Shahar's approval.",
+  "notes": "Complete series (episodes 1-5) v2.1.1. Firebase seventh-archive-40218 wired (Google Auth on web only, by click, never automatic; Firestore rules published); real sign-in verification by Shahar pending. Single-file embedded EXE (build.bat at repo root) carries Windows Version Info 2.1.1; save in %APPDATA%\\SeventhArchive\\saves\\save.json with backup and legacy migration. Windows build/run check by Shahar pending. Add to ShaharWorlds portfolio only with Shahar's approval.",
   "projectUrl": "https://seventh-archive.vercel.app",
   "projectUrl2": "https://github.com/shhgabay/seventh-archive",
   "projectUrl3": "https://shaharworlds.win/",
   "status": "published",
   "title": "הארכיון השביעי",
   "titleEn": "The Seventh Archive",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "videoUrl": null
 }

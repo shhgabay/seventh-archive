@@ -1,4 +1,4 @@
-/* Init/ready hardening (v2.1.0): blocked storage must still reach
+/* Init/ready hardening (v2.1.1): blocked storage must still reach
    ready, watchdog must stay quiet after ready, a real init error
    shows Hebrew diagnosis immediately, desktop save goes to the file
    bridge with seq + "נשמר לקובץ ✓", sync never auto-signs-in, and a
@@ -180,13 +180,22 @@ const tick = () => new Promise((r) => setImmediate(r));
   {
     const w = makeWorld({ desktop: true, blockedStorage: true, store: {} });
     w.__ctStage("app-start");
+    w.__fire("DOMContentLoaded");
+    ok(w.__CT_STAGE__ === "app-start",
+       "DOMContentLoaded does not lower app-start to dom-ready");
     w.__fire("error", { message: "boom-test" });
     const banner = w.__elements["ct-error"];
     const text = banner && banner.children[0] &&
       banner.children[0].textContent || "";
     ok(text.includes("משהו השתבש") && text.includes("app-start") &&
-       text.includes("boom-test") && text.includes("2.1.0"),
+       text.includes("boom-test") && text.includes("2.1.1"),
        "init error: immediate Hebrew diagnosis (version+stage+reason)");
+    w.__timers.filter((t) => t.ms === 8000).forEach((t) => t.fn());
+    const banner2 = w.__elements["ct-error"];
+    const text2 = banner2 && banner2.children[0] &&
+      banner2.children[0].textContent || "";
+    ok(text2.includes("boom-test") && text2.includes("app-start"),
+       "watchdog does not overwrite the real diagnosis");
     w.__ctReady();
     ok(!w.__elements["ct-error"], "ready removes the error banner");
   }

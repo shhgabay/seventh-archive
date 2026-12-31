@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 echo ============================================
-echo  הארכיון השביעי 2.1.0 - building SeventhArchive.exe
+echo  הארכיון השביעי 2.1.1 - building SeventhArchive.exe
 echo  One file, opens on click, works offline.
 echo  בונה את קובץ ה־EXE: קובץ אחד, נפתח בלחיצה, עובד גם בלי אינטרנט.
 echo ============================================

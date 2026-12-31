@@ -23,7 +23,7 @@
     backend.removeItem(probe);
   } catch (e) { backend = null; }
 
-  /* Desktop file bridge (v2.1.0, simple single-file EXE): the whole
+  /* Desktop file bridge (v2.1.1, simple single-file EXE): the whole
      app is embedded, no local server and no port. Python preloads
      window.__CT_STORE__ (key -> raw string) from the real save file
      %APPDATA%\SeventhArchive\saves\save.json before this script runs,
@@ -60,7 +60,7 @@
     if (!ctNonEmpty(ctStore) && ctLoadedNonEmpty) return false;
     var seq = ++ctSeq;
     var payload = JSON.stringify({
-      version: global.__CT_VERSION__ || "2.1.0", seq: seq, data: ctStore });
+      version: global.__CT_VERSION__ || "2.1.1", seq: seq, data: ctStore });
     var stamp = new Date().toLocaleTimeString("he-IL");
     (function attempt(tries) {
       if (global.pywebview && global.pywebview.api &&

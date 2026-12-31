@@ -40,7 +40,7 @@ ok(!!primary && !primary[1].includes("#fff8e6"),
 ok(!/<button id="btn(Start|Episodes|Inventory|Journal|Hint|Map|Settings|Fullscreen)"[^>]*><\/button>/.test(index),
    "no empty HUD/start buttons in index");
 ok(index.includes("https://shaharworlds.win/"), "ShaharWorlds link retained");
-ok(index.includes("v2.1.0"), "version stamp v2.1.0");
+ok(index.includes("v2.1.1"), "version stamp v2.1.1");
 
 /* desktop: WebView2 auto-dark disabled before the window opens */
 ok(desk.includes("--disable-features=WebContentsForceDark"),
@@ -49,7 +49,7 @@ ok(desk.includes("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"),
    "desktop sets WebView2 browser arguments env");
 ok(desk.includes("AutoDarkMode"),
    "desktop disables auto-dark mode too");
-ok(desk.includes('VERSION = "2.1.0"'), "desktop version 2.1.0");
+ok(desk.includes('VERSION = "2.1.1"'), "desktop version 2.1.1");
 /* offline save file in the simple embedded EXE: no server, no port */
 ok(desk.includes('"saves"') && desk.includes("save.json") &&
    !desk.includes("http.server"),

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""The Seventh Archive desktop 2.1.0 - single-file EXE, fully embedded app.
+r"""The Seventh Archive desktop 2.1.1 - single-file EXE, fully embedded app.
 
 No local server, no port, no wait/refresh, works offline.
 The whole web app (index.html + styles.css + firebase-config.js +
@@ -21,7 +21,7 @@ import time
 import traceback
 import webbrowser
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 APP_NAME = "SeventhArchive"
 TITLE = "הארכיון השביעי — גרסה " + VERSION
 MAX_SAVE_BYTES = 5 * 1024 * 1024

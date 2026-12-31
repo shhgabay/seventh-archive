@@ -27,12 +27,12 @@
 ובחירת סיום אחת משתי דרכים טובות נותנת סוף אחר לכל דרך, עם שקע שמיני
 שמחכה לעונה שנייה.
 
-**איך משחקים:** הסדרה המלאה, פרקים 1–5, גרסה 2.1.0. האתר החי:
+**איך משחקים:** הסדרה המלאה, פרקים 1–5, גרסה 2.1.1. האתר החי:
 https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן,
 או את קובץ ה־EXE. הכפתור הגדול ״▶ המשך מאיפה שעצרנו״ ממשיך
 מההתקדמות השמורה ולעולם לא מוחק; משחק חדש הוא כפתור נפרד עם
 אישור וגיבוי לפני. מוזיקת הרקע כבויה כברירת מחדל (אפשר להדליק
-בהגדרות; צלילי המשחק נפרדים ממנה).
+בהגדרות; צלילי המשחק נפרדים ממנה). ב־2.1.1 תוקן אבחון האתחול: `DOMContentLoaded` לא מוריד יותר את שלב האתחול ל־`dom-ready` אחרי שהמשחק עלה, וה־watchdog לא דורס אבחון שגיאה אמיתי.
 גרסת EXE לדסקטופ מגרסה 2.1.0 היא קובץ אחד מוטמע: נפתח בלחיצה,
 בלי שרת, בלי פורט, בלי המתנה ובלי רענון, עובד לגמרי אופליין,
 והשמירה היא קובץ אמיתי ב־`%APPDATA%\SeventhArchive\saves\save.json`
@@ -42,7 +42,7 @@ https://seventh-archive.vercel.app . פותחים את `index.html` בדפדפן
 רק באתר, ורק בלחיצה על כפתור ההתחברות (אין התחברות אוטומטית).
 בונים בלחיצה כפולה על `build.bat` בשורש המאגר (צריך רק Python 3
 עם "Add to PATH"); הקובץ יוצא ב־`dist\SeventhArchive.exe` עם
-פרטי קובץ Windows: תיאור, חברה, גרסה 2.1.0, שם מוצר וזכויות.
+פרטי קובץ Windows: תיאור, חברה, גרסה 2.1.1, שם מוצר וזכויות.
 פירוט: `desktop/README.md`.
 לכל פרק שישה אזורים — לשוניות למעלה, חצים, מפה (M) או החלקה בטאץ׳.
 בחירת פרק: כל חמשת הפרקים ניתנים למשחק (לפרקים 2–5 אפשר להתחיל גם ישר,
@@ -112,13 +112,13 @@ they assemble one key with four memory teeth. The great clock turns
 forward, Grandfather wakes, and a choice between two good ways gives each
 way a different ending, with an eighth socket waiting for a second season.
 
-**How to play:** the complete series, episodes 1-5, version 2.1.0.
+**How to play:** the complete series, episodes 1-5, version 2.1.1.
 Live site: https://seventh-archive.vercel.app . Open `index.html`
 in a browser, or the EXE file. The big "▶ Continue where we left
 off" button continues from saved progress and never wipes; new
 game is a separate confirmed button with a backup first.
 Background music is off by default (turn it on in Settings; game
-sounds are separate).
+sounds are separate). In 2.1.1 the startup diagnosis was fixed: `DOMContentLoaded` no longer lowers the startup stage to `dom-ready` after the game is up, and the watchdog no longer overwrites a real error diagnosis.
 Since 2.1.0 the desktop EXE is one embedded file: opens on click,
 no server, no port, no waiting, no refresh, fully offline, and
 the save is a real file in
@@ -130,7 +130,7 @@ on the website only, and only on clicking the sign-in button
 (never automatic). Build by double-clicking `build.bat` at the
 repo root (only prerequisite: Python 3 with "Add to PATH"); the
 result is `dist\SeventhArchive.exe` with Windows file details:
-description, company, version 2.1.0, product name and copyright.
+description, company, version 2.1.1, product name and copyright.
 Details: `desktop/README.md`. Six zones per episode, via tabs,
 arrows, the map (M), or touch swipe. Chapter select: all five episodes
 playable (episodes 2-5 also by direct start, with a recap and the carry

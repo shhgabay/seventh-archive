@@ -1,6 +1,6 @@
 "use strict";
 try { if (window.__ctStage) window.__ctStage("app-start"); } catch (e) {}
-/* הארכיון השביעי — הסדרה המלאה (v2.1.0): פרק 1 חדר השען, פרק 2 קרון
+/* הארכיון השביעי — הסדרה המלאה (v2.1.1): פרק 1 חדר השען, פרק 2 קרון
    הרכבת של חצות, פרק 3 מצפה הכוכבים, פרק 4 חדר הילדים, פרק 5 החדר
    השביעי — סיום שבו כל החפצים העוברים מרכיבים מפתח אחד, סבא אליהו
    משתחרר, ובחירת סיום אחת משתי דרכים טובות פותחת שקע שמיני.
@@ -2050,9 +2050,9 @@ he: {
     colourNames: { gold: "זהב ★", blue: "כחול ●", rose: "ורוד ▲", green: "ירוק ■" },
     creditsLabel: "⭐ קרדיטים",
     creditsTitle: "קרדיטים — הארכיון השביעי",
-    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.1.0.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
+    creditsText: "הארכיון השביעי — סדרה מלאה בחמישה פרקים, גרסה 2.1.1.\nסיפור, חידות וציור בקוד: נבנה באהבה עבור שחר גבאי והילדים.\nשעונית החתולה: בתפקיד עצמה.\nנעם הפיל: הופעות אורח בכל פרק.\nסבא אליהו: לקח לו זמן, אבל הוא חזר.\nחלק מהעולמות של שחר — shaharworlds.win",
     seriesLine: function (done, total) {
-      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.1.0"; },
+      return "הסדרה המלאה · חמישה פרקים · הושלמו " + done + "/" + total + " · גרסה 2.1.1"; },
     totals: function (time, secrets, seals, done) {
       return "סיכום הסדרה — זמן כולל: " + time + " · סודות: " + secrets +
         " · חותמות: " + seals + "/7 · פרקים שהושלמו: " + done + "/5"; },
@@ -2240,9 +2240,9 @@ en: {
     colourNames: { gold: "Gold ★", blue: "Blue ●", rose: "Rose ▲", green: "Green ■" },
     creditsLabel: "⭐ Credits",
     creditsTitle: "Credits — The Seventh Archive",
-    creditsText: "The Seventh Archive — the complete five-episode series, version 2.1.0.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
+    creditsText: "The Seventh Archive — the complete five-episode series, version 2.1.1.\nStory, puzzles and code-drawn scenes: built with love for Shahar Gabay and the children.\nShaonit the cat: as herself.\nNoam the elephant: guest appearances in every episode.\nGrandfather Eliyahu: took him long enough, but he came back.\nPart of ShaharWorlds — shaharworlds.win",
     seriesLine: function (done, total) {
-      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.1.0"; },
+      return "The complete series · five episodes · completed " + done + "/" + total + " · version 2.1.1"; },
     totals: function (time, secrets, seals, done) {
       return "Series totals — total time: " + time + " · secrets: " + secrets +
         " · seals: " + seals + "/7 · episodes completed: " + done + "/5"; },

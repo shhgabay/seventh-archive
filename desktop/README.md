@@ -33,7 +33,7 @@
 - ב־EXE אין התחברות Google ואין התחברות אוטומטית: התחברות
   לענן היא רק באתר, ורק בלחיצה על כפתור ההתחברות.
 - ל־EXE יש פרטי קובץ Windows מלאים (תיאור, חברה, גרסת קובץ
-  ומוצר 2.1.0, שם מוצר, זכויות) — נראים בריחוף עכבר ובמאפייני
+  ומוצר 2.1.1, שם מוצר, זכויות) — נראים בריחוף עכבר ובמאפייני
   הקובץ. מספר הגרסה מופיע גם במסך הפתיחה.
 - אם משהו נכשל בהפעלה, מוצגת הודעת אבחון בעברית מיד (לא חלון
   ריק), וההתקדמות השמורה לא נמחקת. לוג: `%APPDATA%\SeventhArchive\logs\archive.log`.
@@ -91,7 +91,7 @@ to diagnose.
   cloud sign-in lives on the website only, and only on clicking
   the sign-in button.
 - The EXE carries full Windows file details (description, company,
-  FileVersion/ProductVersion 2.1.0, product name, copyright),
+  FileVersion/ProductVersion 2.1.1, product name, copyright),
   visible on Explorer hover and in file properties. The version
   stamp also shows on the start screen.
 - A startup failure shows an immediate Hebrew diagnosis (never a

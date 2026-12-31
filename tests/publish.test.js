@@ -29,7 +29,7 @@ ok(index.includes('rel="manifest"'), "manifest linked");
 ok(index.includes("icons/icon-192.png"), "png favicon linked");
 ok(index.includes("data:image/svg+xml"), "svg favicon fallback");
 ok(index.includes("serviceWorker"), "sw registration present");
-ok(index.includes("v2.1.0"), "version stamp v2.1.0 visible");
+ok(index.includes("v2.1.1"), "version stamp v2.1.1 visible");
 ok(index.includes("מצפה הכוכבים"), "index mentions episode 3 observatory");
 ok(index.includes("חדר הילדים"), "index mentions episode 4 children room");
 ok(index.includes("החדר השביעי"), "index mentions episode 5 seventh room");
@@ -51,7 +51,7 @@ ok(manifest.lang === "he" && manifest.dir === "rtl", "manifest he rtl");
 ok(manifest.icons.length >= 3, "manifest icons");
 
 const sw = read("sw.js");
-ok(sw.includes("seventh-archive-v2.1.0"), "sw versioned cache v2.1.0");
+ok(sw.includes("seventh-archive-v2.1.1"), "sw versioned cache v2.1.1");
 ok(sw.includes("/__/auth/"), "sw bypasses auth handler");
 
 const vercel = JSON.parse(read("vercel.json"));
@@ -66,8 +66,8 @@ ok(portfolio.projectUrl === "https://seventh-archive.vercel.app" &&
    portfolio.cloudSync === "enabled-pending-signin-verification",
    "portfolio real links, cloud pending sign-in verification");
 ok(portfolio.projectUrl3 === "https://shaharworlds.win/", "portfolio worlds link");
-ok(portfolio.version === "2.1.0" && portfolio.episode === 5,
-   "portfolio v2.1.0 complete series");
+ok(portfolio.version === "2.1.1" && portfolio.episode === 5,
+   "portfolio v2.1.1 complete series");
 
 const fbConfig = read("firebase-config.js");
 ok(fbConfig.includes('projectId: "seventh-archive-40218"') &&
@@ -99,14 +99,14 @@ ok(bat.toString("utf8").includes("--version-file version_info.txt") &&
   "exe build: onefile embedded + Windows Version Info file");
 
 const desk = read("desktop/main.py");
-ok(desk.includes('VERSION = "2.1.0"'), "desktop version 2.1.0");
+ok(desk.includes('VERSION = "2.1.1"'), "desktop version 2.1.1");
 const vi = read("version_info.txt");
 ok(vi.includes("CompanyName', 'Shahar Gabay / ShaharWorlds'") &&
    vi.includes("ProductName', 'The Seventh Archive'") &&
-   vi.includes("FileVersion', '2.1.0'") &&
-   vi.includes("ProductVersion', '2.1.0'") &&
+   vi.includes("FileVersion', '2.1.1'") &&
+   vi.includes("ProductVersion', '2.1.1'") &&
    vi.includes("LegalCopyright") && vi.includes("FileDescription") &&
-   vi.includes("filevers=(2,1,0,0)"),
+   vi.includes("filevers=(2,1,1,0)"),
   "version_info.txt carries all Version Info strings");
 ok(desk.includes("SeventhArchive"), "desktop data dir");
 ok(desk.includes("archive.log"), "desktop log");
@@ -115,15 +115,15 @@ ok(desk.includes("--selftest"), "desktop selftest");
 const readme = read("README.md");
 ok(readme.includes("## עברית") && readme.includes("## English"), "bilingual README");
 ok(readme.includes("shaharworlds.win"), "README worlds link");
-ok(readme.includes("החדר השביעי") && readme.includes("2.1.0") &&
+ok(readme.includes("החדר השביעי") && readme.includes("2.1.1") &&
    readme.includes("episode5.test.js"),
-  "README he/en complete series v2.1.0 + ep5 tests");
+  "README he/en complete series v2.1.1 + ep5 tests");
 ok(read("save.js").includes("versioned save system (v6)") &&
    read("save.js").includes("v5-migration"),
   "save v6 with v5 migration preserving ep1-4");
 ok(read("tools/build_chat_bundle.py").includes('"ep5"'),
   "chat bundle tool supports ep5");
-ok(manifest.description.includes("2.1.0"), "manifest complete series 2.1.0");
+ok(manifest.description.includes("2.1.1"), "manifest complete series 2.1.1");
 
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
